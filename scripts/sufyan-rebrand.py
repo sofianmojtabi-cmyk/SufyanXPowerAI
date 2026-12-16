@@ -102,6 +102,14 @@ def gradle() -> None:
     sub(f, r'applicationId = "[^"]+"', f'applicationId = "{APP_ID}"')
     sub(f, r"versionCode = \d+", f"versionCode = {VERSION_CODE}")
     sub(f, r'versionName = "[^"]+"', f'versionName = "{VERSION_NAME}"')
+    if f.exists():
+        text = f.read_text(encoding="utf-8")
+        if 'resourceConfigurations' not in text:
+            g = '        testInstrumentationRunner = "io.github.nanomuse.testing.AccessibilityPreservingRunner"\n'
+            if g not in text:
+                missing.append("app/build.gradle.kts: testInstrumentationRunner moved; ar-only resources not set")
+            else:
+                write(f, text.replace(g, g + '\n        // SUFYAN: Arabic only. Other translations are stripped from the APK.\n        resourceConfigurations += listOf("ar")\n', 1))
     if f.exists() and 'namespace = "com.openminis.app"' not in f.read_text(encoding="utf-8"):
         missing.append("app/build.gradle.kts: the namespace is no longer com.openminis.app")
 
@@ -537,14 +545,90 @@ def no_update_ui() -> None:
     else:
         missing.append("SettingsScreen.kt")
 
-    ar = RES / "values-ar" / "strings.xml"
-    if ar.exists():
-        text = ar.read_text(encoding="utf-8")
+    # Both the Arabic file and the default one, since Arabic becomes the default.
+    for path in (RES / "values-ar" / "strings.xml", RES / "values" / "strings.xml"):
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
         for key, value in AR_WORDS.items():
             pattern = r'(<string name="' + key + r'"[^>]*>)(.*?)(</string>)'
             text = re.sub(pattern, lambda m: m.group(1) + value + m.group(3), text, flags=re.S)
-        write(ar, text)
+        write(path, text)
 
+
+
+
+# ------------------------------------------------------------- RTL on every phone
+# The activities read their locale through LocaleWrap. Upstream returns the base
+# context unchanged on Android 13+ and follows the saved preference below that.
+# This build is Arabic-only, so wrap on every version and ignore both.
+LOCALE_OLD = """    fun wrap(base: Context): Context {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return base
+        val code = base
+            .getSharedPreferences(PREF_APPEARANCE, Context.MODE_PRIVATE)
+            .getString(KEY_LANGUAGE, "")
+            .orEmpty()
+"""
+LOCALE_NEW = """    fun wrap(base: Context): Context {
+        // SUFYAN: Arabic and right-to-left only, on every Android version.
+        val code = "ar"
+"""
+
+
+def locale_wrap() -> None:
+    f = JAVA / "com" / "openminis" / "app" / "i18n" / "LocaleWrap.kt"
+    if not f.exists():
+        missing.append("LocaleWrap.kt")
+        return
+    text = f.read_text(encoding="utf-8")
+    if "SUFYAN: Arabic and right-to-left only" in text:
+        return
+    if LOCALE_OLD not in text:
+        missing.append("LocaleWrap.kt: wrap() changed upstream")
+        return
+    write(f, text.replace(LOCALE_OLD, LOCALE_NEW, 1))
+
+# --------------------------------------------------- Arabic is the only language
+# The APK ships Arabic as its DEFAULT resources, not as an extra locale: the
+# default values/ folder is what Android falls back to when the phone's language
+# has no translation, which is why an English phone still showed English.
+SPEC = re.compile(r"%(\d+\$)?[-#+ 0,(]*\d*(\.\d+)?[a-zA-Z]")
+
+
+def arabic_default() -> None:
+    base = RES / "values" / "strings.xml"
+    ar = RES / "values-ar" / "strings.xml"
+    if not base.exists() or not ar.exists():
+        missing.append("values/strings.xml or values-ar/strings.xml")
+        return
+    ar_text = ar.read_text(encoding="utf-8")
+    ar_map = {
+        m.group(1): m.group(2)
+        for m in re.finditer(r'<string name="([^"]+)"[^>]*>(.*?)</string>', ar_text, re.S)
+    }
+    text = base.read_text(encoding="utf-8")
+    swapped = 0
+    skipped = 0
+
+    def one(m):
+        nonlocal swapped, skipped
+        name, body = m.group(2), m.group(3)
+        arabic = ar_map.get(name)
+        if not arabic or not arabic.strip():
+            return m.group(0)
+        if sorted(SPEC.findall(body)) != sorted(SPEC.findall(arabic)):
+            skipped += 1
+            return m.group(0)
+        if ("<" in body) != ("<" in arabic):
+            skipped += 1
+            return m.group(0)
+        swapped += 1
+        return m.group(1) + arabic + m.group(4)
+
+    new = re.sub(r'(<string name="([^"]+)"[^>]*>)(.*?)(</string>)', one, text, flags=re.S)
+    if new != text:
+        write(base, new)
+    print("arabic default: %d strings, %d left in English for safety" % (swapped, skipped))
 
 # ------------------------------------------------------------- the source claim
 # Nothing the user reads says the app is open source. The licence files, the
@@ -648,8 +732,10 @@ def main() -> int:
     arabic()
     icon()
     links()
+    locale_wrap()
     no_source_claim()
     no_update_ui()
+    arabic_default()
     seed()
     notices()
 
