@@ -484,7 +484,7 @@ object SufyanSeed {
                 if (code in 200..299) "خدام: " + code else "ما خدمش: " + code + " " + text.take(140)
             }.getOrElse { "ما وصلناش: " + (it.message ?: it.javaClass.simpleName) }
         }
-        prefs.edit().putBoolean("probe_done", true).apply()
+        prefs.edit().putBoolean("probe_done", true).putString("probe_verdict", verdict).apply()
         withContext(Dispatchers.Main) {
             android.widget.Toast.makeText(ctx, "فحص السيرفر · " + verdict, android.widget.Toast.LENGTH_LONG).show()
         }
@@ -1929,6 +1929,127 @@ def hands_skip_first() -> None:
     write(f, text.replace(HANDS_OLD, HANDS_NEW, 1))
 
 
+
+# ---------------------------------------------------------------- the report button
+# He is blind and reads the app by ear, so every problem so far reached me as a pasted
+# screen. This puts one report on the clipboard: what the build is, what the provider is,
+# what the last server check said. No file, no share sheet, no permission.
+REPORT_KT = '''package io.github.nanomuse.sufyan
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.widget.Toast
+
+/**
+ * SUFYAN: one tap puts everything I need to diagnose this build on the clipboard.
+ * The key itself is never in the report; only whether one is there.
+ */
+object SufyanReport {
+    fun copy(ctx: Context) {
+        val body = build(ctx)
+        runCatching {
+            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("تقرير التطبيق", body))
+        }
+        Toast.makeText(ctx, "التقرير تنسخ. صيفطو ليا", Toast.LENGTH_LONG).show()
+    }
+
+    fun build(ctx: Context): String {
+        val sb = StringBuilder()
+        val pm = ctx.packageManager
+        val pkg = ctx.packageName
+        var vName = "?"
+        var vCode = "?"
+        runCatching {
+            val info = pm.getPackageInfo(pkg, 0)
+            vName = info.versionName ?: "?"
+            vCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode.toString() else info.versionCode.toString()
+        }
+        sb.appendLine("تقرير التطبيق · سفيان اكس باور")
+        sb.appendLine("الاسم: " + runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg))
+        sb.appendLine("الحزمة: " + pkg)
+        sb.appendLine("النسخة: " + vName + " (" + vCode + ")")
+        sb.appendLine("أندرويد: " + Build.VERSION.RELEASE + " · SDK " + Build.VERSION.SDK_INT)
+        sb.appendLine("الجهاز: " + Build.MANUFACTURER + " " + Build.MODEL)
+        sb.appendLine("لغة التطبيق: " + runCatching {
+            val prefs = ctx.getSharedPreferences(com.openminis.app.ui.settings.PREF_APPEARANCE, Context.MODE_PRIVATE)
+            prefs.getString(com.openminis.app.ui.settings.KEY_LANGUAGE, "").orEmpty().ifEmpty { "من النظام" }
+        }.getOrDefault("?"))
+        runCatching {
+            val repo = com.openminis.app.data.repository.ProviderRepository(ctx)
+            val inst = repo.instances.firstOrNull { it.id == SufyanSeed.INSTANCE_ID }
+            if (inst == null) {
+                sb.appendLine("المزوّد: ما كاينش")
+            } else {
+                sb.appendLine("العنوان: " + (inst.customBaseURL ?: "الافتراضي"))
+                sb.appendLine("يضيف /v1: " + if (inst.appendV1Suffix) "نعم" else "لا")
+                sb.appendLine("المفتاح: " + if (!repo.loadApiKey(SufyanSeed.INSTANCE_ID).isNullOrBlank()) "كاين" else "ما كاينش")
+            }
+            sb.appendLine("عدد المزوّدين: " + repo.instances.size)
+            sb.appendLine("مجموعة النماذج: " + (repo.defaultPrimaryGroupId ?: "ما كايناش"))
+        }.onFailure { sb.appendLine("المزوّد: ما قدرتش نقراه (" + (it.message ?: it.javaClass.simpleName) + ")") }
+        sb.appendLine("النموذج: " + SufyanSeed.MODEL_ID)
+        sb.appendLine("النموذج الثاني: " + SufyanSeed.MODEL_ID_LITE)
+        sb.appendLine("فحص السيرفر: " + runCatching {
+            val prefs = ctx.getSharedPreferences("sufyan_diag", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("probe_done", false)) "ما تدارش" else (prefs.getString("probe_verdict", "") ?: "").ifEmpty { "بلا نتيجة" }
+        }.getOrDefault("?"))
+        sb.appendLine("الواجهة من اليمين: " + if (Build.VERSION.SDK_INT >= 17 && ctx.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) "نعم" else "لا")
+        return sb.toString()
+    }
+}
+'''
+
+
+def report_button() -> None:
+    """A row in Settings and a row in About: one tap, the whole report on the clipboard."""
+    f = JAVA / "io" / "github" / "nanomuse" / "sufyan" / "SufyanReport.kt"
+    write(f, REPORT_KT)
+
+    row = (
+        "                io.github.nanomuse.ui.muse.MuseRowDivider()\n"
+        "                io.github.nanomuse.ui.muse.MuseRow(\n"
+        "                    title = \"نسخ تقرير التطبيق\",\n"
+        "                    value = \"النسخة والجهاز والنموذج وآخر فحص\",\n"
+        "                    onClick = { io.github.nanomuse.sufyan.SufyanReport.copy(context) },\n"
+        "                )\n"
+    )
+    settings = JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "SettingsScreen.kt"
+    text = settings.read_text(encoding="utf-8")
+    anchor = (
+        "                io.github.nanomuse.ui.muse.MuseRow(\n"
+        "                    title = \"الأصوات\",\n"
+        "                    value = io.github.nanomuse.sufyan.SufyanVoices.currentLabel(context),\n"
+        "                    onClick = { showSufyanVoices = true },\n"
+        "                )\n"
+    )
+    if "نسخ تقرير التطبيق" in text:
+        pass
+    elif anchor in text:
+        write(settings, text.replace(anchor, anchor + row, 1))
+    else:
+        missing.append("SettingsScreen.kt: the voices row moved")
+
+    about = JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "AboutScreen.kt"
+    text = about.read_text(encoding="utf-8")
+    a_anchor = "        // SUFYAN: no update entry; nothing in this build points at a newer one.\n"
+    a_row = (
+        "        io.github.nanomuse.ui.muse.MuseRow(\n"
+        "            title = \"نسخ تقرير التطبيق\",\n"
+        "            value = \"النسخة والجهاز والنموذج وآخر فحص\",\n"
+        "            onClick = { io.github.nanomuse.sufyan.SufyanReport.copy(context) },\n"
+        "        )\n"
+    )
+    if "نسخ تقرير التطبيق" in text:
+        pass
+    elif a_anchor in text:
+        write(about, text.replace(a_anchor, a_row + a_anchor, 1))
+    else:
+        missing.append("AboutScreen.kt: the update comment moved")
+
+
 def arabic_nm() -> None:
     """The app's second string file, which nobody had translated."""
     f = RES / "values" / "nm_strings.xml"
@@ -2216,6 +2337,7 @@ def main() -> int:
     arabic_default()
     arabic_leftovers()
     arabic_nm()
+    report_button()
     spoken_labels()
     hands_skip_first()
     seed()
