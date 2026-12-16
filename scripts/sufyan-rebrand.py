@@ -484,6 +484,60 @@ def seed() -> None:
         return
     write(app, text.replace(anchor, SEED_HOOK, 1))
 
+
+# --------------------------------------------------------------- no update UI
+# Nothing in the app may suggest a newer build. Two surfaces offered one: the
+# version row in Settings (installed vs latest, tap = download page) and the
+# check/install block on the About page. Both are removed here; the fetching
+# code stays where it is, so an upstream pull still compiles.
+AR_WORDS = {
+    # "update" is deliberately not used anywhere the user can read it.
+    "check_update_section_header": "نسخة التطبيق",
+    "check_update_check_button": "شوف واش كاينة شي نسخة جديدة",
+    "check_update_available_title": "كاينة نسخة جديدة",
+    "skill_detail_section_update": "تجديد",
+    "skill_detail_error_update_failed": "التجديد فشل",
+    "settings_dynamic_island": "الجزيرة الديناميكية (التغييرات الحية)",
+    "settings_dynamic_island_unsupported": "إصدار النظام ديالك ما كيدعمش التغييرات الحية دابا (كيحتاج أندرويد 16+ والميزة شاعلة).",
+    "update_error_network_unreachable": "ما قدرتش نوصل لخادم النسخ الجديدة. شوف الشبكة وعاود جرّب.",
+    "update_error_forbidden_with_link": "ما قدرتش نوصل لخادم النسخ الجديدة، يمكن الشبكة بلوكاتو. حل GitHub Releases ونزّل بيدك.",
+}
+
+
+def no_update_ui() -> None:
+    about = JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "AboutScreen.kt"
+    if about.exists():
+        text = about.read_text(encoding="utf-8")
+        if "        CheckUpdateSection()" in text:
+            write(about, text.replace(
+                "        CheckUpdateSection()",
+                "        // SUFYAN: no update entry; nothing in this build points at a newer one.",
+                1,
+            ))
+        elif "SUFYAN: no update entry" not in text:
+            missing.append("AboutScreen.kt: CheckUpdateSection() call not found")
+    else:
+        missing.append("AboutScreen.kt")
+
+    settings = JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "SettingsScreen.kt"
+    if settings.exists():
+        text = settings.read_text(encoding="utf-8")
+        line = "                io.github.nanomuse.ui.settings.VersionRow()\n"
+        if line in text:
+            write(settings, text.replace(line, "", 1))
+        elif "VersionRow()" in text:
+            missing.append("SettingsScreen.kt: VersionRow() call moved")
+    else:
+        missing.append("SettingsScreen.kt")
+
+    ar = RES / "values-ar" / "strings.xml"
+    if ar.exists():
+        text = ar.read_text(encoding="utf-8")
+        for key, value in AR_WORDS.items():
+            pattern = r'(<string name="' + key + r'"[^>]*>)(.*?)(</string>)'
+            text = re.sub(pattern, lambda m: m.group(1) + value + m.group(3), text, flags=re.S)
+        write(ar, text)
+
 # --------------------------------------------------------------------- notices
 NOTICE_BLOCK = f"""
 --------------------------------------------------------------------------
@@ -561,6 +615,7 @@ def main() -> int:
     arabic()
     icon()
     links()
+    no_update_ui()
     seed()
     notices()
 
