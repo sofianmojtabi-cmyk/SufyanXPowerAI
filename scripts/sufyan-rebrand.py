@@ -97,6 +97,19 @@ def sub(path: Path, pattern: str, repl: str, required: bool = True) -> None:
 
 
 # ---------------------------------------------------------------- app id, version
+# SUFYAN: the shared distribution key. It is never in this repository: the workflow
+# passes it from a repository secret at build time, and an unset secret simply
+# builds an APK with an empty key (the app then asks the user to paste their own).
+SEED_KEY_BLOCK = (
+    '        // SUFYAN: shared distribution key, injected at build time from a repo secret.\n'
+    '        buildConfigField(\n'
+    '            "String",\n'
+    '            "SUFYAN_SEED_KEY",\n'
+    '            "\\"${System.getenv("SUFYAN_SEED_KEY") ?: ""}\\""\n'
+    '        )\n'
+)
+
+
 def gradle() -> None:
     f = APP / "build.gradle.kts"
     sub(f, r'applicationId = "[^"]+"', f'applicationId = "{APP_ID}"')
@@ -104,6 +117,18 @@ def gradle() -> None:
     sub(f, r'versionName = "[^"]+"', f'versionName = "{VERSION_NAME}"')
     if f.exists() and 'namespace = "com.openminis.app"' not in f.read_text(encoding="utf-8"):
         missing.append("app/build.gradle.kts: the namespace is no longer com.openminis.app")
+
+    if f.exists():
+        text = f.read_text(encoding="utf-8")
+        if "SUFYAN_SEED_KEY" not in text:
+            anchor = (
+                '        testInstrumentationRunner = '
+                '"io.github.nanomuse.testing.AccessibilityPreservingRunner"\n'
+            )
+            if anchor not in text:
+                missing.append("app/build.gradle.kts: testInstrumentationRunner moved; seed key not added")
+            else:
+                write(f, text.replace(anchor, anchor + "\n" + SEED_KEY_BLOCK, 1))
 
     shortcuts = RES / "xml" / "shortcuts.xml"
     if shortcuts.exists():
@@ -341,13 +366,17 @@ import com.openminis.app.data.repository.ProviderRepository
  * touched, the schema does not change, and the normal Add Provider flow keeps
  * working for anyone who wants another one.
  *
- * No credential is stored here and none can be: the API key is typed by the user
- * on first run and lives in the app's encrypted store, as upstream does it.
+ * The key: BuildConfig.SUFYAN_SEED_KEY is empty in a build whose repository has no
+ * SUFYAN_SEED_KEY secret, and the user then pastes their own key once. When the
+ * secret is set, this build ships that shared distribution key so the app talks
+ * with nothing typed. It lands in the app's encrypted store, never in this file.
  */
 object SufyanSeed {
     const val BASE_URL = "https://ovndedgchrdtywfjsvdu.supabase.co/functions/v1/telegram/v1"
     const val MODEL_ID = "sxpower-assistant"
     const val INSTANCE_ID = "sufyan-x-power"
+
+    val API_KEY: String = com.openminis.app.BuildConfig.SUFYAN_SEED_KEY
 
     suspend fun seed(repo: ProviderRepository) {
         repo.awaitConfigLoaded()
@@ -363,6 +392,12 @@ object SufyanSeed {
             appendV1Suffix = false,
         )
         repo.addInstance(instance)
+
+        // Empty key (no secret at build time) leaves the credential unset on purpose,
+        // so the normal "paste your key" path still works.
+        if (API_KEY.isNotBlank()) {
+            repo.saveApiKey(INSTANCE_ID, API_KEY)
+        }
 
         val entry = ModelEntry(
             providerInstanceId = INSTANCE_ID,
