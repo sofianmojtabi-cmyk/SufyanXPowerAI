@@ -362,6 +362,9 @@ object SufyanSeed {
     const val BASE_URL = "https://ovndedgchrdtywfjsvdu.supabase.co/functions/v1/telegram/v1"
     const val MODEL_ID = "sxpower-assistant"
     const val MODEL_ID_LITE = "sxpower-assistant-lite"
+    // SUFYAN: the relay serves three ids; allam-2-7b is left out on purpose,
+    // it cannot do tool calls and a pick that breaks the tools helps nobody.
+    const val MODEL_ID_QWEN = "sxpower-assistant-qwen"
     const val INSTANCE_ID = "sufyan-x-power"
 
     /**
@@ -436,13 +439,28 @@ object SufyanSeed {
         )
         repo.addEntry(lite)
 
+        // The third id the relay serves, after the two above.
+        val qwen = ModelEntry(
+            providerInstanceId = INSTANCE_ID,
+            baseModel = LLMModel(
+                id = MODEL_ID_QWEN,
+                displayName = "SXPower Assistant Qwen",
+                provider = "openai",
+            ),
+            isCustom = true,
+        )
+        repo.addEntry(qwen)
+
         val group = ModelGroup(
             name = "Sufyan",
-            memberEntryIds = mutableListOf(entry.uuid, lite.uuid),
+            // His default first, then the lite, then the qwen.
+            memberEntryIds = mutableListOf(entry.uuid, lite.uuid, qwen.uuid),
         )
         repo.addGroup(group)
         repo.defaultPrimaryGroupId = group.id
         }
+
+        syncModels(appContext, repo)
 
         // SUFYAN: nothing stands between him and the chat. The setup pages are for a
         // phone with nothing to talk to; this build ships a provider and a key.
@@ -450,6 +468,57 @@ object SufyanSeed {
         io.github.nanomuse.ui.onboarding.FirstRunSetup.markHandsGuideSeen(appContext)
 
         probe(appContext, repo)
+    }
+
+    /**
+     * SUFYAN: every model his endpoint actually serves goes into the auto group, as
+     * separate ids. One GET every six hours; a model the server adds later shows up
+     * without a new APK. Models that need the project's own Cloud stay out: nothing
+     * without a provider behind it is put in front of him.
+     */
+    private suspend fun syncModels(ctx: android.content.Context, repo: ProviderRepository) {
+        val prefs = ctx.getSharedPreferences("sufyan_diag", android.content.Context.MODE_PRIVATE)
+        val last = prefs.getLong("models_synced_at", 0L)
+        if (System.currentTimeMillis() - last < 6L * 60L * 60L * 1000L) return
+        val key = repo.loadApiKey(INSTANCE_ID) ?: return
+        val ids = LinkedHashSet<String>()
+        ids.add(MODEL_ID)
+        ids.add(MODEL_ID_LITE)
+        ids.add(MODEL_ID_QWEN)
+        runCatching {
+            val conn = java.net.URL(BASE_URL + "/models").openConnection() as java.net.HttpURLConnection
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            conn.setRequestProperty("Authorization", "Bearer " + key)
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val arr = org.json.JSONObject(body).optJSONArray("data")
+            for (i in 0 until (arr?.length() ?: 0)) {
+                // Only his own family. allam-2-7b cannot do tool calls, and a model
+                // that breaks the tools is worse than a shorter list.
+                arr?.optJSONObject(i)?.optString("id")
+                    ?.takeIf { it.startsWith("sxpower-assistant") }
+                    ?.let { ids.add(it) }
+            }
+        }
+        val cfg = repo.config.value
+        val known = cfg.modelEntries.filter { it.providerInstanceId == INSTANCE_ID }
+            .associateBy { it.baseModel.id }
+        val memberIds = mutableListOf<String>()
+        for (id in ids) {
+            val entry = known[id] ?: ModelEntry(
+                providerInstanceId = INSTANCE_ID,
+                baseModel = LLMModel(id = id, displayName = id, provider = "openai"),
+                isCustom = true,
+            ).also { repo.addEntry(it) }
+            memberIds.add(entry.uuid)
+        }
+        val group = cfg.modelGroups.firstOrNull { it.name == "Sufyan" }
+        if (group != null && group.memberEntryIds.toSet() != memberIds.toSet()) {
+            group.memberEntryIds.clear()
+            group.memberEntryIds.addAll(memberIds)
+            repo.updateGroup(group)
+        }
+        prefs.edit().putLong("models_synced_at", System.currentTimeMillis()).apply()
     }
 
     /**
@@ -1069,10 +1138,20 @@ BUBBLE_NEW = """    androidx.compose.foundation.layout.Column(
                     .background(ChatColors.assistantBubble)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                content()
+                // SUFYAN: the relay sometimes answers with a canned line instead of
+                // asking a model. Read as an answer it looks like the agent refusing
+                // him. Say what happened and what to do instead.
+                if (io.github.nanomuse.sufyan.SufyanRelay.isRefusal(rawText)) {
+                    androidx.compose.material3.Text(
+                        text = io.github.nanomuse.sufyan.SufyanRelay.LABEL,
+                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    content()
+                }
             }
         }
-        SufyanListenButton(rawText)
+        if (!io.github.nanomuse.sufyan.SufyanRelay.isRefusal(rawText)) SufyanListenButton(rawText)
     }
 }
 
@@ -2282,6 +2361,337 @@ def report_button() -> None:
         missing.append("AboutScreen.kt: the update comment moved")
 
 
+
+# ------------------------------------------------------- the relay's canned refusal
+# When the relay cannot reach a model it answers with a fixed line and three prompt
+# tokens. Rendered as an answer it reads as the agent brushing him off. Matched on the
+# exact prefix, so a real answer is never relabelled.
+RELAY_KT = '''package io.github.nanomuse.sufyan
+
+object SufyanRelay {
+    /** The relay's canned line when it never reached a model. */
+    const val CANNED = "هادشي ما قدرتش نكمّلو دابا"
+
+    const val LABEL = "السيرفر ما جاوبش دابا. عاود صيفط الرسالة."
+
+    fun isRefusal(text: String): Boolean {
+        val t = text.trim()
+        if (t.length > 220) return false
+        return t.startsWith(CANNED)
+    }
+}
+'''
+
+MODELCHECK_KT = '''package io.github.nanomuse.sufyan
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * SUFYAN: one row that asks every model the provider serves to say one word.
+ * Same base URL, same key and the same endpoint the chat uses, so a green line
+ * means the chat can answer; a red one carries the HTTP code.
+ */
+object SufyanModelCheck {
+
+    suspend fun run(ctx: Context): List<String> = withContext(Dispatchers.IO) {
+        val out = mutableListOf<String>()
+        val repo = runCatching { com.openminis.app.data.repository.ProviderRepository(ctx) }.getOrNull()
+        if (repo == null) return@withContext listOf("ما قدرتش نقرا الإعدادات.")
+        val inst = runCatching { repo.instances.firstOrNull { it.id == SufyanSeed.INSTANCE_ID } }.getOrNull()
+        if (inst == null) return@withContext listOf("ما كاينش مزوّد.")
+        val key = runCatching { repo.loadApiKey(inst.id) }.getOrNull().orEmpty()
+        val base = inst.effectiveBaseURL ?: SufyanSeed.BASE_URL
+        if (key.isBlank()) {
+            out.add("المفتاح ما كاينش. ما كاين ما يتفحص.")
+            return@withContext out
+        }
+        val ids = LinkedHashSet<String>()
+        ids.add(SufyanSeed.MODEL_ID)
+        ids.add(SufyanSeed.MODEL_ID_LITE)
+        ids.add(SufyanSeed.MODEL_ID_QWEN)
+        runCatching {
+            val conn = URL(base + "/models").openConnection() as HttpURLConnection
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            conn.setRequestProperty("Authorization", "Bearer " + key)
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val arr = JSONObject(body).optJSONArray("data")
+            for (i in 0 until (arr?.length() ?: 0)) {
+                arr?.optJSONObject(i)?.optString("id")?.takeIf { it.isNotBlank() }?.let { ids.add(it) }
+            }
+        }
+        for (id in ids) out.add(probe(base, key, id))
+        out
+    }
+
+    private fun probe(base: String, key: String, model: String): String {
+        return runCatching {
+            val conn = URL(base + "/chat/completions").openConnection() as HttpURLConnection
+            conn.connectTimeout = 12000
+            conn.readTimeout = 30000
+            conn.requestMethod = "POST"
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("Authorization", "Bearer " + key)
+            val payload = JSONObject().apply {
+                put("model", model)
+                put("max_tokens", 1)
+                put("stream", false)
+                put("messages", org.json.JSONArray().put(
+                    JSONObject().put("role", "user").put("content", "سلام")))
+            }
+            conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            if (code in 200..299) {
+                conn.inputStream.use { it.readBytes() }
+                model + ": كيجاوب (200)"
+            } else {
+                val err = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                model + ": ما جاوبش (" + code + ") " + err.take(80)
+            }
+        }.getOrElse { model + ": ما وصلناش (" + (it.message ?: it.javaClass.simpleName) + ")" }
+    }
+
+    fun copy(ctx: Context, lines: List<String>) {
+        runCatching {
+            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("فحص النماذج", lines.joinToString("\n")))
+        }
+        Toast.makeText(ctx, "فحص النماذج تنسخ", Toast.LENGTH_LONG).show()
+    }
+}
+
+@Composable
+fun SufyanModelCheckDialog(visible: Boolean, onDismiss: () -> Unit) {
+    if (!visible) return
+    val context = LocalContext.current
+    val lines = remember { mutableStateOf(listOf("كنفحص…")) }
+    LaunchedEffect(Unit) {
+        lines.value = SufyanModelCheck.run(context)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { SufyanModelCheck.copy(context, lines.value) }) { Text("نسخ الفحص") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("سدّ") }
+        },
+        title = { Text("فحص النماذج") },
+        text = {
+            androidx.compose.foundation.layout.Column {
+                lines.value.forEach { line ->
+                    Text(line, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+    )
+}
+'''
+
+
+def model_check() -> None:
+    """The relay label and the model check row."""
+    base = JAVA / "io" / "github" / "nanomuse" / "sufyan"
+    write(base / "SufyanRelay.kt", RELAY_KT)
+    write(base / "SufyanModelCheck.kt", MODELCHECK_KT)
+
+    settings = JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "SettingsScreen.kt"
+    text = settings.read_text(encoding="utf-8")
+    if "فحص النماذج" not in text:
+        anchor = (
+            "                io.github.nanomuse.ui.muse.MuseRow(\n"
+            "                    title = \"نسخ تقرير التطبيق\",\n"
+        )
+        if anchor in text:
+            row = (
+                "                io.github.nanomuse.ui.muse.MuseRow(\n"
+                "                    title = \"فحص النماذج\",\n"
+                "                    value = \"كيجرب كل نموذج بكلمة وحدة\",\n"
+                "                    onClick = { showSufyanModelCheck = true },\n"
+                "                )\n"
+            )
+            text = text.replace(anchor, row + anchor, 1)
+            text = text.replace(
+                "    var showSufyanVoices by remember { mutableStateOf(false) }\n",
+                "    var showSufyanVoices by remember { mutableStateOf(false) }\n"
+                "    var showSufyanModelCheck by remember { mutableStateOf(false) }\n",
+                1,
+            )
+            text = text.replace(
+                "    if (showFeedbackSheet) {\n",
+                "    io.github.nanomuse.sufyan.SufyanModelCheckDialog(\n"
+                "        visible = showSufyanModelCheck,\n"
+                "        onDismiss = { showSufyanModelCheck = false },\n"
+                "    )\n\n"
+                "    if (showFeedbackSheet) {\n",
+                1,
+            )
+            write(settings, text)
+        else:
+            missing.append("SettingsScreen.kt: the report row moved")
+
+    about = JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "AboutScreen.kt"
+    text = about.read_text(encoding="utf-8")
+    if "فحص النماذج" not in text:
+        a_anchor = "        io.github.nanomuse.ui.muse.MuseRow(\n            title = \"نسخ تقرير التطبيق\",\n"
+        if a_anchor in text:
+            a_row = (
+                "        io.github.nanomuse.ui.muse.MuseRow(\n"
+                "            title = \"فحص النماذج\",\n"
+                "            value = \"كيجرب كل نموذج بكلمة وحدة\",\n"
+                "            onClick = { showSufyanModelCheck = true },\n"
+                "        )\n"
+                "        io.github.nanomuse.sufyan.SufyanModelCheckDialog(\n"
+                "            visible = showSufyanModelCheck,\n"
+                "            onDismiss = { showSufyanModelCheck = false },\n"
+                "        )\n"
+            )
+            text = text.replace(a_anchor, a_row + a_anchor, 1)
+            head = "    val context = LocalContext.current\n    val tileBlue = Color(0xFF015CFB)\n"
+            if head in text:
+                text = text.replace(
+                    head,
+                    head + "    var showSufyanModelCheck by remember { mutableStateOf(false) }\n",
+                    1,
+                )
+            else:
+                missing.append("AboutScreen.kt: the head moved")
+            # the dialog needs the Compose state imports this file never used
+            for imp in ("androidx.compose.runtime.getValue",
+                        "androidx.compose.runtime.setValue",
+                        "androidx.compose.runtime.mutableStateOf"):
+                line = "import " + imp + "\n"
+                if line not in text:
+                    text = text.replace("import androidx.compose.runtime.remember\n",
+                                        "import androidx.compose.runtime.remember\n" + line, 1)
+            write(about, text)
+        else:
+            missing.append("AboutScreen.kt: the report row moved")
+
+
+# ------------------------------------------------------- his name in the chat itself
+# The chat's top pill, the typing line and the assistant header all print the Soul's
+# name, which ships as "nanoMuse" and is already stored on his phone. Forcing it where
+# the Soul is read fixes every one of them at once, including a Soul file that already
+# holds the old name.
+def soul_name() -> None:
+    f = JAVA / "com" / "openminis" / "app" / "agent" / "SoulStore.kt"
+    if not f.exists():
+        missing.append("SoulStore.kt")
+        return
+    text = f.read_text(encoding="utf-8")
+    if "SUFYAN: his name, not the old project name" in text:
+        return
+    name = "سفيان اكس باور"
+    pairs = [
+        ('            name = "nanoMuse",',
+         '            // SUFYAN: his name, not the old project name.\n'
+         '            name = "' + name + '",'),
+        ("        _cachedMetadata.value = file.metadata",
+         '        // SUFYAN: his name, not the old project name.\n'
+         '        _cachedMetadata.value = file.metadata.copy(name = "' + name + '")'),
+        ("        _cachedMetadata.value = parsed?.metadata ?: SoulMetadata.DEFAULT",
+         '        _cachedMetadata.value = (parsed?.metadata ?: SoulMetadata.DEFAULT)'
+         '.copy(name = "' + name + '")'),
+        ('        val name = (file?.metadata?.name ?: SoulMetadata.DEFAULT.name)\n'
+         '            .trim()\n'
+         '            .ifEmpty { "nanoMuse" }',
+         '        // SUFYAN: a name he sets in Settings wins; otherwise his name,\n'
+         '        // never the old project name the file shipped with.\n'
+         '        val name = (file?.metadata?.name ?: "").trim()\n'
+         '            .let { if (it.isEmpty() || it == "nanoMuse") "سفيان اكس باور" else it }'),
+    ]
+    for old, new in pairs:
+        if old in text:
+            text = text.replace(old, new, 1)
+        else:
+            missing.append("SoulStore.kt: " + old.strip()[:40])
+    write(f, text)
+
+
+
+# ------------------------------------------------- no way into the cloud, ever
+# He asked for the sign-in to be gone for good, not hidden from his path. The entry
+# points go; the cloud screens stay in the code but nothing navigates to them.
+def no_cloud_entry() -> None:
+    f = JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "SettingsScreen.kt"
+    if not f.exists():
+        missing.append("SettingsScreen.kt")
+        return
+    text = f.read_text(encoding="utf-8")
+    if "SUFYAN: no account row" in text:
+        return
+    if CLOUD_ROW not in text:
+        missing.append("SettingsScreen.kt: the cloud account row moved")
+        return
+    write(f, text.replace(CLOUD_ROW, NEW_ROW, 1))
+
+
+def no_cloud_drawer() -> None:
+    f = JAVA / "io" / "github" / "nanomuse" / "ui" / "home" / "NanoMuseHome.kt"
+    if not f.exists():
+        missing.append("NanoMuseHome.kt")
+        return
+    text = f.read_text(encoding="utf-8")
+    if "SUFYAN: no account entry" in text:
+        return
+    old = ("                    onDevices = { closeDrawer(); navController.safeNavigate("
+           "io.github.nanomuse.ui.cloud.ROUTE_CLOUD_ACCOUNT) },\n")
+    new = ("                    // SUFYAN: no account entry. The sign-in is gone for good, so the\n"
+           "                    // drawer does not offer a way into the cloud pages.\n"
+           "                    onDevices = null,\n")
+    if old in text:
+        text = text.replace(old, new, 1)
+    else:
+        missing.append("NanoMuseHome.kt: the Devices row moved")
+    old2 = "                onSignIn = { navController.safeNavigate(io.github.nanomuse.ui.cloud.ROUTE_CLOUD_SIGN_IN) },\n"
+    if old2 in text:
+        text = text.replace(old2, "                onSignIn = { },\n", 1)
+    write(f, text)
+
+
+CLOUD_ROW = """                io.github.nanomuse.ui.muse.MuseRowDivider(inset = 16.dp)
+                // nanoMuse: the relay account — signed in shows what is left of the allowance.
+                val cloudAccount = io.github.nanomuse.cloud.NanoMuseCloud.account(context)
+                io.github.nanomuse.ui.muse.MuseRow(
+                    title = stringResource(R.string.nm_cloud_title),
+                    icon = Icons.Outlined.CloudQueue,
+                    value = when {
+                        cloudAccount == null || !io.github.nanomuse.cloud.NanoMuseCloud.isSignedIn(context) -> stringResource(R.string.nm_cloud_row_sign_in)
+                        // Money relays: what is left of the pool, the account page's headline figure;
+                        // a member or an open relay has no pool, so today's spend with who is signed in.
+                        cloudAccount.pricesInMoney && cloudAccount.limited -> stringResource(R.string.nm_cloud_row_remaining, "¥" + io.github.nanomuse.ui.cloud.money(cloudAccount.leftCny))
+                        cloudAccount.pricesInMoney -> cloudAccount.hint + " · ¥" + io.github.nanomuse.ui.cloud.money(cloudAccount.spentTodayCny)
+                        cloudAccount.unlimited -> cloudAccount.hint
+                        else -> stringResource(R.string.nm_cloud_row_remaining, java.text.NumberFormat.getIntegerInstance().format(cloudAccount.remaining))
+                    },
+                    onClick = onCloudClick,
+                )
+                io.github.nanomuse.ui.muse.MuseRowDivider()
+"""
+
+NEW_ROW = """                // SUFYAN: no account row. He asked for the sign-in to be gone for good,
+                // so the cloud pages have no way in from Settings.
+                io.github.nanomuse.ui.muse.MuseRowDivider(inset = 16.dp)
+"""
+
 def arabic_nm() -> None:
     """The app's second string file, which nobody had translated."""
     f = RES / "values" / "nm_strings.xml"
@@ -2570,6 +2980,10 @@ def main() -> int:
     arabic_leftovers()
     arabic_nm()
     report_button()
+    soul_name()
+    no_cloud_entry()
+    no_cloud_drawer()
+    model_check()
     spoken_labels()
     hands_skip_first()
     seed()
