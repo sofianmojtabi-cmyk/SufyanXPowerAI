@@ -132,7 +132,7 @@ ABOUT_EN = (
     "It runs on this phone, with the model you choose."
 )
 ABOUT_AR = (
-    "Sufyan X Power AI — مساعد شخصي مجاني، من تطوير Sufyan X Power. "
+    "سفيان اكس باور — مساعد شخصي مجاني، من تطوير Sofian X Power. "
     "كيخدم فهاد التليفون، بالنموذج اللي تختار."
 )
 
@@ -892,6 +892,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /**
@@ -957,10 +959,18 @@ private fun SufyanVoiceRow(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    // The screen reader hears the name, the language, and whether it is the
+    // current choice in one go, because he cannot see the tick.
+    val spoken = if (selected) {
+        "مختار، " + title + (if (subtitle.isNotBlank()) "، " + subtitle else "")
+    } else {
+        title + (if (subtitle.isNotBlank()) "، " + subtitle else "")
+    }
     Column(
         Modifier
             .fillMaxWidth()
             .clickable { onClick() }
+            .semantics { contentDescription = spoken }
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
@@ -1055,6 +1065,29 @@ def listen_button() -> None:
             1,
         )
     write(f, text)
+
+
+# --------------------------------------------------------- his name, on screen
+# The home header shows the Soul name, which is upstream's name on a fresh
+# install. This build shows his name there instead of depending on it.
+def his_name() -> None:
+    f = JAVA / "io" / "github" / "nanomuse" / "ui" / "home" / "NanoMuseHome.kt"
+    if not f.exists():
+        missing.append("NanoMuseHome.kt")
+        return
+    text = f.read_text(encoding="utf-8")
+    if "SUFYAN: his name" in text:
+        return
+    old = '    val agentName = soul.name.trim().ifEmpty { stringResource(R.string.app_name) }'
+    if old not in text:
+        missing.append("NanoMuseHome.kt: agentName line moved")
+        return
+    write(f, text.replace(
+        old,
+        "    // SUFYAN: his name, not the Soul default, on the home header.\n"
+        "    val agentName = stringResource(R.string.app_name)",
+        1,
+    ))
 
 # ---------------------------------------------------- right-to-left, guaranteed
 # Forcing the locale is not the same as forcing the layout: a screen that builds
@@ -1222,6 +1255,15 @@ def arabic_leftovers() -> None:
                 return m.group(1) + body + m.group(3)
 
             text = re.sub(pattern, one, text, flags=re.S)
+        # His name, exactly as he writes it: the label under the icon and the
+        # name the screen reader reads on launch.
+        text = re.sub(
+            r'(<string name="app_name"[^>]*>)(.*?)(</string>)',
+            lambda m: m.group(1) + "سفيان اكس باور" + m.group(3),
+            text,
+            flags=re.S,
+        )
+        changed = True
         for key, arabic in STRINGS_AR.items():
             pattern = r'(<string name="' + key + r'"[^>]*>)(.*?)(</string>)'
             new_text = re.sub(pattern, lambda m: m.group(1) + arabic + m.group(3), text, flags=re.S)
@@ -1386,6 +1428,7 @@ def main() -> int:
     arabic()
     icon()
     links()
+    his_name()
     listen_button()
     force_rtl()
     locale_wrap()
