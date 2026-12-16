@@ -564,133 +564,299 @@ def no_update_ui() -> None:
 VOICES_KT = '''package io.github.nanomuse.sufyan
 
 import android.content.Context
+import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 
 /**
- * SUFYAN: the voices his bot serves, and reading an answer out loud.
+ * SUFYAN: reading an answer out loud in his voices, with the phone as the net.
  *
- * The routes and the field names come from the bot side and are filled in when
- * that contract arrives; nothing here invents a URL. Until then every function
- * is a no-op that reports "not configured", and the listen path uses the
- * phone's own voice, which is what the app already does everywhere else.
+ * The speak route is the bot's: POST text + sid + vk, and the body that comes
+ * back is audio, mp3 or wav depending on which voice answered. The text limit is
+ * 1200 characters, so a long answer is split and the parts play in order.
  *
- * The fallback is not optional: he is blind, and a button that does nothing when
- * the server is slow is worse than a stock voice.
+ * If anything fails — no network, 401, a slow server, a decode error — the phone
+ * voice speaks instead. He is blind: a button that goes silent is worse than a
+ * stock voice.
  */
 object SufyanVoices {
 
-    /** Filled from the bot contract. Empty means "not configured yet". */
-    const val VOICES_URL = ""
-    const val SPEAK_URL = ""
-    const val KEY_FIELD = "key"
+    const val SPEAK_URL =
+        "https://ovndedgchrdtywfjsvdu.supabase.co/functions/v1/telegram/webvoice"
 
-    /** Shared app key, fetched once from the bootstrap endpoint. */
-    @Volatile
-    private var appKey: String? = null
+    /** The read-only voices route; empty until the server owner sends it. */
+    const val VOICES_URL = ""
 
     private const val TIMEOUT_MS = 8000
+    private const val MAX_CHARS = 1200
 
-    data class Voice(val id: String, val name: String, val language: String?, val isClone: Boolean)
+    data class Voice(
+        val id: String,
+        val name: String,
+        val gender: String?,
+        val lang: String?,
+        val groupLabel: String,
+    )
 
-    fun isConfigured(): Boolean = VOICES_URL.isNotBlank() && SPEAK_URL.isNotBlank()
+    @Volatile
+    private var cachedKey: String? = null
+    private var player: MediaPlayer? = null
 
-    /** The bot's voices, or an empty list when the route is not configured or fails. */
-    suspend fun voices(context: Context): List<Voice> = withContext(Dispatchers.IO) {
-        if (!isConfigured()) return@withContext emptyList()
-        runCatching {
-            val body = get(VOICES_URL)
-            val root = JSONObject(body)
-            val array: JSONArray = root.optJSONArray("voices")
-                ?: root.optJSONArray("data")
-                ?: JSONArray()
-            (0 until array.length()).mapNotNull { i ->
-                val o = array.optJSONObject(i) ?: return@mapNotNull null
-                val id = o.optString("id").ifBlank { o.optString("voice_id") }
-                if (id.isBlank()) return@mapNotNull null
-                Voice(
-                    id = id,
-                    name = o.optString("name").ifBlank { id },
-                    language = o.optString("language").ifBlank { null },
-                    isClone = o.optBoolean("clone") || o.optBoolean("is_clone") || id.startsWith("clone:"),
-                )
+    /** The shared app key, fetched once from the bootstrap endpoint. */
+    private fun appKey(): String? {
+        cachedKey?.let { return it }
+        val url = SufyanSeed.BOOTSTRAP_URL
+        if (url.isBlank()) return null
+        val body = runCatching {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.connectTimeout = TIMEOUT_MS
+            conn.readTimeout = TIMEOUT_MS
+            conn.setRequestProperty("Accept", "application/json")
+            try {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                conn.disconnect()
             }
-        }.getOrDefault(emptyList())
+        }.getOrNull() ?: return null
+        val key = runCatching { JSONObject(body).optString("key") }.getOrNull()
+        if (key.isNullOrBlank()) return null
+        cachedKey = key
+        return key
     }
 
     /**
-     * Audio for [text] in [voiceId], or null when the route is not configured,
-     * the request fails, or it takes longer than the timeout. The caller then
-     * falls back to the phone's voice.
+     * Speak [text] in [voiceId] (null = the server default). Returns false only
+     * when nothing at all could be played, so the caller can stay silent about it.
      */
-    suspend fun speak(text: String, voiceId: String): ByteArray? = withContext(Dispatchers.IO) {
-        if (!isConfigured() || text.isBlank()) return@withContext null
-        runCatching {
-            val payload = JSONObject().put("text", text).put("voice", voiceId)
-            post(SPEAK_URL, payload.toString())
-        }.getOrNull()
+    suspend fun speak(context: Context, text: String, voiceId: String? = null, sid: String = "sufyan"): Boolean {
+        val clean = text.trim()
+        if (clean.isEmpty()) return false
+        val chunks = split(clean)
+        var spokeSomething = false
+        for (chunk in chunks) {
+            val audio = fetchAudio(chunk, voiceId, sid)
+            if (audio != null && play(context, audio.first, audio.second)) {
+                spokeSomething = true
+            } else {
+                speakWithSystem(context, chunk)
+                spokeSomething = true
+            }
+        }
+        return spokeSomething
     }
 
-    /** Last resort that always works: the phone's own text-to-speech. */
+    /** 1200 characters is the server limit; split on sentence ends where possible. */
+    fun split(text: String): List<String> {
+        if (text.length <= MAX_CHARS) return listOf(text)
+        val out = mutableListOf<String>()
+        var rest = text
+        while (rest.length > MAX_CHARS) {
+            val window = rest.substring(0, MAX_CHARS)
+            val cut = maxOf(window.lastIndexOf('\n'), window.lastIndexOf(". "), window.lastIndexOf("، "))
+            val at = if (cut > MAX_CHARS / 2) cut + 1 else MAX_CHARS
+            out += rest.substring(0, at).trim()
+            rest = rest.substring(at)
+        }
+        if (rest.isNotBlank()) out += rest.trim()
+        return out
+    }
+
+    /** @return the audio bytes and the content type, or null when it could not be fetched. */
+    private suspend fun fetchAudio(text: String, voiceId: String?, sid: String): Pair<ByteArray, String>? =
+        withContext(Dispatchers.IO) {
+            val key = appKey() ?: return@withContext null
+            runCatching {
+                val payload = JSONObject()
+                    .put("text", text)
+                    .put("sid", sid.take(40))
+                    .put("vk", key)
+                if (!voiceId.isNullOrBlank()) payload.put("voice", voiceId)
+                val conn = URL(SPEAK_URL).openConnection() as HttpURLConnection
+                conn.connectTimeout = TIMEOUT_MS
+                conn.readTimeout = TIMEOUT_MS
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("Accept", "audio/*")
+                try {
+                    conn.outputStream.use { it.write(payload.toString().toByteArray()) }
+                    if (conn.responseCode != 200) return@runCatching null
+                    val type = conn.contentType.orEmpty()
+                    val bytes = conn.inputStream.use { it.readBytes() }
+                    if (bytes.isEmpty()) null else bytes to type
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrNull()
+        }
+
+    private fun play(context: Context, bytes: ByteArray, contentType: String): Boolean {
+        val ext = when {
+            contentType.contains("wav", true) -> "wav"
+            contentType.contains("mpeg", true) || contentType.contains("mp3", true) -> "mp3"
+            else -> "mp3"
+        }
+        return runCatching {
+            stop()
+            val file = File(context.cacheDir, "sufyan-voice.$ext")
+            file.writeBytes(bytes)
+            val mp = MediaPlayer()
+            player = mp
+            mp.setDataSource(file.absolutePath)
+            mp.setOnCompletionListener { it.release() }
+            mp.prepare()
+            mp.start()
+            true
+        }.getOrDefault(false)
+    }
+
+    fun stop() {
+        runCatching { player?.release() }
+        player = null
+    }
+
+    /** The phone's own voice: no network, always available. */
     fun speakWithSystem(context: Context, text: String) {
         if (text.isBlank()) return
         var engine: TextToSpeech? = null
         engine = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                engine?.language = Locale("ar")
+                runCatching { engine?.language = Locale("ar") }
                 engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "sufyan-answer")
             }
         }
     }
 
-    private fun key(): String? {
-        appKey?.let { return it }
-        val url = SufyanSeed.BOOTSTRAP_URL
-        if (url.isBlank()) return null
-        val body = runCatching { get(url) }.getOrNull() ?: return null
-        val k = runCatching { JSONObject(body).optString(KEY_FIELD) }.getOrNull()
-        if (k.isNullOrBlank()) return null
-        appKey = k
-        return k
-    }
-
-    private fun get(url: String): String {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        conn.connectTimeout = TIMEOUT_MS
-        conn.readTimeout = TIMEOUT_MS
-        conn.requestMethod = "GET"
-        conn.setRequestProperty("Accept", "application/json")
-        key()?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
-        return try {
-            conn.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            conn.disconnect()
-        }
-    }
-
-    private fun post(url: String, body: String): ByteArray {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        conn.connectTimeout = TIMEOUT_MS
-        conn.readTimeout = TIMEOUT_MS
-        conn.requestMethod = "POST"
-        conn.doOutput = true
-        conn.setRequestProperty("Content-Type", "application/json")
-        key()?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
-        return try {
-            conn.outputStream.use { it.write(body.toByteArray()) }
-            conn.inputStream.use { it.readBytes() }
-        } finally {
-            conn.disconnect()
-        }
+    /** The bot's public voices, grouped. Empty until VOICES_URL is set or when the route fails. */
+    suspend fun voices(): List<Voice> = withContext(Dispatchers.IO) {
+        if (VOICES_URL.isBlank()) return@withContext emptyList()
+        val key = appKey() ?: return@withContext emptyList()
+        runCatching {
+            val conn = URL(VOICES_URL).openConnection() as HttpURLConnection
+            conn.connectTimeout = TIMEOUT_MS
+            conn.readTimeout = TIMEOUT_MS
+            conn.setRequestProperty("Accept", "application/json")
+            conn.setRequestProperty("Authorization", "Bearer $key")
+            val body = try {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                conn.disconnect()
+            }
+            val root = JSONObject(body)
+            val groups: JSONArray = root.optJSONArray("groups") ?: JSONArray()
+            val out = mutableListOf<Voice>()
+            for (g in 0 until groups.length()) {
+                val group = groups.optJSONObject(g) ?: continue
+                val label = group.optString("label").ifBlank { group.optString("id") }
+                val list = group.optJSONArray("voices") ?: continue
+                for (v in 0 until list.length()) {
+                    val o = list.optJSONObject(v) ?: continue
+                    val id = o.optString("id")
+                    if (id.isBlank()) continue
+                    out += Voice(
+                        id = id,
+                        name = o.optString("name").ifBlank { id },
+                        gender = o.optString("gender").ifBlank { null },
+                        lang = o.optString("lang").ifBlank { null },
+                        groupLabel = label,
+                    )
+                }
+            }
+            out
+        }.getOrDefault(emptyList())
     }
 }
 '''
+
+
+# ------------------------------------------------------------- the listen button
+# One speaker button under every assistant answer, inside the bubble wrapper the
+# chat already uses for each text block, so it appears once per answer and needs
+# no change in the message list. Tapping it speaks through his voices; the phone
+# voice takes over when the network or the server does not answer.
+BUBBLE_OLD = """    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), contentAlignment = Alignment.TopStart) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 340.dp)
+                .clip(RoundedCornerShape(20.dp))
+                // The assistant's pill: a touch off the canvas, both themes.
+                .background(ChatColors.assistantBubble)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            content()
+        }
+    }
+"""
+BUBBLE_NEW = """    androidx.compose.foundation.layout.Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+    ) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopStart) {
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 340.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    // The assistant's pill: a touch off the canvas, both themes.
+                    .background(ChatColors.assistantBubble)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                content()
+            }
+        }
+        SufyanListenButton(rawText)
+    }
+}
+
+/**
+ * SUFYAN: listen under an answer. Reads the block in his voices; if the server
+ * does not answer, the phone voice speaks instead, with no dialog.
+ */
+@Composable
+private fun SufyanListenButton(rawText: String) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    if (rawText.isBlank()) return
+    androidx.compose.material3.IconButton(
+        onClick = {
+            scope.launch {
+                runCatching { io.github.nanomuse.sufyan.SufyanVoices.speak(context, rawText) }
+            }
+        },
+    ) {
+        androidx.compose.material3.Icon(
+            imageVector = androidx.compose.material.icons.Icons.Filled.PlayArrow,
+            contentDescription = "سمع الجواب",
+            tint = ChatColors.secondaryText,
+        )
+    }
+"""
+
+
+def listen_button() -> None:
+    f = JAVA / "io" / "github" / "nanomuse" / "ui" / "chat" / "NmHomeChrome.kt"
+    if not f.exists():
+        missing.append("NmHomeChrome.kt")
+        return
+    text = f.read_text(encoding="utf-8")
+    if "SufyanListenButton" in text:
+        return
+    if BUBBLE_OLD not in text:
+        missing.append("NmHomeChrome.kt: NmAssistantBubble changed upstream")
+        return
+    text = text.replace(BUBBLE_OLD, BUBBLE_NEW, 1)
+    if "import kotlinx.coroutines.launch" not in text:
+        text = text.replace(
+            "import androidx.compose.ui.unit.dp",
+            "import androidx.compose.ui.unit.dp\nimport kotlinx.coroutines.launch",
+            1,
+        )
+    write(f, text)
 
 # ---------------------------------------------------- right-to-left, guaranteed
 # Forcing the locale is not the same as forcing the layout: a screen that builds
@@ -914,6 +1080,7 @@ def main() -> int:
     arabic()
     icon()
     links()
+    listen_button()
     force_rtl()
     locale_wrap()
     no_source_claim()
