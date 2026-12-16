@@ -318,6 +318,97 @@ def links() -> None:
         f'const val INDEX_URL = "https://api.github.com/repos/{REPO}/releases/latest"')
 
 
+
+# ------------------------------------------------------------------- the provider
+# He should never type a URL and a model id on a phone. The build ships the provider
+# already, with no key in it: the first launch finds it, and the only thing left to
+# type is his key.
+SEED_KT = '''package io.github.nanomuse.sufyan
+
+import com.openminis.app.data.model.LLMModel
+import com.openminis.app.data.model.ModelEntry
+import com.openminis.app.data.model.ModelGroup
+import com.openminis.app.data.model.ProviderCredential
+import com.openminis.app.data.model.ProviderInstance
+import com.openminis.app.data.model.ProviderType
+import com.openminis.app.data.repository.ProviderRepository
+
+/**
+ * SUFYAN: the provider this build ships with.
+ *
+ * Written by scripts/sufyan-rebrand.py. It inserts the provider, its model and a
+ * model group ONLY when the provider list is empty, so an existing setup is never
+ * touched, the schema does not change, and the normal Add Provider flow keeps
+ * working for anyone who wants another one.
+ *
+ * No credential is stored here and none can be: the API key is typed by the user
+ * on first run and lives in the app's encrypted store, as upstream does it.
+ */
+object SufyanSeed {
+    const val BASE_URL = "https://ovndedgchrdtywfjsvdu.supabase.co/functions/v1/telegram/v1"
+    const val MODEL_ID = "sxpower-assistant"
+    const val INSTANCE_ID = "sufyan-x-power"
+
+    suspend fun seed(repo: ProviderRepository) {
+        repo.awaitConfigLoaded()
+        if (repo.instances.isNotEmpty()) return
+
+        val instance = ProviderInstance(
+            id = INSTANCE_ID,
+            label = "Sufyan X Power",
+            providerType = ProviderType.openAI,
+            credentialType = ProviderCredential.apiKey,
+            customBaseURL = BASE_URL,
+            // The base already ends in /v1; appending it again would 404.
+            appendV1Suffix = false,
+        )
+        repo.addInstance(instance)
+
+        val entry = ModelEntry(
+            providerInstanceId = INSTANCE_ID,
+            baseModel = LLMModel(
+                id = MODEL_ID,
+                displayName = "SXPower Assistant",
+                provider = "openai",
+            ),
+            isCustom = true,
+        )
+        repo.addEntry(entry)
+
+        val group = ModelGroup(
+            name = "Sufyan",
+            memberEntryIds = mutableListOf(entry.uuid),
+        )
+        repo.addGroup(group)
+        repo.defaultPrimaryGroupId = group.id
+    }
+}
+'''
+
+SEED_HOOK = (
+    "        providerRepository = ProviderRepository(this)\n"
+    "        // SUFYAN: the provider this build ships with, so the only thing typed is the key.\n"
+    "        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {\n"
+    "            io.github.nanomuse.sufyan.SufyanSeed.seed(providerRepository)\n"
+    "        }\n"
+)
+
+
+def seed() -> None:
+    write(JAVA / "io" / "github" / "nanomuse" / "sufyan" / "SufyanSeed.kt", SEED_KT)
+    app = JAVA / "com" / "openminis" / "app" / "MinisApp.kt"
+    if not app.exists():
+        missing.append("MinisApp.kt")
+        return
+    text = app.read_text(encoding="utf-8")
+    if "SufyanSeed.seed" in text:
+        return
+    anchor = "        providerRepository = ProviderRepository(this)\n"
+    if anchor not in text:
+        missing.append("MinisApp.kt: the providerRepository assignment moved")
+        return
+    write(app, text.replace(anchor, SEED_HOOK, 1))
+
 # --------------------------------------------------------------------- notices
 NOTICE_BLOCK = f"""
 --------------------------------------------------------------------------
@@ -395,6 +486,7 @@ def main() -> int:
     arabic()
     icon()
     links()
+    seed()
     notices()
 
     print("== Sufyan X Power AI · rebrand " + ("check" if CHECK else "apply"))
