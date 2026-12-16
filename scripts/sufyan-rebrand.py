@@ -120,11 +120,11 @@ URLISH = re.compile(r"https?://|nanomuse\.cn|github\.com|SOUL\.md")
 WORD = re.compile(r"(?<![X\-\./])\bnanoMuse\b")
 
 ABOUT_EN = (
-    "Sufyan X Power AI — a free and open-source personal agent by Sufyan X Power. "
+    "Sufyan X Power AI — a free personal agent by Sufyan X Power. "
     "It runs on this phone, with the model you choose."
 )
 ABOUT_AR = (
-    "Sufyan X Power AI — مساعد شخصي مجاني ومفتوح المصدر، من تطوير Sufyan X Power. "
+    "Sufyan X Power AI — مساعد شخصي مجاني، من تطوير Sufyan X Power. "
     "كيخدم فهاد التليفون، بالنموذج اللي تختار."
 )
 
@@ -538,6 +538,32 @@ def no_update_ui() -> None:
             text = re.sub(pattern, lambda m: m.group(1) + value + m.group(3), text, flags=re.S)
         write(ar, text)
 
+
+# ------------------------------------------------------------- the source claim
+# Nothing the user reads says the app is open source. The licence files, the
+# NOTICE and the upstream copyright headers stay untouched: those are obligations,
+# not labels, and they are not on any screen.
+CLAIM_WORDS = [
+    ("open-source ", ""),
+    ("open source ", ""),
+    ("open-source", ""),
+    ("open source", ""),
+    ("مفتوح المصدر", ""),
+    ("مفتوحة المصدر", ""),
+]
+
+
+def no_source_claim() -> None:
+    for f in sorted(RES.glob("values*/strings.xml")):
+        text = f.read_text(encoding="utf-8")
+        new = text
+        for word, replacement in CLAIM_WORDS:
+            new = new.replace(word, replacement)
+        # Only the words go; the file keeps one string per line so upstream
+        # merges stay readable.
+        if new != text:
+            write(f, new)
+
 # --------------------------------------------------------------------- notices
 NOTICE_BLOCK = f"""
 --------------------------------------------------------------------------
@@ -615,6 +641,7 @@ def main() -> int:
     arabic()
     icon()
     links()
+    no_source_claim()
     no_update_ui()
     seed()
     notices()
