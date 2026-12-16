@@ -380,30 +380,38 @@ object SufyanSeed {
         // so a deliberate switch in Settings is never overridden.
         applyLanguage(appContext)
         repo.awaitConfigLoaded()
-        if (repo.instances.isNotEmpty()) return
 
-        val instance = ProviderInstance(
-            id = INSTANCE_ID,
-            label = "Sufyan X Power",
-            providerType = ProviderType.openAI,
-            credentialType = ProviderCredential.apiKey,
-            customBaseURL = BASE_URL,
-            // The base already ends in /v1; appending it again would 404.
-            appendV1Suffix = false,
-        )
-        repo.addInstance(instance)
+        // SUFYAN: the provider is created once, but the shared key is checked on every
+        // start. A first launch with no network used to leave the key empty for good,
+        // and the app then answered nothing at all.
+        val known = repo.instances.any { it.id == INSTANCE_ID }
 
-        // Nothing typed, nothing baked: ask the server for the shared key once.
-        // A failure here never blocks the app; it only leaves the key empty.
-        val shared = fetchSharedKey()
-        if (shared != null) {
-            repo.saveApiKey(INSTANCE_ID, shared)
-        } else if (BOOTSTRAP_URL.isNotBlank()) {
-            withContext(Dispatchers.Main) {
-                android.widget.Toast.makeText(appContext, OFFLINE_AR, android.widget.Toast.LENGTH_LONG).show()
+        if (!known) {
+            val instance = ProviderInstance(
+                id = INSTANCE_ID,
+                label = "Sufyan X Power",
+                providerType = ProviderType.openAI,
+                credentialType = ProviderCredential.apiKey,
+                customBaseURL = BASE_URL,
+                // The base already ends in /v1; appending it again would 404.
+                appendV1Suffix = false,
+            )
+            repo.addInstance(instance)
+        }
+
+        // Nothing typed, nothing baked: ask the server for the shared key.
+        if (repo.loadApiKey(INSTANCE_ID).isNullOrBlank()) {
+            val shared = fetchSharedKey()
+            if (shared != null) {
+                repo.saveApiKey(INSTANCE_ID, shared)
+            } else if (BOOTSTRAP_URL.isNotBlank()) {
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(appContext, OFFLINE_AR, android.widget.Toast.LENGTH_LONG).show()
+                }
             }
         }
 
+        if (!known) {
         val entry = ModelEntry(
             providerInstanceId = INSTANCE_ID,
             baseModel = LLMModel(
@@ -434,6 +442,52 @@ object SufyanSeed {
         )
         repo.addGroup(group)
         repo.defaultPrimaryGroupId = group.id
+        }
+
+        // SUFYAN: nothing stands between him and the chat. The setup pages are for a
+        // phone with nothing to talk to; this build ships a provider and a key.
+        io.github.nanomuse.ui.onboarding.FirstRunSetup.markDone(appContext)
+        io.github.nanomuse.ui.onboarding.FirstRunSetup.markHandsGuideSeen(appContext)
+
+        probe(appContext, repo)
+    }
+
+    /**
+     * SUFYAN: one real request with the shipped key, once per install, said out loud.
+     * He cannot read a log, and "it does not answer" is not something to guess at: the
+     * toast says the HTTP status, so the next report names the fault.
+     */
+    private suspend fun probe(ctx: android.content.Context, repo: ProviderRepository) {
+        val prefs = ctx.getSharedPreferences("sufyan_diag", android.content.Context.MODE_PRIVATE)
+        if (prefs.getBoolean("probe_done", false)) return
+        val key = repo.loadApiKey(INSTANCE_ID).orEmpty()
+        val verdict = withContext(Dispatchers.IO) {
+            runCatching {
+                val conn = java.net.URL(BASE_URL + "/chat/completions").openConnection() as java.net.HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 20000
+                conn.readTimeout = 45000
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                if (key.isNotEmpty()) conn.setRequestProperty("Authorization", "Bearer " + key)
+                val body = org.json.JSONObject().apply {
+                    put("model", MODEL_ID)
+                    put("max_tokens", 8)
+                    put("stream", false)
+                    put("messages", org.json.JSONArray().put(
+                        org.json.JSONObject().put("role", "user").put("content", "سلام")))
+                }.toString()
+                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = conn.responseCode
+                val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (code in 200..299) "خدام: " + code else "ما خدمش: " + code + " " + text.take(140)
+            }.getOrElse { "ما وصلناش: " + (it.message ?: it.javaClass.simpleName) }
+        }
+        prefs.edit().putBoolean("probe_done", true).apply()
+        withContext(Dispatchers.Main) {
+            android.widget.Toast.makeText(ctx, "فحص السيرفر · " + verdict, android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     /**
@@ -1526,7 +1580,134 @@ NM_AR = {
     'nm_hands_replay_open': 'شوف تسجيل الشاشة',
     'nm_hands_wireless_intro': 'تبع هاد الخطوات باش تقرن التطبيق مع التيليفون لمهام الشاشة فالخلفية.',
     'nm_hands_wireless_success': 'الشاشة فالخلفية واجدة.',
+    "nm_setup_title": "مرحبا بيك ف سفيان اكس باور",
+    "nm_setup_step_models": "ختار النماذج",
+    "nm_setup_step_models_sub": "النماذج اللي كيقدم المزوّد ديالك كايبانو هنا؛ ختار حتى ل ثلاثة",
+    "nm_setup_step_start": "تعرّف على %1$s",
+    "nm_setup_step_start_sub": "أول هضرة: كيسولك شنو نسميك وكيختار سمية ليه",
+    "nm_setup_continue": "كمّل",
+    "nm_setup_start": "بدا",
+    "nm_setup_skip_models": "تخطّي دابا",
+    "nm_setup_fine_print": "المفتاح ديالك كيبقى ف هاد التيليفون، وكيتصيفط غير للمزوّد اللي خترتي.",
+    "nm_setup_learn_more": "عرف زيادة",
+    "nm_setup_settings": "الإعدادات",
+    "nm_setup_own_key": "عندي المفتاح ديالي",
+    "nm_setup_source_title": "شنو هو النموذج اللي كيجاوب؟",
+    "nm_setup_source_sub": "الحساب ديالك كيجيب معاه نموذج. تقدر تزيد المفتاح ديالك حتى هو وتبدّل فأي وقت.",
+    "nm_setup_source_cloud": "استعمل نموذج السحابة",
+    "nm_setup_source_cloud_sub": "DeepSeek للدردشة و Qwen لليدين، مع استعمال مجاني لكل حساب كيخلّصو المطوّر. ما كاين ما تعدّ.",
+    "nm_setup_source_own_sub": "OpenAI و Anthropic و DeepSeek و Bailian وغيرهم من اللي كيخدمو بنفس طريقة OpenAI. المفتاح كيبقى ف هاد التيليفون.",
+    "nm_setup_source_fine_print": "بجوج ما كايتنافسوش: نموذج السحابة كيبقى موجود، وكل مجموعة نماذج كتختار بوحدها.",
+    "nm_setup_password_title": "حط كلمة السر",
+    "nm_setup_password_sub": "الحساب ديالك دخل. بكلمة السر، الحواسيب والتيليفونات الأخرى كيدخلو دغيا بلا ما يتسناو كود.",
+    "nm_setup_password_set": "حط كلمة السر",
+    "nm_setup_password_fine_print": "اختياري. تقدر تحطها ولا تبدّلها من بعد ف الحساب.",
+    "nm_welcome_tagline": "وكيل شخصي كيخدم ف التيليفون وف كل الأجهزة ديالك.",
+    "nm_welcome_email": "دخل (بلا فلوس)",
+    "nm_welcome_fine_print": "حساب وحد كيجمع الأجهزة ديالك وكيمشي بنموذج مجاني؛ ما كايتخلّص والو. تقدر تزيد المفتاح ديالك من بعد.",
+    "nm_welcome_feat_chat": "دردشة، تصاور، فيديو",
+    "nm_welcome_feat_chat_sub": "نموذج قوي، توليد التصاور والفيديو، أدوات، مهارات وذاكرة، ف التيليفون ديالك",
+    "nm_welcome_feat_hands": "اليدين: كيستعمل التيليفون ديالك",
+    "nm_welcome_feat_hands_sub": "كيحجز الطران، كيطلب الماكلة، كيقلّب ف شي تطبيق؛ نتا كتشوف، وتقدر توقّفو فأي وقت",
+    "nm_welcome_feat_reach": "الوصول: الحواسيب ديالك، من هنا",
+    "nm_welcome_feat_reach_sub": "ثبّت nanoMuse Desktop ف Mac ولا Windows ولا Linux، دخل بنفس الحساب، وعطيه الخدمة من التيليفون",
+    "nm_welcome_notice": "سفيان اكس باور مشروع بلا ربح: بلا فلوس، للأبد. النموذج كيجي مع استعمال مجاني كيخلّصو المطوّر؛ من بعد، المفتاح ديالك. ما كايتزار والو؛ اللي كيتخزّن موضّح ف سياسة الخصوصية، والتحكم ف البيانات ف الإعدادات ديالك.",
+    "nm_welcome_hands_title": "خلّيه يستعمل التيليفون ديالك",
+    "nm_welcome_hands_sub": "بجوج أذونات كيقدر يحل التطبيقات، يدق ويكتب عليك. كبسولة فيها كل خطوة وزر «وقّف» كتبقى ف الشاشة؛ الدخول وكلمات السر والأكواد ديالك أنت.",
+    "nm_welcome_hands_turn_on": "شعّل",
+    "nm_welcome_skip": "تخطّي دابا",
+    "nm_welcome_hands_fine_print": "كلشي كيخدم بلا هاد الأذونات. كاينين ف الإعدادات ← اليدين فأي وقت بغيتي.",
+    "nm_welcome_meet_fine_print": "قبل أي حاجة ما كتقدرش ترجع (مسح، تصيفيط، خلاص) كيوقّف ويسولك الأول.",
+    "nm_welcome_own_key": "استعمل المفتاح ديالك عوض هادشي",
 }
+
+
+
+# ------------------------------------------------ what a screen reader actually says
+# The glyph buttons carry their label in the code, not in a resource, so the string
+# pass never reached them. These are the first words a blind user meets: Send, Attach,
+# Stop, Back, More. Left in English they read as a foreign voice in the middle of an
+# Arabic screen.
+SPOKEN_AR = {
+    "Close": "سدّ",
+    "Stop": "وقّف",
+    "Previous": "اللي قبل",
+    "Next": "اللي من بعد",
+    "Back": "رجع",
+    "More": "زيادة",
+    "Send": "صيفط",
+    "Attach": "زيد ملف",
+    "Share": "شارك",
+    "Copy": "نسخ",
+    "Copy code": "نسخ الكود",
+    "Remove": "حيّد",
+    "Selected": "مختار",
+    "New Chat": "دردشة جديدة",
+    "Edit name": "بدّل السمية",
+    "Image attachment": "تصويرة مرفقة",
+    "Read image": "قرا التصويرة",
+    "Play video": "شغّل الفيديو",
+    "Browser screenshot": "تصويرة من المتصفح",
+    "Screen operation preview": "معاينة العملية فالشاشة",
+    "Scroll to bottom": "نزل لتحت",
+    "Scroll to previous message": "طلع للرسالة اللي قبل",
+    "Show full summary": "وريني التلخيص كامل",
+    "Withdraw queued message": "حيّد الرسالة اللي فالصف",
+    "Math: $latex": "حساب: $latex",
+    "math: $latex": "حساب: $latex",
+}
+
+
+def spoken_labels() -> None:
+    for path in JAVA.rglob("*.kt"):
+        text = path.read_text(encoding="utf-8")
+        new = text
+        for en, ar in SPOKEN_AR.items():
+            new = new.replace('contentDescription = "' + en + '"', 'contentDescription = "' + ar + '"')
+        if new != text:
+            write(path, new)
+
+
+HANDS_OLD = """        primaryLabel = if (allSet) stringResource(R.string.nm_setup_continue) else stringResource(R.string.nm_welcome_hands_turn_on),
+        onPrimary = {
+            when {
+                allSet -> { Hands.setEnabled(context, true); onDone() }
+                !readiness.serviceOn -> openAccessibilitySettings(context)
+                else -> openOverlaySettings(context)
+            }
+        },
+        secondaryLabel = if (allSet) null else stringResource(R.string.nm_welcome_skip),
+        onSecondary = onDone,"""
+
+HANDS_NEW = """        // SUFYAN: the way past this page is the main button and the first thing a screen
+        // reader lands on. Nothing here is needed to talk to the agent, and he cannot
+        // see a permission toggle to hunt for. Turning it on stays one tap away.
+        primaryLabel = if (allSet) stringResource(R.string.nm_setup_continue) else stringResource(R.string.nm_welcome_skip),
+        onPrimary = {
+            if (allSet) Hands.setEnabled(context, true)
+            onDone()
+        },
+        secondaryLabel = if (allSet) null else stringResource(R.string.nm_welcome_hands_turn_on),
+        onSecondary = {
+            when {
+                !readiness.serviceOn -> openAccessibilitySettings(context)
+                else -> openOverlaySettings(context)
+            }
+        },"""
+
+
+def hands_skip_first() -> None:
+    f = JAVA / "io" / "github" / "nanomuse" / "ui" / "onboarding" / "FirstRunSetup.kt"
+    if not f.exists():
+        missing.append("FirstRunSetup.kt")
+        return
+    text = f.read_text(encoding="utf-8")
+    if "SUFYAN: the way past this page" in text:
+        return
+    if HANDS_OLD not in text:
+        missing.append("FirstRunSetup.kt: the Hands page changed upstream")
+        return
+    write(f, text.replace(HANDS_OLD, HANDS_NEW, 1))
 
 
 def arabic_nm() -> None:
@@ -1816,6 +1997,8 @@ def main() -> int:
     arabic_default()
     arabic_leftovers()
     arabic_nm()
+    spoken_labels()
+    hands_skip_first()
     seed()
     notices()
 
