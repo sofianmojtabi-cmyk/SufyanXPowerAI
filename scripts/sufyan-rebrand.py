@@ -1139,6 +1139,29 @@ def locale_wrap() -> None:
 # Two things still spoke English after the resources were Arabic: plurals (they
 # live outside <string>, so the copy missed them) and text written straight into
 # the Compose code. Both are fixed here, by name, so a re-run is idempotent.
+# Strings that were still pure English after the Arabic copy: words a screen
+# reader would read out in English. Proper nouns, product names, URLs, JSON and
+# placeholders are deliberately left alone; they are not sentences.
+STRINGS_AR = {
+    "soul_lang_en": "الإنجليزية",
+    "mcp_form_oauth_client_id": "معرّف العميل",
+    "mcp_form_oauth_client_secret": "سرّ العميل",
+    "shizuku_cap_package": "الحزم",
+    "shizuku_cap_permission": "الصلاحيات",
+    "shizuku_cap_activity": "الأنشطة",
+    "shizuku_cap_display": "الشاشة",
+    "shizuku_cap_settings": "الإعدادات",
+    "shizuku_cap_user": "المستخدم",
+    "shizuku_cap_network": "الشبكة",
+    "shizuku_cap_input": "الإدخال",
+    "shizuku_cap_notification": "الإشعارات",
+    "shizuku_cap_file": "الملفات",
+    "shizuku_cap_device": "الجهاز",
+    "shizuku_cap_service": "الخدمات",
+    "browser_settings_user_agent": "وكيل المستخدم",
+    "add_provider_bearer_token": "رمز Bearer",
+}
+
 PLURALS_AR = {
     "bg_service_sessions": {
         "one": "%d جلسة",
@@ -1199,6 +1222,12 @@ def arabic_leftovers() -> None:
                 return m.group(1) + body + m.group(3)
 
             text = re.sub(pattern, one, text, flags=re.S)
+        for key, arabic in STRINGS_AR.items():
+            pattern = r'(<string name="' + key + r'"[^>]*>)(.*?)(</string>)'
+            new_text = re.sub(pattern, lambda m: m.group(1) + arabic + m.group(3), text, flags=re.S)
+            if new_text != text:
+                text = new_text
+                changed = True
         if changed:
             write(base, text)
 
