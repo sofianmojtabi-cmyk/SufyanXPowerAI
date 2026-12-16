@@ -558,6 +558,55 @@ def no_update_ui() -> None:
 
 
 
+
+# ---------------------------------------------------- right-to-left, guaranteed
+# Forcing the locale is not the same as forcing the layout: a screen that builds
+# its own configuration, or a Compose subtree that reads the direction from the
+# platform, can still come out left-to-right. He is blind, so a wrong direction
+# would never be reported. Two hard guarantees instead of one inference:
+#   1. the Compose theme provides LayoutDirection.Rtl to everything under it
+#   2. the window's decor view is set to RTL, covering the non-Compose screens
+def force_rtl() -> None:
+    theme = JAVA / "com" / "openminis" / "app" / "ui" / "theme" / "Theme.kt"
+    if theme.exists():
+        text = theme.read_text(encoding="utf-8")
+        old = "        CompositionLocalProvider(LocalChatPalette provides chatPalette, content = content)"
+        new = (
+            "        CompositionLocalProvider(\n"
+            "            LocalChatPalette provides chatPalette,\n"
+            "            // SUFYAN: right-to-left everywhere, independent of the locale.\n"
+            "            androidx.compose.ui.platform.LocalLayoutDirection provides\n"
+            "                androidx.compose.ui.unit.LayoutDirection.Rtl,\n"
+            "            content = content,\n"
+            "        )"
+        )
+        if "SUFYAN: right-to-left everywhere" not in text:
+            if old in text:
+                write(theme, text.replace(old, new, 1))
+            else:
+                missing.append("Theme.kt: MinisTheme CompositionLocalProvider changed upstream")
+    else:
+        missing.append("Theme.kt")
+
+    activity = JAVA / "com" / "openminis" / "app" / "MainActivity.kt"
+    if activity.exists():
+        text = activity.read_text(encoding="utf-8")
+        anchor = "        super.onCreate(savedInstanceState)\n"
+        if "SUFYAN: the window itself is right-to-left" not in text:
+            if anchor in text:
+                write(activity, text.replace(
+                    anchor,
+                    anchor
+                    + "        // SUFYAN: the window itself is right-to-left, so even a screen\n"
+                    + "        // that ignores the locale cannot come out left-to-right.\n"
+                    + "        window.decorView.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL\n",
+                    1,
+                ))
+            else:
+                missing.append("MainActivity.kt: super.onCreate anchor moved")
+    else:
+        missing.append("MainActivity.kt")
+
 # ------------------------------------------------------------- RTL on every phone
 # The activities read their locale through LocaleWrap. Upstream returns the base
 # context unchanged on Android 13+ and follows the saved preference below that.
@@ -732,6 +781,7 @@ def main() -> int:
     arabic()
     icon()
     links()
+    force_rtl()
     locale_wrap()
     no_source_claim()
     no_update_ui()
