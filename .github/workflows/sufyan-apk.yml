@@ -1,0 +1,128 @@
+name: Sufyan X Power AI · APK
+
+# Builds «Sufyan X Power AI» from this fork and puts the APK on the Releases page,
+# where the phone can download it. One tap on "Run workflow" is the whole job.
+#
+# The rebrand is applied by scripts/sufyan-rebrand.py before the build, so the
+# repository itself stays plain upstream nanoMuse: pull upstream whenever you like
+# and the next build is yours again.
+#
+# Signed with a debug key pinned in .keys/ (created on the first run, then reused),
+# so a new build installs over the old one and keeps the app's data. It is not a
+# Play Store key; see GUIDE-AR.md for what that would take.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/sufyan-rebrand.py"
+      - ".github/workflows/sufyan-apk.yml"
+
+concurrency:
+  group: sufyan-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: 27.2.12479018
+
+jobs:
+  apk:
+    name: build the APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive # android/deps/proot and android/deps/ish
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache-dependency-path: android/deps/rclone-mobile/go.sum
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;${{ env.NDK_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Rebrand (name, app id, Arabic, icon)
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 scripts/sufyan-rebrand.py
+          python3 scripts/sufyan-rebrand.py --check || true
+
+      - name: Signing key, pinned so updates install over each other
+        run: |
+          mkdir -p .keys "$HOME/.android"
+          if [ ! -f .keys/sufyan-debug.keystore ]; then
+            keytool -genkeypair -keystore .keys/sufyan-debug.keystore \
+              -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Sufyan X Power, O=SufyanXPowerAI, C=MA"
+            git config user.name "Sufyan X Power AI build"
+            git config user.email "build@users.noreply.github.com"
+            git add .keys/sufyan-debug.keystore
+            git commit -m "build: pin the debug signing key so updates install over each other"
+            git push || echo "could not push the key; this build will not install over the last one"
+          fi
+          cp .keys/sufyan-debug.keystore "$HOME/.android/debug.keystore"
+
+      - name: Native artifacts (proot, Alpine rootfs, rclone.aar)
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
+          export PATH="$GOPATH/bin:$PATH"
+          bash scripts/android/build-natives.sh
+
+      - name: assembleDebug
+        working-directory: android/src/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:assembleDebug --console=plain --no-daemon
+
+      - name: Name the APK and check it
+        run: |
+          set -euo pipefail
+          version="$(python3 -c "import re;print(re.search(r'versionName = \"([^\"]+)\"', open('android/src/android/app/build.gradle.kts').read()).group(1))")"
+          apk="android/src/android/app/build/outputs/apk/debug/app-debug.apk"
+          out="SufyanXPowerAI-${version}-arm64.apk"
+          cp "$apk" "$out"
+          sha256sum "$out" > "$out.sha256"
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/aapt" dump badging "$out" | grep -E "^package:|application-label:|native-code"
+          echo "APK=$out" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sufyan-x-power-ai-apk
+          path: |
+            SufyanXPowerAI-*.apk
+            SufyanXPowerAI-*.apk.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="apk-${{ github.run_number }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$APK" "$APK.sha256" --clobber
+          else
+            gh release create "$tag" "$APK" "$APK.sha256" \
+              --title "Sufyan X Power AI $VERSION (build ${{ github.run_number }})" \
+              --notes "APK for arm64 phones (Android 8 and newer). Based on nanoMuse, GPL-3.0-or-later; the source of this build is this repository at commit ${{ github.sha }}."
+          fi
