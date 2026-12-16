@@ -486,6 +486,7 @@ SEED_HOOK = (
 
 def seed() -> None:
     write(JAVA / "io" / "github" / "nanomuse" / "sufyan" / "SufyanSeed.kt", SEED_KT)
+    write(JAVA / "io" / "github" / "nanomuse" / "sufyan" / "SufyanVoices.kt", VOICES_KT)
     app = JAVA / "com" / "openminis" / "app" / "MinisApp.kt"
     if not app.exists():
         missing.append("MinisApp.kt")
@@ -558,6 +559,138 @@ def no_update_ui() -> None:
 
 
 
+
+
+VOICES_KT = '''package io.github.nanomuse.sufyan
+
+import android.content.Context
+import android.speech.tts.TextToSpeech
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+
+/**
+ * SUFYAN: the voices his bot serves, and reading an answer out loud.
+ *
+ * The routes and the field names come from the bot side and are filled in when
+ * that contract arrives; nothing here invents a URL. Until then every function
+ * is a no-op that reports "not configured", and the listen path uses the
+ * phone's own voice, which is what the app already does everywhere else.
+ *
+ * The fallback is not optional: he is blind, and a button that does nothing when
+ * the server is slow is worse than a stock voice.
+ */
+object SufyanVoices {
+
+    /** Filled from the bot contract. Empty means "not configured yet". */
+    const val VOICES_URL = ""
+    const val SPEAK_URL = ""
+    const val KEY_FIELD = "key"
+
+    /** Shared app key, fetched once from the bootstrap endpoint. */
+    @Volatile
+    private var appKey: String? = null
+
+    private const val TIMEOUT_MS = 8000
+
+    data class Voice(val id: String, val name: String, val language: String?, val isClone: Boolean)
+
+    fun isConfigured(): Boolean = VOICES_URL.isNotBlank() && SPEAK_URL.isNotBlank()
+
+    /** The bot's voices, or an empty list when the route is not configured or fails. */
+    suspend fun voices(context: Context): List<Voice> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext emptyList()
+        runCatching {
+            val body = get(VOICES_URL)
+            val root = JSONObject(body)
+            val array: JSONArray = root.optJSONArray("voices")
+                ?: root.optJSONArray("data")
+                ?: JSONArray()
+            (0 until array.length()).mapNotNull { i ->
+                val o = array.optJSONObject(i) ?: return@mapNotNull null
+                val id = o.optString("id").ifBlank { o.optString("voice_id") }
+                if (id.isBlank()) return@mapNotNull null
+                Voice(
+                    id = id,
+                    name = o.optString("name").ifBlank { id },
+                    language = o.optString("language").ifBlank { null },
+                    isClone = o.optBoolean("clone") || o.optBoolean("is_clone") || id.startsWith("clone:"),
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /**
+     * Audio for [text] in [voiceId], or null when the route is not configured,
+     * the request fails, or it takes longer than the timeout. The caller then
+     * falls back to the phone's voice.
+     */
+    suspend fun speak(text: String, voiceId: String): ByteArray? = withContext(Dispatchers.IO) {
+        if (!isConfigured() || text.isBlank()) return@withContext null
+        runCatching {
+            val payload = JSONObject().put("text", text).put("voice", voiceId)
+            post(SPEAK_URL, payload.toString())
+        }.getOrNull()
+    }
+
+    /** Last resort that always works: the phone's own text-to-speech. */
+    fun speakWithSystem(context: Context, text: String) {
+        if (text.isBlank()) return
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context.applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                engine?.language = Locale("ar")
+                engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "sufyan-answer")
+            }
+        }
+    }
+
+    private fun key(): String? {
+        appKey?.let { return it }
+        val url = SufyanSeed.BOOTSTRAP_URL
+        if (url.isBlank()) return null
+        val body = runCatching { get(url) }.getOrNull() ?: return null
+        val k = runCatching { JSONObject(body).optString(KEY_FIELD) }.getOrNull()
+        if (k.isNullOrBlank()) return null
+        appKey = k
+        return k
+    }
+
+    private fun get(url: String): String {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.connectTimeout = TIMEOUT_MS
+        conn.readTimeout = TIMEOUT_MS
+        conn.requestMethod = "GET"
+        conn.setRequestProperty("Accept", "application/json")
+        key()?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
+        return try {
+            conn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun post(url: String, body: String): ByteArray {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.connectTimeout = TIMEOUT_MS
+        conn.readTimeout = TIMEOUT_MS
+        conn.requestMethod = "POST"
+        conn.doOutput = true
+        conn.setRequestProperty("Content-Type", "application/json")
+        key()?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
+        return try {
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            conn.inputStream.use { it.readBytes() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+}
+'''
 
 # ---------------------------------------------------- right-to-left, guaranteed
 # Forcing the locale is not the same as forcing the layout: a screen that builds
