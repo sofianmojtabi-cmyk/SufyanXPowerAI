@@ -487,6 +487,7 @@ SEED_HOOK = (
 def seed() -> None:
     write(JAVA / "io" / "github" / "nanomuse" / "sufyan" / "SufyanSeed.kt", SEED_KT)
     write(JAVA / "io" / "github" / "nanomuse" / "sufyan" / "SufyanVoices.kt", VOICES_KT)
+    write(JAVA / "io" / "github" / "nanomuse" / "sufyan" / "SufyanVoicesSheet.kt", VOICES_SHEET_KT)
     app = JAVA / "com" / "openminis" / "app" / "MinisApp.kt"
     if not app.exists():
         missing.append("MinisApp.kt")
@@ -539,8 +540,31 @@ def no_update_ui() -> None:
     if settings.exists():
         text = settings.read_text(encoding="utf-8")
         line = "                io.github.nanomuse.ui.settings.VersionRow()\n"
+        row = (
+            "                io.github.nanomuse.ui.muse.MuseRow(\n"
+            "                    title = \"الأصوات\",\n"
+            "                    value = io.github.nanomuse.sufyan.SufyanVoices.currentLabel(context),\n"
+            "                    onClick = { showSufyanVoices = true },\n"
+            "                )\n"
+        )
         if line in text:
-            write(settings, text.replace(line, "", 1))
+            text = text.replace(line, row, 1)
+            text = text.replace(
+                "    var showFeedbackSheet by remember { mutableStateOf(false) }\n",
+                "    var showFeedbackSheet by remember { mutableStateOf(false) }\n"
+                "    var showSufyanVoices by remember { mutableStateOf(false) }\n",
+                1,
+            )
+            text = text.replace(
+                "    if (showFeedbackSheet) {\n",
+                "    io.github.nanomuse.sufyan.SufyanVoicesSheet(\n"
+                "        visible = showSufyanVoices,\n"
+                "        onDismiss = { showSufyanVoices = false },\n"
+                "    )\n\n"
+                "    if (showFeedbackSheet) {\n",
+                1,
+            )
+            write(settings, text)
         elif "VersionRow()" in text:
             missing.append("SettingsScreen.kt: VersionRow() call moved")
     else:
@@ -591,8 +615,9 @@ object SufyanVoices {
     const val SPEAK_URL =
         "https://ovndedgchrdtywfjsvdu.supabase.co/functions/v1/telegram/webvoice"
 
-    /** The read-only voices route; empty until the server owner sends it. */
-    const val VOICES_URL = ""
+    /** The read-only voices route, authenticated with the shared appkey. */
+    const val VOICES_URL =
+        "https://ovndedgchrdtywfjsvdu.supabase.co/functions/v1/telegram/voices"
 
     private const val TIMEOUT_MS = 8000
     private const val MAX_CHARS = 1200
@@ -638,10 +663,11 @@ object SufyanVoices {
     suspend fun speak(context: Context, text: String, voiceId: String? = null, sid: String = "sufyan"): Boolean {
         val clean = text.trim()
         if (clean.isEmpty()) return false
+        val wanted = voiceId ?: selectedId(context)
         val chunks = split(clean)
         var spokeSomething = false
         for (chunk in chunks) {
-            val audio = fetchAudio(chunk, voiceId, sid)
+            val audio = fetchAudio(context, chunk, wanted, sid)
             if (audio != null && play(context, audio.first, audio.second)) {
                 spokeSomething = true
             } else {
@@ -650,6 +676,33 @@ object SufyanVoices {
             }
         }
         return spokeSomething
+    }
+
+    // -- the chosen voice, remembered across launches --
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences("sufyan_voices", Context.MODE_PRIVATE)
+
+    fun selectedId(context: Context): String? =
+        prefs(context).getString("voice_id", null)?.takeIf { it.isNotBlank() }
+
+    fun selectedName(context: Context): String? =
+        prefs(context).getString("voice_name", null)?.takeIf { it.isNotBlank() }
+
+    /** Label for the Settings row: the chosen voice, or the phone's own voice. */
+    fun currentLabel(context: Context): String = selectedName(context) ?: "صوت التيليفون"
+
+    /** null clears the choice back to the phone voice. */
+    fun select(context: Context, id: String?, name: String?) {
+        prefs(context).edit().apply {
+            if (id.isNullOrBlank()) {
+                remove("voice_id")
+                remove("voice_name")
+            } else {
+                putString("voice_id", id)
+                putString("voice_name", name ?: id)
+            }
+        }.apply()
     }
 
     /** 1200 characters is the server limit; split on sentence ends where possible. */
@@ -669,7 +722,7 @@ object SufyanVoices {
     }
 
     /** @return the audio bytes and the content type, or null when it could not be fetched. */
-    private suspend fun fetchAudio(text: String, voiceId: String?, sid: String): Pair<ByteArray, String>? =
+    private suspend fun fetchAudio(context: Context, text: String, voiceId: String?, sid: String): Pair<ByteArray, String>? =
         withContext(Dispatchers.IO) {
             val key = appKey() ?: return@withContext null
             runCatching {
@@ -687,7 +740,14 @@ object SufyanVoices {
                 conn.setRequestProperty("Accept", "audio/*")
                 try {
                     conn.outputStream.use { it.write(payload.toString().toByteArray()) }
-                    if (conn.responseCode != 200) return@runCatching null
+                    val code = conn.responseCode
+                    if (code == 400 && !voiceId.isNullOrBlank()) {
+                        // voice_not_allowed: the server refused that id. Forget it
+                        // and let the next request use the default, never the same id.
+                        select(context, null, null)
+                        return@runCatching null
+                    }
+                    if (code != 200) return@runCatching null
                     val type = conn.contentType.orEmpty()
                     val bytes = conn.inputStream.use { it.readBytes() }
                     if (bytes.isEmpty()) null else bytes to type
@@ -750,8 +810,8 @@ object SufyanVoices {
                 conn.disconnect()
             }
             val root = JSONObject(body)
-            val groups: JSONArray = root.optJSONArray("groups") ?: JSONArray()
             val out = mutableListOf<Voice>()
+            val groups: JSONArray = root.optJSONArray("groups") ?: JSONArray()
             for (g in 0 until groups.length()) {
                 val group = groups.optJSONObject(g) ?: continue
                 val label = group.optString("label").ifBlank { group.optString("id") }
@@ -769,12 +829,130 @@ object SufyanVoices {
                     )
                 }
             }
+            if (out.isEmpty()) {
+                // Flat list fallback when the grouped view is absent.
+                val flat: JSONArray = root.optJSONArray("voices") ?: JSONArray()
+                for (v in 0 until flat.length()) {
+                    val o = flat.optJSONObject(v) ?: continue
+                    val id = o.optString("id")
+                    if (id.isBlank()) continue
+                    out += Voice(
+                        id = id,
+                        name = o.optString("name").ifBlank { id },
+                        gender = o.optString("gender").ifBlank { null },
+                        lang = o.optString("lang").ifBlank { null },
+                        groupLabel = "",
+                    )
+                }
+            }
             out
         }.getOrDefault(emptyList())
     }
 }
 '''
 
+
+
+VOICES_SHEET_KT = '''package io.github.nanomuse.sufyan
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+
+/**
+ * SUFYAN: the voices his bot serves, with their language, plus the phone voice as
+ * the first row so there is always something that works without a network.
+ */
+@Composable
+fun SufyanVoicesSheet(visible: Boolean, onDismiss: () -> Unit) {
+    if (!visible) return
+    val context = LocalContext.current
+    var voices by remember { mutableStateOf<List<SufyanVoices.Voice>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var chosen by remember { mutableStateOf(SufyanVoices.selectedId(context)) }
+    LaunchedEffect(Unit) {
+        loading = true
+        voices = SufyanVoices.voices()
+        loading = false
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
+        ) {
+            Text(
+                "الأصوات",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+            SufyanVoiceRow("صوت التيليفون", "بلا إنترنت", chosen == null) {
+                SufyanVoices.select(context, null, null)
+                chosen = null
+            }
+            if (loading) {
+                Text("كنجيب الأصوات…", modifier = Modifier.padding(16.dp))
+            } else if (voices.isEmpty()) {
+                Text(
+                    "ما قدرتش نجيب الأصوات. غادي نهدر بصوت التيليفون.",
+                    modifier = Modifier.padding(16.dp),
+                )
+            } else {
+                voices.forEach { voice ->
+                    val detail = listOfNotNull(
+                        voice.lang,
+                        voice.gender,
+                        voice.groupLabel.ifBlank { null },
+                    ).joinToString(" · ")
+                    SufyanVoiceRow(voice.name, detail, chosen == voice.id) {
+                        SufyanVoices.select(context, voice.id, voice.name)
+                        chosen = voice.id
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SufyanVoiceRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Text(
+            if (selected) "✓ " + title else title,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        if (subtitle.isNotBlank()) {
+            Text(subtitle, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+'''
 
 # ------------------------------------------------------------- the listen button
 # One speaker button under every assistant answer, inside the bubble wrapper the
