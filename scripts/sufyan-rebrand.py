@@ -361,6 +361,7 @@ import kotlinx.coroutines.withContext
 object SufyanSeed {
     const val BASE_URL = "https://ovndedgchrdtywfjsvdu.supabase.co/functions/v1/telegram/v1"
     const val MODEL_ID = "sxpower-assistant"
+    const val MODEL_ID_LITE = "sxpower-assistant-lite"
     const val INSTANCE_ID = "sufyan-x-power"
 
     /**
@@ -414,9 +415,22 @@ object SufyanSeed {
         )
         repo.addEntry(entry)
 
+        // The endpoint serves a second model. Auto mode carries both, with his
+        // first, so a fallback exists without him choosing anything.
+        val lite = ModelEntry(
+            providerInstanceId = INSTANCE_ID,
+            baseModel = LLMModel(
+                id = MODEL_ID_LITE,
+                displayName = "SXPower Assistant Lite",
+                provider = "openai",
+            ),
+            isCustom = true,
+        )
+        repo.addEntry(lite)
+
         val group = ModelGroup(
             name = "Sufyan",
-            memberEntryIds = mutableListOf(entry.uuid),
+            memberEntryIds = mutableListOf(entry.uuid, lite.uuid),
         )
         repo.addGroup(group)
         repo.defaultPrimaryGroupId = group.id
@@ -1120,6 +1134,85 @@ def locale_wrap() -> None:
         return
     write(f, text.replace(LOCALE_OLD, LOCALE_NEW, 1))
 
+
+# --------------------------------------------- what Arabic resources do not reach
+# Two things still spoke English after the resources were Arabic: plurals (they
+# live outside <string>, so the copy missed them) and text written straight into
+# the Compose code. Both are fixed here, by name, so a re-run is idempotent.
+PLURALS_AR = {
+    "bg_service_sessions": {
+        "one": "%d جلسة",
+        "other": "%d جلسة",
+    },
+    "chat_delete_from_here_dialog_body": {
+        "one": "هاد الرسالة وكل اللي موراها غادي يتحيدو. %d رسالة فالمجموع. ما يمكنش ترجع.",
+        "other": "هاد الرسالة وكل اللي موراها غادي يتحيدو. %d رسالة فالمجموع. ما يمكنش ترجع.",
+    },
+    "model_picker_show_models": {
+        "one": "وري %d نموذج",
+        "other": "وري %d نماذج",
+    },
+    "model_picker_models_count": {
+        "one": "%d نموذج",
+        "other": "%d نماذج",
+    },
+}
+
+LITERALS_AR = [
+    ('Text("Cancel"', 'Text("إلغاء"'),
+    ('Text("Save"', 'Text("حفظ"'),
+    ('Text("Delete"', 'Text("حذف"'),
+    ('Text("Title"', 'Text("العنوان"'),
+    ('Text("Auto"', 'Text("تلقائي"'),
+    ('Text("Chat"', 'Text("دردشة"'),
+    ('Text("Images API"', 'Text("واجهة الصور"'),
+    ('Text("Custom"', 'Text("مخصص"'),
+    ('Text("Width"', 'Text("العرض"'),
+    ('Text("Height"', 'Text("الطول"'),
+    ('Text("Reset"', 'Text("إعادة"'),
+    ('Text("Loading..."', 'Text("كنحمل…"'),
+    ('Text("Default (auto by UA)"', 'Text("افتراضي"'),
+    ('Text("nanoMuse Shell"', 'Text("Sufyan Shell"'),
+    ('Text("nanoMuse"', 'Text("Sufyan X Power AI"'),
+]
+
+
+def arabic_leftovers() -> None:
+    base = RES / "values" / "strings.xml"
+    if base.exists():
+        text = base.read_text(encoding="utf-8")
+        changed = False
+        for name, items in PLURALS_AR.items():
+            pattern = r'(<plurals name="' + name + r'">)(.*?)(</plurals>)'
+
+            def one(m, items=items):
+                nonlocal changed
+                body = m.group(2)
+                for quantity, arabic in items.items():
+                    body = re.sub(
+                        r'(<item quantity="' + quantity + r'">)(.*?)(</item>)',
+                        lambda mm, a=arabic: mm.group(1) + a + mm.group(3),
+                        body,
+                        flags=re.S,
+                    )
+                changed = True
+                return m.group(1) + body + m.group(3)
+
+            text = re.sub(pattern, one, text, flags=re.S)
+        if changed:
+            write(base, text)
+
+    for f in sorted(JAVA.rglob("*.kt")):
+        try:
+            text = f.read_text(encoding="utf-8")
+        except Exception:
+            continue
+        new = text
+        for english, arabic in LITERALS_AR:
+            new = new.replace(english, arabic)
+        if new != text:
+            write(f, new)
+
 # --------------------------------------------------- Arabic is the only language
 # The APK ships Arabic as its DEFAULT resources, not as an extra locale: the
 # default values/ folder is what Android falls back to when the phone's language
@@ -1270,6 +1363,7 @@ def main() -> int:
     no_source_claim()
     no_update_ui()
     arabic_default()
+    arabic_leftovers()
     seed()
     notices()
 
