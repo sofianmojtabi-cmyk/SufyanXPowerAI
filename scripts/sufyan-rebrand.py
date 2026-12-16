@@ -369,7 +369,7 @@ object SufyanSeed {
         // Arabic from the very first launch, whatever the phone's language is.
         // Runs on every start and only acts while the user has never chosen one,
         // so a deliberate switch in Settings is never overridden.
-        forceArabic(appContext)
+        applyLanguage(appContext)
         repo.awaitConfigLoaded()
         if (repo.instances.isNotEmpty()) return
 
@@ -419,8 +419,12 @@ object SufyanSeed {
      * which is why it came up in English on a phone set to French or English.
      * This is the same preference the Settings language picker writes, so the
      * picker keeps working and shows Arabic as the current choice.
+     *
+     * Called synchronously from Application.onCreate. Written from a background
+     * coroutine it lost the race against the first screen, which had already read
+     * the empty preference and built itself in the phone's language.
      */
-    private fun forceArabic(ctx: android.content.Context) {
+    fun applyLanguage(ctx: android.content.Context) {
         val prefs = ctx.getSharedPreferences(
             com.openminis.app.ui.settings.PREF_APPEARANCE,
             android.content.Context.MODE_PRIVATE,
@@ -462,6 +466,9 @@ object SufyanSeed {
 
 SEED_HOOK = (
     "        providerRepository = ProviderRepository(this)\n"
+    "        // SUFYAN: Arabic on the first screen. Synchronous on purpose: the first\n"
+    "        // screen reads this preference immediately, so a background write loses.\n"
+    "        io.github.nanomuse.sufyan.SufyanSeed.applyLanguage(this)\n"
     "        // SUFYAN: the provider this build ships with, so the app opens ready to talk.\n"
     "        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {\n"
     "            io.github.nanomuse.sufyan.SufyanSeed.seed(applicationContext, providerRepository)\n"
