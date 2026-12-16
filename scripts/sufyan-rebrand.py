@@ -378,11 +378,29 @@ object SufyanSeed {
         "\u0645\u0627\u0642\u062f\u0631\u062a\u0634 \u0646\u0648\u0635\u0644 \u0644\u0644\u0633\u064a\u0631\u0641\u0631. \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u062e\u062f\u0627\u0645\u060c \u0648\u0644\u0643\u0646 \u062e\u0627\u0635\u0643 \u062a\u062d\u0637 \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u062f\u064a\u0627\u0644\u0643."
 
     suspend fun seed(appContext: android.content.Context, repo: ProviderRepository) {
+        // SUFYAN: nothing here may fail silently. If the setup cannot run, he hears it.
+        try {
+            seedInner(appContext, repo)
+        } catch (t: Throwable) {
+            withContext(Dispatchers.Main) {
+                android.widget.Toast.makeText(
+                    appContext,
+                    "الإعداد الأولي فشل: " + (t.message ?: t.javaClass.simpleName),
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
+
+    private suspend fun seedInner(appContext: android.content.Context, repo: ProviderRepository) {
         // Arabic from the very first launch, whatever the phone's language is.
         // Runs on every start and only acts while the user has never chosen one,
         // so a deliberate switch in Settings is never overridden.
         applyLanguage(appContext)
-        repo.awaitConfigLoaded()
+        // SUFYAN: bounded on purpose. He reported zero providers on a phone where the
+        // server check answered 200: the seed sat waiting for a config load that never
+        // signalled, and nothing on screen said so. Ten seconds, then act anyway.
+        runCatching { kotlinx.coroutines.withTimeoutOrNull(10000) { repo.awaitConfigLoaded() } }
 
         // SUFYAN: the provider is created once, but the shared key is checked on every
         // start. A first launch with no network used to leave the key empty for good,
@@ -400,6 +418,16 @@ object SufyanSeed {
                 appendV1Suffix = false,
             )
             repo.addInstance(instance)
+            // Prove it landed. A silent failure here is the empty chat he reported.
+            if (repo.instances.none { it.id == INSTANCE_ID }) {
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(
+                        appContext,
+                        "ما قدرتش نوجد المزوّد. دوس على «نسخ تقرير التطبيق» وصيفطو ليا.",
+                        android.widget.Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
         }
 
         // Nothing typed, nothing baked: ask the server for the shared key.
@@ -2290,11 +2318,17 @@ object SufyanReport {
         }.getOrDefault("?"))
         runCatching {
             val repo = com.openminis.app.data.repository.ProviderRepository(ctx)
+            // The config loads in the background; reading it cold is how the first
+            // report said "no provider" on a phone that had one.
+            kotlinx.coroutines.runBlocking {
+                kotlinx.coroutines.withTimeoutOrNull(4000) { repo.awaitConfigLoaded() }
+            }
             val inst = repo.instances.firstOrNull { it.id == SufyanSeed.INSTANCE_ID }
             if (inst == null) {
                 sb.appendLine("المزوّد: ما كاينش")
             } else {
                 sb.appendLine("العنوان: " + (inst.customBaseURL ?: "الافتراضي"))
+                sb.appendLine("العنوان صحيح: " + if (inst.customBaseURL == SufyanSeed.BASE_URL) "نعم" else "لا")
                 sb.appendLine("يضيف /v1: " + if (inst.appendV1Suffix) "نعم" else "لا")
                 sb.appendLine("المفتاح: " + if (!repo.loadApiKey(SufyanSeed.INSTANCE_ID).isNullOrBlank()) "كاين" else "ما كاينش")
             }
