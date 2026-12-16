@@ -900,6 +900,7 @@ import androidx.compose.ui.unit.dp
  * SUFYAN: the voices his bot serves, with their language, plus the phone voice as
  * the first row so there is always something that works without a network.
  */
+@androidx.compose.material3.ExperimentalMaterial3Api
 @Composable
 fun SufyanVoicesSheet(visible: Boolean, onDismiss: () -> Unit) {
     if (!visible) return
@@ -1030,18 +1031,15 @@ private fun SufyanListenButton(rawText: String) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     if (rawText.isBlank()) return
-    androidx.compose.material3.IconButton(
+    androidx.compose.material3.TextButton(
         onClick = {
             scope.launch {
                 runCatching { io.github.nanomuse.sufyan.SufyanVoices.speak(context, rawText) }
             }
         },
     ) {
-        androidx.compose.material3.Icon(
-            imageVector = androidx.compose.material.icons.Icons.Filled.PlayArrow,
-            contentDescription = "سمع الجواب",
-            tint = ChatColors.secondaryText,
-        )
+        // A word, not an icon: the screen reader says it plainly.
+        androidx.compose.material3.Text("سمع الجواب", color = ChatColors.secondaryText)
     }
 """
 
