@@ -356,10 +356,11 @@ object SufyanSeed {
     const val INSTANCE_ID = "sufyan-x-power"
 
     /**
-     * Where the shared distribution key comes from. Empty until the endpoint exists;
-     * an empty value simply leaves the provider without a key.
+     * Where the shared distribution key comes from: GET, flat JSON, field "key".
+     * An empty value leaves the provider without a key and nothing is fetched.
      */
-    const val BOOTSTRAP_URL = ""
+    const val BOOTSTRAP_URL =
+        "https://ovndedgchrdtywfjsvdu.supabase.co/functions/v1/telegram/appkey"
 
     private const val OFFLINE_AR =
         "\u0645\u0627\u0642\u062f\u0631\u062a\u0634 \u0646\u0648\u0635\u0644 \u0644\u0644\u0633\u064a\u0631\u0641\u0631. \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u062e\u062f\u0627\u0645\u060c \u0648\u0644\u0643\u0646 \u062e\u0627\u0635\u0643 \u062a\u062d\u0637 \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u062f\u064a\u0627\u0644\u0643."
