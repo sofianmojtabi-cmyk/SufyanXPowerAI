@@ -97,19 +97,6 @@ def sub(path: Path, pattern: str, repl: str, required: bool = True) -> None:
 
 
 # ---------------------------------------------------------------- app id, version
-# SUFYAN: the shared distribution key. It is never in this repository: the workflow
-# passes it from a repository secret at build time, and an unset secret simply
-# builds an APK with an empty key (the app then asks the user to paste their own).
-SEED_KEY_BLOCK = (
-    '        // SUFYAN: shared distribution key, injected at build time from a repo secret.\n'
-    '        buildConfigField(\n'
-    '            "String",\n'
-    '            "SUFYAN_SEED_KEY",\n'
-    '            "\\"${System.getenv("SUFYAN_SEED_KEY") ?: ""}\\""\n'
-    '        )\n'
-)
-
-
 def gradle() -> None:
     f = APP / "build.gradle.kts"
     sub(f, r'applicationId = "[^"]+"', f'applicationId = "{APP_ID}"')
@@ -118,17 +105,6 @@ def gradle() -> None:
     if f.exists() and 'namespace = "com.openminis.app"' not in f.read_text(encoding="utf-8"):
         missing.append("app/build.gradle.kts: the namespace is no longer com.openminis.app")
 
-    if f.exists():
-        text = f.read_text(encoding="utf-8")
-        if "SUFYAN_SEED_KEY" not in text:
-            anchor = (
-                '        testInstrumentationRunner = '
-                '"io.github.nanomuse.testing.AccessibilityPreservingRunner"\n'
-            )
-            if anchor not in text:
-                missing.append("app/build.gradle.kts: testInstrumentationRunner moved; seed key not added")
-            else:
-                write(f, text.replace(anchor, anchor + "\n" + SEED_KEY_BLOCK, 1))
 
     shortcuts = RES / "xml" / "shortcuts.xml"
     if shortcuts.exists():
@@ -357,6 +333,8 @@ import com.openminis.app.data.model.ProviderCredential
 import com.openminis.app.data.model.ProviderInstance
 import com.openminis.app.data.model.ProviderType
 import com.openminis.app.data.repository.ProviderRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * SUFYAN: the provider this build ships with.
@@ -366,19 +344,27 @@ import com.openminis.app.data.repository.ProviderRepository
  * touched, the schema does not change, and the normal Add Provider flow keeps
  * working for anyone who wants another one.
  *
- * The key: BuildConfig.SUFYAN_SEED_KEY is empty in a build whose repository has no
- * SUFYAN_SEED_KEY secret, and the user then pastes their own key once. When the
- * secret is set, this build ships that shared distribution key so the app talks
- * with nothing typed. It lands in the app's encrypted store, never in this file.
+ * The key: nothing is baked into the APK and nothing lives in the repository. On
+ * first launch, if this provider has no key yet, the app asks the server for the
+ * shared distribution key once and stores it in the encrypted store. If that
+ * request fails the app still opens and says so out loud, and the user can paste
+ * their own key instead.
  */
 object SufyanSeed {
     const val BASE_URL = "https://ovndedgchrdtywfjsvdu.supabase.co/functions/v1/telegram/v1"
     const val MODEL_ID = "sxpower-assistant"
     const val INSTANCE_ID = "sufyan-x-power"
 
-    val API_KEY: String = com.openminis.app.BuildConfig.SUFYAN_SEED_KEY
+    /**
+     * Where the shared distribution key comes from. Empty until the endpoint exists;
+     * an empty value simply leaves the provider without a key.
+     */
+    const val BOOTSTRAP_URL = ""
 
-    suspend fun seed(repo: ProviderRepository) {
+    private const val OFFLINE_AR =
+        "\u0645\u0627\u0642\u062f\u0631\u062a\u0634 \u0646\u0648\u0635\u0644 \u0644\u0644\u0633\u064a\u0631\u0641\u0631. \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u062e\u062f\u0627\u0645\u060c \u0648\u0644\u0643\u0646 \u062e\u0627\u0635\u0643 \u062a\u062d\u0637 \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u062f\u064a\u0627\u0644\u0643."
+
+    suspend fun seed(appContext: android.content.Context, repo: ProviderRepository) {
         repo.awaitConfigLoaded()
         if (repo.instances.isNotEmpty()) return
 
@@ -393,10 +379,15 @@ object SufyanSeed {
         )
         repo.addInstance(instance)
 
-        // Empty key (no secret at build time) leaves the credential unset on purpose,
-        // so the normal "paste your key" path still works.
-        if (API_KEY.isNotBlank()) {
-            repo.saveApiKey(INSTANCE_ID, API_KEY)
+        // Nothing typed, nothing baked: ask the server for the shared key once.
+        // A failure here never blocks the app; it only leaves the key empty.
+        val shared = fetchSharedKey()
+        if (shared != null) {
+            repo.saveApiKey(INSTANCE_ID, shared)
+        } else if (BOOTSTRAP_URL.isNotBlank()) {
+            withContext(Dispatchers.Main) {
+                android.widget.Toast.makeText(appContext, OFFLINE_AR, android.widget.Toast.LENGTH_LONG).show()
+            }
         }
 
         val entry = ModelEntry(
@@ -417,14 +408,38 @@ object SufyanSeed {
         repo.addGroup(group)
         repo.defaultPrimaryGroupId = group.id
     }
+
+    /**
+     * One GET, one key field, nothing else. Accepts the common field names so the
+     * server side can pick any of them without a new APK.
+     */
+    private suspend fun fetchSharedKey(): String? = withContext(Dispatchers.IO) {
+        if (BOOTSTRAP_URL.isBlank()) return@withContext null
+        runCatching {
+            val conn = java.net.URL(BOOTSTRAP_URL).openConnection() as java.net.HttpURLConnection
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            conn.requestMethod = "GET"
+            conn.setRequestProperty("Accept", "application/json")
+            val body = try {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                conn.disconnect()
+            }
+            val json = org.json.JSONObject(body)
+            listOf("key", "token", "api_key", "apiKey", "credential", "value")
+                .firstNotNullOfOrNull { name -> json.optString(name).takeIf { it.isNotBlank() } }
+        }.getOrNull()
+    }
 }
+
 '''
 
 SEED_HOOK = (
     "        providerRepository = ProviderRepository(this)\n"
-    "        // SUFYAN: the provider this build ships with, so the only thing typed is the key.\n"
+    "        // SUFYAN: the provider this build ships with, so the app opens ready to talk.\n"
     "        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {\n"
-    "            io.github.nanomuse.sufyan.SufyanSeed.seed(providerRepository)\n"
+    "            io.github.nanomuse.sufyan.SufyanSeed.seed(applicationContext, providerRepository)\n"
     "        }\n"
 )
 
