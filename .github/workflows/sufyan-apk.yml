@@ -88,10 +88,6 @@ jobs:
 
       - name: assembleDebug
         working-directory: android/src/android
-        env:
-          # Shared distribution key. Absent -> the APK ships with an empty key and
-          # asks the user for one; present -> zero setup.
-          SUFYAN_SEED_KEY: ${{ secrets.SUFYAN_SEED_KEY }}
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:assembleDebug --console=plain --no-daemon
