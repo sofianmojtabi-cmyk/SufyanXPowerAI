@@ -1,0 +1,1752 @@
+app_name||Sufyan X Power AI
+new_chat||محادثة جديدة
+settings||الإعدادات
+providers||المزوّدون
+add_provider||إضافة مزوّد
+appearance||المظهر
+no_sessions||ما كاينة حتى محادثة دابا
+no_providers||زيد مزوّد باش تبدا
+send||صيفط
+type_message||كتب رسالة…
+delete||حذف
+cancel||إلغاء
+save||حفظ
+api_key||مفتاح API
+label||التسمية
+enabled||مفعّل
+select_model||اختر النموذج
+session_memory_title||الذكريات فهاد الجلسة
+memory_section_auto_injected||مضافة تلقائياً
+memory_section_auto_injected_footer||كتتحمّل فتعليمات النظام فبداية كل دور ديال الوكيل.
+memory_section_tool_activity||نشاط الأدوات
+memory_section_tool_activity_footer||قراءة وكتابة الذاكرة اللي دارها الوكيل فهاد الجلسة.
+memory_section_written_content||المحتوى المكتوب
+memory_section_tool_result||نتيجة الأداة
+memory_section_keywords||الكلمات المفتاحية
+memory_action_edit||تعديل
+memory_action_save||حفظ
+memory_action_revoke||حيّد
+memory_action_back||رجوع
+memory_revoke_dialog_title||تحيّد الذكرى
+memory_revoke_dialog_message||تحيّد هاد الذكرى من سجل اليوم؟ ما يمكنش ترجع.
+memory_revoke_result_removed||تحيّدت من %1$s.md
+memory_revoke_result_not_found||ما لقيتش الدخلة فسجلات الأيام الأخيرة.
+memory_revoke_result_io_error||خطأ فالكتابة: %1$s
+memory_save_toast||تحفظ
+memory_save_error||الحفظ فشل: %1$s
+memory_global_footer||تعليمات وتفضيلات دائمة كيشوفها الوكيل فكل جلسة. الوكيل ما يقدرش يبدل هاد الملف.
+check_update_section_header||تحديث التطبيق
+check_update_current_version||الإصدار الحالي: %1$s
+check_update_check_button||شوف واش كاين تحديث
+check_update_checking||كنقلب…
+check_update_up_to_date||راك فآخر إصدار.
+check_update_no_release||ما كاين حتى إصدار منشور.
+check_update_no_apk_asset||الإصدار %1$s منشور ولكن ما فيهش APK.
+check_update_error||التحقق فشل: %1$s
+check_update_available_title||كاين تحديث
+check_update_available_subtitle||%1$s ← %2$s
+check_update_changelog_header||شنو الجديد
+check_update_download_button||نزّل وثبّت
+check_update_downloading||كننزّل… %1$d%%
+check_update_download_failed||التنزيل فشل: %1$s
+check_update_install_perm_required||سمح بالتثبيت من هاد التطبيق باش نكمّلو.
+check_update_install_launch_failed||ما قدرتش نفتح المثبّت. شوف إذن «تثبيت تطبيقات مجهولة» ولا حل الـAPK اللي نزّلتي بيدك.
+check_update_install_hint||ملاحظة: إلا التثبيت ما عطاش نتيجة، يمكن التوقيع ما متطابقش — حيّد النسخة القديمة وعاود نزّل.
+check_update_open_install_settings||فتح الإعدادات
+permissions_title||الأذونات
+permissions_reset_all||صفّر الكل
+permissions_reset_dialog_title||تصفّر كل الأذونات؟
+permissions_reset_dialog_message||كل إذن كيرجع للافتراضي (دائماً اسمح). الاستثناءات ديال كل أداة غادي تتحيّد.
+permissions_reset_confirm||صفّر
+permissions_level_always_allow||دائماً اسمح
+permissions_level_ask_once||سول مرة
+permissions_level_not_allowed||ممنوع
+permissions_category_privacy||الخصوصية
+permissions_category_media||الوسائط
+permissions_category_system||النظام
+mention_scanning||كنقلب فالملفات…
+mention_no_match||ما كاين حتى ملف مطابق
+resume_banner_title||توقف — دوس «كمّل» باش تكمّل
+resume_action||كمّل
+search_chats_placeholder||قلّب فالمحادثات…
+search_no_results||ما كاين حتى نتيجة لـ«%1$s»
+stop_tool||وقّف الأداة
+mic_permission_title||خاصنا إذن الميكرو
+mic_permission_message||الإدخال بالصوت كيحتاج إذن الميكرو. دوس «فتح الإعدادات» وسمح بيه لـSufyan X Power AI.
+mic_permission_open_settings||فتح الإعدادات
+mic_permission_cancel||إلغاء
+bg_section_header||الخلفية والإشعارات
+bg_section_subtitle||توفير البطارية والتشغيل التلقائي
+bg_section_footer||المهام الطويلة كتحتاج إذن باش يبقى المعالج خدّام والشاشة مطافية. بلا هاد الإعدادات، النظام يقدر يوقّف الشغل من بعد شي دقايق فالخلفية.
+bg_service_channel_name||حالة الوكيل
+bg_service_channel_description||كيبان حالة الجلسات الخدّامة ديال الوكيل.
+bg_overlay_nudge_channel_name||إذن النافذة فوق التطبيقات
+bg_overlay_nudge_channel_description||كيفكّرك تعطي إذن العرض فوق التطبيقات باش تبان النافذة الصغيرة ديال المهمة.
+bg_overlay_nudge_title||شغّل النافذة فوق التطبيقات
+bg_overlay_nudge_body||سمح بـ«العرض فوق التطبيقات» باش Sufyan X Power AI يوريك الأداة الخدّامة ملي كتقلب لتطبيق آخر. دوس باش تحل شاشة الإذن.
+overlay_dismiss||خبّي
+overlay_completion_completed||كمّل
+overlay_completion_failed||فشل
+overlay_completion_cancelled||تلغى
+overlay_completion_timeout||فات الوقت
+a11y_repair_dialog_title||الوصولية تطفت
+a11y_repair_dialog_message_shizuku||Sufyan X Power AI ضيّع إذن الوصولية — هادشي كيوقع ملي كيتوقف التطبيق بالقوة. Shizuku متوفر، يعني يمكن نرجّعو دابا بلا ما تحل الإعدادات.
+a11y_repair_dialog_message_manual||Sufyan X Power AI ضيّع إذن الوصولية — هادشي كيوقع ملي كيتوقف التطبيق بالقوة. عاود شغّل Sufyan X Power AI من الإعدادات ← الوصولية باش تكمّل.
+a11y_repair_action_repair||صلّح دابا
+a11y_repair_action_open_settings||فتح الإعدادات
+a11y_repair_cancel||ماشي دابا
+a11y_repair_section_header||محتاج انتباه
+a11y_repair_row_shizuku||صلّح إذن الوصولية
+a11y_repair_row_manual||عاود شغّل الوصولية
+a11y_repair_row_sub||الإذن تحيّد، غالباً من وقف قسري
+a11y_repair_in_progress||كنصلّح…
+a11y_repair_failed||التصليح فشل — جرّب تشغّلها من الإعدادات
+a11y_repair_footer_shizuku||أندرويد كيحيّد إذن الوصولية كل مرة كيتوقف التطبيق بالقوة، وما كيرجّعوش وحدو. Shizuku يقدر يكتبو مباشرة.
+a11y_repair_footer_manual||أندرويد كيحيّد إذن الوصولية كل مرة كيتوقف التطبيق بالقوة، وما كيرجّعوش وحدو. ثبّت Shizuku وسمح ليه باش نصلّحو بدوسة وحدة من بعد.
+bg_service_notification_title||Sufyan X Power AI كيخدم
+bg_service_notification_text||%1$s | %2$s | %3$s
+bg_service_notification_title_completed||المهمة كملت
+bg_service_notification_text_completed||%1$s | كملت ف%2$s
+bg_service_stop_action||وقّف
+battery_opt_section_title||توفير البطارية
+battery_opt_section_footer||ملي كيتعفى، أندرويد ما كيرقّدش التطبيق فوسط المهمة. كيتشاف من جديد كل مرة كترجع لهاد الشاشة.
+battery_opt_row_title||سمح بالشغل فالخلفية
+battery_opt_already_exempt||مسموح من قبل
+battery_opt_request_subtitle||دوس باش تسمح لـSufyan X Power AI يخدم بلا توقف
+rom_autostart_section_title||إذن التشغيل التلقائي
+rom_autostart_section_footer||شي نسخ ديال أندرويد (%1$s) كتحتاج إذن تشغيل تلقائي زايد على إعدادات النظام. بلاه، Sufyan X Power AI يقدر يتقتل فشي دقايق من ملي كيمشي للخلفية.
+rom_autostart_row_title||فتح إعدادات التشغيل التلقائي
+rom_autostart_row_subtitle||شغّل Sufyan X Power AI فـ%1$s
+browser_settings_ua_not_set||ماشي محدد
+settings_back||رجوع
+settings_title||الإعدادات
+settings_section_llm_providers||مزوّدو النماذج
+settings_section_llm_providers_footer||ضبط النماذج اللي كيستعمل الوكيل، سيّر مفاتيح API وOAuth ديال كل مزوّد، ودير مجموعات نماذج للبدائل ولا لتوزيع الحمل.
+settings_manage_providers||إدارة المزوّدين
+settings_manage_providers_subtitle||مفاتيح API وتسجيل الدخول
+settings_model_groups||مجموعات النماذج
+settings_model_groups_subtitle||البدائل وتوزيع الحمل
+settings_token_usage||استهلاك الرموز
+settings_token_usage_subtitle||تتبّع الاستخدام عند كل مزوّد
+settings_section_appearance||المظهر
+settings_appearance_subtitle||الثيم وحجم الخط والعرض
+settings_section_agent_runtime||تشغيل الوكيل
+settings_skills||المهارات
+settings_skills_subtitle||إدارة مهارات وتعليمات وكيل Sufyan X Power AI
+settings_memory||الذاكرة
+settings_memory_subtitle||معرفة كتبقى بين الجلسات
+settings_mcp||تكاملات MCP
+settings_mcp_subtitle||ربط خوادم MCP
+mcp_title||تكاملات MCP
+mcp_add||زيد خادم MCP
+mcp_edit||عدّل خادم MCP
+mcp_section_servers||الخوادم
+mcp_section_footer||خوادم MCP كتخلي الوكيل يعيّط على أدوات خارجية عبر minis-mcp-cli. الإعدادات كتتسجل فـ/var/minis/mcp-servers/servers.json (متوافقة مع Claude Desktop).
+mcp_empty_title||ما كاين حتى خادم MCP
+mcp_empty_action||زيد خادم بزر +.
+mcp_transport_http||HTTP
+mcp_transport_sse||SSE
+mcp_transport_stdio||STDIO
+mcp_tab_form||استمارة
+mcp_tab_import||استيراد JSON
+mcp_form_name||الاسم
+mcp_form_name_placeholder||مثلاً notion
+mcp_form_note||ملاحظة (كتبان للوكيل)
+mcp_form_note_placeholder||علاش هاد الخادم
+mcp_form_url||رابط الخادم
+mcp_form_url_placeholder||https://mcp.example.com/mcp
+mcp_form_headers||الترويسات (واحد فكل سطر، Key: Value)
+mcp_form_headers_placeholder||Authorization: Bearer $TOKEN
+mcp_form_command||الأمر
+mcp_form_command_placeholder||npx
+mcp_form_args||الوسائط (مفصولة بمسافات)
+mcp_form_args_placeholder||-y @modelcontextprotocol/server-github
+mcp_form_env||المتغيرات (واحد فكل سطر، KEY=VALUE)
+mcp_form_env_placeholder||GITHUB_TOKEN=$GITHUB_TOKEN
+mcp_form_startup_timeout||مهلة البدء (ثواني)
+mcp_form_startup_timeout_placeholder||الافتراضي 60
+voice_services_section||خدمات الصوت
+voice_services_duplicate_hint||شي خدمة صوت مكررة. الصوت كيتجمع فسطر واحد هنا؛ تقدر تحيّد المزوّد الزايد من فوق إلا بغيت.
+voice_services_stt_count||%1$d تحويل الكلام لنص
+voice_services_tts_count||%1$d تحويل النص لكلام
+voice_service_source||المصدر
+voice_service_credential_from||المفتاح من
+voice_service_endpoint||نقطة الاتصال
+voice_service_speech_to_text||من الكلام للنص
+voice_service_text_to_speech||تحويل النص لكلام
+voice_service_show_in_voice_services||وري فخدمات الصوت
+voice_service_shared_credential_note||هاد الخدمة كتشارك مفتاح API ونقطة الاتصال ديال المزوّد ديالها. باش تبدلهم، عدّل داك المزوّد.
+voice_service_hidden_badge||مخبّية
+add_provider_voice_chat_providers||مزوّدو المحادثة الصوتية
+add_provider_voice_templates_footer||باعة تحويل الكلام لنص والنص لكلام. نوع المزوّد والرابط معبّين — غير زيد مفتاح API.
+add_provider_voice_capability_tts||توليد الكلام (TTS)
+add_provider_voice_capability_asr||التعرّف على الكلام (ASR)
+add_provider_voice_capability_both||تعرّف + توليد
+quicktest_no_audio||ما رجع حتى صوت.
+quicktest_voice_unsupported||المزوّد ديال هاد النموذج ما كيقدّمش هاد الاتجاه الصوتي.
+quicktest_audio_play||شغّل
+quicktest_audio_replay||عاود شغّل
+quicktest_transcript_result||تكلّم: "%1$s"\nتسمّع: "%2$s"
+quicktest_clip_failed||ما قدرتش نولّد المقطع التجريبي المحلي.
+model_groups_voice_input||إدخال صوتي
+model_groups_voice_output||إخراج صوتي
+model_groups_vision||إدخال بصري
+mcp_form_env_insert_app_var||زيد متغيّر التطبيق
+mcp_form_env_clear||حيّد الكل
+mcp_form_env_clear_confirm_title||تحيّد متغيرات البيئة؟
+mcp_form_env_clear_confirm_message||هادشي كيحيّد كل متغيرات البيئة ديال هاد الخادم. ما يمكنش ترجع.
+mcp_env_picker_title||متغيرات بيئة التطبيق
+mcp_env_picker_empty||ما كاين حتى متغيّر — زيدهم من الإعدادات ← متغيرات البيئة.
+mcp_form_save||حفظ
+mcp_form_oauth_section||OAuth (اختياري)
+mcp_form_oauth_authorized||مصرّح
+mcp_form_oauth_client_id||Client ID
+mcp_form_oauth_client_id_placeholder||معرّف عميل OAuth
+mcp_form_oauth_client_secret||Client Secret
+mcp_form_oauth_client_secret_placeholder||اختياري؛ كيتسجل مشفّر
+mcp_form_oauth_auth_endpoint||نقطة التصريح
+mcp_form_oauth_auth_endpoint_placeholder||https://…/authorize
+mcp_form_oauth_token_endpoint||نقطة الرمز
+mcp_form_oauth_token_endpoint_placeholder||https://…/token
+mcp_form_oauth_scopes||النطاقات
+mcp_form_oauth_scopes_placeholder||مفصولة بمسافات، مثلاً openid email
+mcp_form_oauth_authorize||صرّح
+mcp_form_oauth_reauthorize||عاود صرّح
+mcp_form_oauth_sign_out||خروج
+mcp_form_oauth_incomplete||دخّل Client ID ونقطتي التصريح والرمز قبل.
+mcp_export_copy||نسخ JSON
+mcp_export_share||شارك JSON
+mcp_export_copied||الإعدادات تنسخو
+mcp_form_error_no_name||اسم الخادم ضروري.
+mcp_form_error_no_transport||دخّل رابط (HTTP) ولا أمر (STDIO).
+mcp_import_instruction||لصق إعداد mcpServers بصيغة JSON من Claude Desktop / Cursor.
+mcp_import_placeholder||{"mcpServers": {"notion": {"url": "…"}}}
+mcp_import_found||لقيت %1$d خادم
+mcp_import_none||ما لقيتش خوادم صحيحة فهاد الـJSON.
+mcp_import_submit||استيراد
+mcp_delete_title||تحيّد %1$s؟
+mcp_delete_message||هادشي كيحيّد الخادم من servers.json. ما يمكنش ترجع.
+settings_soul||الشخصية
+settings_soul_subtitle||شخصية وهوية دائمة (SOUL.md)
+soul_settings_title||الشخصية
+soul_section_preview||معاينة
+soul_section_identity||الهوية
+soul_section_personality||تعليمات الشخصية
+soul_personality_footer||كيتعدّل كنص Markdown ديال SOUL.md. التعليمات الطويلة مسموحة وكتتسجل عادي؛ إلا بقيت مختصرة كتحافظ على السياق.
+soul_field_name||الاسم
+soul_field_style||الأسلوب
+soul_field_lang||اللغة
+soul_lang_auto||تلقائي
+soul_lang_zh||中文
+soul_lang_en||English
+soul_body_placeholder||وصف كيفاش خاص الوكيل يهدر، يفكّر، ويتصرف…
+soul_length_indicator||%1$d حرف
+soul_count_zero||0 حرف
+soul_count_chars||%1$d حرف
+soul_count_words||%1$d كلمة
+soul_over_limit_chinese||%1$d حرف · أطول من العادي، يمكن ياخد سياق زايد (يمكن تسجلو).
+soul_over_limit_english||%1$d كلمة · أطول من العادي، يمكن ياخد سياق زايد (يمكن تسجلو).
+soul_save||حفظ
+soul_cancel||إلغاء
+soul_ok||حسناً
+soul_restore_default||رجّع الافتراضي
+soul_discard_confirm_title||تتخلّى على التعديلات؟
+soul_discard_confirm_body||التعديلات ديالك على الشخصية ما تحفظوش.
+soul_discard_confirm||إيه، تخلّى
+soul_discard_cancel||لا، كمّل التعديل
+soul_restore_confirm_title||ترجّع SOUL.md الافتراضي؟
+soul_restore_confirm_body||التعديلات الحالية غادي تتعوّض بالملف الافتراضي. الأصل كيتعطى كنقطة بداية وتقدر تعدّلو فأي وقت.
+soul_save_error_title||ما قدرتش نحفظ
+soul_icon_choose_emoji||اختر رمز
+soul_icon_choose_image||اختر صورة
+soul_icon_image_hint||كتقص لمربع وكتدوّر
+soul_icon_use_default||استعمل الافتراضي
+soul_icon_emoji_title||أيقونة الهوية
+soul_icon_emoji_field||ولا كتب رمز
+soul_icon_set||عيّن
+soul_icon_error_title||ما يمكنش نستعمل هاد الصورة
+soul_icon_error_unreadable||ما قدرتش نقرا هاد الصورة. جرّب وحدة أخرى.
+soul_icon_error_too_large||هاد الصورة كبيرة بزاف باش تتسجل. جرّب وحدة أبسط.
+settings_env_vars||متغيرات البيئة
+settings_env_vars_subtitle||متغيرات كتمشي للصندوق الرملي
+settings_section_storage||التخزين
+settings_storage_subtitle||إدارة نظام Alpine والملفات
+settings_section_permissions||الأذونات
+settings_permissions_subtitle||تحكّم فوصول الوكيل للميزات الحسّاسة
+settings_section_logs||السجلات
+settings_logs_subtitle||شوف وصدّر سجلات التطبيق
+settings_section_about||حول التطبيق
+settings_about_minis||حول Sufyan X Power AI
+settings_about_subtitle||الإصدار ومعلومات المشروع
+settings_privacy_policy||سياسة الخصوصية
+settings_feedback||الملاحظات
+settings_submit_github_issues||صيفط مشكل فGitHub
+settings_feedback_telegram||الملاحظات (تيليغرام)
+settings_feedback_email||الملاحظات (إيميل)
+about_title||حول
+about_minis_tagline||مساعد شخصي مفتوح المصدر لكل الأجهزة ديالك. دابا فهاد التليفون؛ كلشي كيخدم هنا، بالنموذج اللي تختار.
+about_links||روابط
+about_github_repository||مستودع GitHub
+about_version_format||الإصدار %1$s (%2$s)
+move_to_sheet_title||نقل لـ…
+move_to_sheet_empty||ما كاينة حتى جلسة أخرى.
+move_to_sheet_untitled||محادثة بلا عنوان
+time_just_now||دابا
+time_minutes_ago||%1$d دقيقة
+time_hours_ago||%1$d ساعة
+time_yesterday||البارح
+time_today||اليوم
+offload_perm_dialog_title||طلب إذن
+offload_perm_dialog_intro||وكيل Sufyan X Power AI باغي يستعمل:
+offload_perm_dialog_tool_label||الأداة: %1$s
+offload_perm_allow_session||سمح فهاد الجلسة
+offload_perm_allow_once||سمح مرة
+offload_perm_deny_session||منع فهاد الجلسة
+session_skills_title||المهارات فهاد الجلسة
+session_skills_header_installed||مثبّتة
+session_skills_enable_all||شغّل الكل
+session_skills_disable_all||طفي الكل
+session_skills_footer||شغّل وطفي المهارات غير فهاد الجلسة. الافتراضي كيجي من الإعدادات ← المهارات.
+session_skills_empty_title||ما كاينة حتى مهارة مثبّتة
+session_skills_empty_subtitle||استورد المهارات من الإعدادات ← المهارات.
+session_mcps_title||خوادم MCP فهاد الجلسة
+session_mcps_footer||شغّل وطفي خوادم MCP غير فهاد الجلسة. الافتراضي كيجي من الإعدادات ← تكاملات MCP.
+session_mcps_empty_title||ما كاين حتى خادم MCP
+session_mcps_empty_subtitle||زيد خوادم من الإعدادات ← تكاملات MCP.
+skills_search_placeholder||قلّب فالمهارات
+skills_search_no_match||ما كاينة حتى مهارة كتطابق «%1$s».
+speech_lang_picker_title||لغة الصوت
+speech_lang_picker_empty||ما كاينة حتى لغة متوفرة من المعرّف الحالي.
+speech_lang_picker_selected||مختارة
+standard_sheet_close||سدّ
+token_usage_sheet_title||استهلاك رموز الجلسة
+token_usage_section_context||السياق
+token_usage_context_used||السياق المستعمل
+token_usage_context_window||نافذة السياق
+token_usage_max_output||أقصى إخراج
+token_usage_section_thinking||التفكير
+token_usage_thinking_label||التفكير
+token_usage_thinking_level||المستوى
+token_usage_thinking_supported||مدعوم
+token_usage_section_tokens||الرموز (مجموع الجلسة)
+token_usage_input_with_cache||الإدخال (مع الكاش)
+token_usage_output||الإخراج
+token_usage_section_cache||الكاش (مجموع الجلسة)
+token_usage_cache_read||قراءة الكاش
+token_usage_cache_write||كتابة الكاش
+token_usage_section_agent_loop||دور الوكيل
+token_usage_total_loops||مجموع الأدوار
+common_on||مفعّل
+common_off||مطفي
+common_yes||إيه
+common_no||لا
+memory_file_empty||خاوي
+common_close||سدّ
+common_skip||تخطّى
+common_next||التالي
+onboarding_welcome_title||مرحبا في Sufyan X Power AI
+onboarding_welcome_subtitle||مساعد ذكي عندو طرفية ومتصفح خاص بيه، كيخدم فهاد التليفون.
+onboarding_get_started||يالله نبداو
+onboarding_provider_title||زيد مزوّد
+onboarding_provider_subtitle||دخّل مفتاح API ديال مزوّد واحد على الأقل باش تبدا.
+onboarding_provider_api_key_label||مفتاح API ديال %1$s
+onboarding_save_api_key||حفظ المفتاح
+onboarding_saved||محفوظ
+onboarding_select_models_title||اختر النماذج
+onboarding_select_models_subtitle||اختر حتى 3 نماذج للمجموعة الافتراضية.
+onboarding_search_models||قلّب على نماذج
+onboarding_filter_models||فلترة النماذج
+onboarding_done_count||سالا (%1$d/3)
+onboarding_loading_models||كنحمّل النماذج…
+webpreview_close||سدّ
+webpreview_stop||وقّف التحميل
+webpreview_reload||عاود حمّل
+webpreview_share||شارك
+webpreview_open_external||حل فمتصفح خارجي
+webpreview_open_external_failed||ما كاين حتى تطبيق يقدر يحل هادشي
+webpreview_open_in_browser||حل فالمتصفح
+webpreview_open_fullscreen||حل بشاشة كاملة
+webpreview_more||زيد
+webpreview_collapse||ضمّ
+webpreview_desktop_site||نسخة الحاسوب
+webpreview_mobile_site||نسخة التليفون
+webpreview_pin_to_home||زيد للشاشة الرئيسية
+webpreview_pin_to_home_requested||طلب الاختصار — أكّد من اللانشر ديالك
+webpreview_pin_to_home_unsupported||اللانشر ديالك ما كيدعمش الاختصارات المثبّتة
+browser_use_tab_busy_timeout||أداة أخرى كتخدم دابا على التاب %1$d، وهاد الطلب ما لقاش الدور ف%2$d ثانية. ما كندعموش أدوات بزاف على نفس التاب. حل تاب جديد (new_tab) وعاود جرّب.
+filebrowser_title||الملفات
+filebrowser_empty_folder||مجلد خاوي
+filebrowser_delete_title||تحيّد «%1$s»؟
+filebrowser_delete_message||هادشي ما يمكنش ترجع.
+filebrowser_error_title||خطأ
+filebrowser_sort_action||ترتيب
+filebrowser_sort_ascending||تصاعدي
+filebrowser_sort_descending||تنازلي
+filebrowser_sort_folders_first||المجلدات الأول
+filebrowser_sort_name||الاسم
+filebrowser_sort_modified||تاريخ التعديل
+filebrowser_sort_size||الحجم
+filebrowser_sort_kind||النوع
+filebrowser_more_action||زيد
+filebrowser_show_hidden||وري الملفات المخفية
+filebrowser_copy_abs_path||نسخ المسار الكامل
+filebrowser_copy_abs_path_toast||المسار تنسخ
+filebrowser_hide_hidden||خبّي الملفات المخفية
+filebrowser_sort_by||رتّب حسب
+filepreview_share||شارك
+action_print||طبع
+filepreview_save_to_gallery||سجّل فالمعرض
+filepreview_save_as||سجّل باسم…
+filepreview_loading||كنحمّل…
+filepreview_loading_pdf||كنحمّل الـPDF…
+filepreview_loading_archive||كنقرا الأرشيف…
+filepreview_open_externally||حل بتطبيق خارجي
+filepreview_office_subtitle||ملفات Office كتبان فعارض خارجي.
+filepreview_apk_install||ثبّت
+filepreview_apk_unreadable||ما قدرتش نقرا تفاصيل الحزمة.
+filepreview_pdf_render_failed||ما قدرتش نعرض الـPDF: %1$s
+filepreview_pdf_empty||وثيقة خاوية
+filepreview_image_decode_error||ما قدرتش نفك ترميز الصورة
+filepreview_image_load_error||ما قدرتش نحمل الصورة
+filepreview_file_read_error||ما قدرتش نقرا الملف
+filepreview_csv_parse_error||ما قدرتش نحل الـCSV
+filepreview_archive_read_error||ما قدرتش نقرا الأرشيف
+filepreview_pdf_render_error||ما قدرتش نعرض الـPDF
+filepreview_page_n||صفحة %1$d
+sessionlist_section_pinned||مثبّتة
+sessionlist_section_today||اليوم
+sessionlist_section_yesterday||البارح
+sessionlist_section_this_week||هاد السيمانة
+sessionlist_section_this_month||هاد الشهر
+sessionlist_section_earlier||قبل
+sessionlist_select_title||اختر الجلسات
+sessionlist_n_selected||%1$d مختارة
+sessionlist_select_all||اختر الكل
+sessionlist_deselect_all||ألغي الاختيار
+sessionlist_select_action||اختر
+group_move_to||نقل لمجموعة
+group_change||بدّل المجموعة
+group_picker_title_move||نقل لمجموعة
+group_picker_title_change||بدّل المجموعة
+group_picker_title_move_n||نقل %1$d لمجموعة
+group_picker_title_change_n||بدّل مجموعة %1$d
+group_new_name_hint||اسم مجموعة جديد
+group_name_hint||اسم المجموعة
+group_desc_hint||الوصف (اختياري، كيوجّه التجميع التلقائي)
+group_create||دير
+group_section_header||المجموعات
+group_none||بلا مجموعة
+group_none_subtitle||حيّدها من المجموعة الحالية
+group_n_chats||%1$d محادثة
+group_empty||مجموعة خاوية
+group_rename||بدّل اسم المجموعة
+group_new_chat_in||محادثة جديدة فالمجموعة
+group_dissolve||فرّق المجموعة
+group_dissolve_confirm_title||تفرّق المجموعة؟
+group_dissolve_confirm_message||%1$d جلسة غادي ترجع للقائمة الرئيسية. ما غادي تتحيّد حتى جلسة.
+group_delete_with_sessions||حيّد المجموعة و%1$d جلسة
+group_delete_confirm_title||تحيّد المجموعة؟
+group_delete_confirm_message||المجموعة و%1$d جلسة ديالها غادي يتحيّدو نهائياً. ما يمكنش ترجع.
+group_duplicate_exists||«%1$s» كاينة من قبل
+group_duplicate_hint||بدّل الاسم لشي حاجة أخرى، ولا دوس باش تستعملها
+group_suggest||اقتراح بالذكاء
+group_suggest_failed||اقتراح بالذكاء (فشل — عاود جرّب)
+group_suggest_merge||تنقل لـ«%1$s»؟
+group_move_action||نقل
+group_collapse||ضمّ المجموعة
+group_expand||وسّع المجموعة
+sessionlist_settings||الإعدادات
+sessionlist_shell||الطرفية
+sessionlist_shell_terminal||طرفية النظام
+sessionlist_rootfs_management||إدارة نظام الملفات
+sessionlist_open_browser||فتح المتصفح
+sessionlist_browser_settings||إعدادات المتصفح
+sessionlist_pin||ثبّت
+sessionlist_unpin||حيّد التثبيت
+sessionlist_export||صدّر
+sessionlist_export_json||JSON
+sessionlist_export_plain||نص عادي
+export_summary_format||الصيغة
+export_summary_format_value_json||JSON
+export_summary_format_value_txt||نص عادي
+export_summary_messages||الرسائل
+export_summary_messages_value||%1$d رسالة
+export_summary_timerange||المدة
+export_summary_timerange_value||%1$s — %2$s
+export_summary_attachments||المرفقات
+export_summary_attachments_value||%1$d صورة / %2$d فيديو
+export_summary_size||الحجم التقريبي
+export_summary_size_value||~ %1$s
+export_progress_running||كنصدّر %1$d / %2$d…
+export_progress_done||التصدير كمل
+export_progress_failed||التصدير فشل
+sessionlist_edit_title_category||عدّل العنوان والتصنيف
+sessionlist_regenerate_title||ولّد عنوان جديد
+sessionlist_regenerating_title||كنولّد العنوان…
+sessionlist_duplicate||نسخة
+sessionlist_search_action||قلّب
+sessionlist_dismiss||خبّي
+sessionlist_delete_one_title||تحذف المحادثة؟
+sessionlist_delete_n_title||تحذف %1$d محادثة؟
+sessionlist_delete_message||ما يمكنش ترجع.
+browser_title||المتصفح
+browser_settings_title||إعدادات المتصفح
+browser_new_tab||تاب جديد
+browser_history_action||السجل
+browser_close_tab||سدّ التاب
+browser_search_placeholder||قلّب ولا كتب رابط
+browser_no_tab_open||ما كاين حتى تاب مفتوح
+browser_enter_url_hint||كتب رابط فوق باش تبدا التصفح
+browser_nav_back||رجوع
+browser_nav_forward||قدام
+browser_stop||وقّف
+browser_reload||عاود حمّل
+browser_minis_browsing||%1$s كيتصفح
+chat_typing_indicator||%1$s كايفكّر
+read_aloud_unavailable||القراءة بصوت عالي فشلت: ما كاين حتى محرك صوت صالح. شوف إعدادات الإخراج الصوتي ولا ثبّت محرك كلام فالنظام.
+chat_error_stream_dropped_partial||الاتصال تقطع — يمكن هاد الجواب ناقص. دوس «عاود» باش تكمّل.
+chat_input_placeholder||كتب رسالة لـ%1$s (@ باش تمنشن ملف)
+chat_input_placeholder_hint_1||جرّب @ باش تمنشن ملفات يقراها %1$s
+chat_input_placeholder_hint_2||كتب / للمهارات والأوامر السريعة
+chat_input_placeholder_hint_3||جرّب تجرّ نص للمحادثة باش تصيفطو
+chat_input_placeholder_hint_4||دوس مطوّل فأي بلاصة فالجواب باش تختارو وتنسخو كامل
+browser_takeover||تحكّم
+browser_settings_done||سالا
+browser_settings_user_agent||User Agent
+browser_settings_ua_mobile_chrome||كروم ديال التليفون (أندرويد)
+browser_settings_ua_desktop_chrome||كروم ديال الحاسوب (لينكس)
+browser_settings_ua_custom||مخصّص
+browser_settings_custom_ua_label||سلسلة User-Agent مخصّصة
+browser_settings_apply||طبّق
+browser_settings_idle_timeout||مهلة التاب الخامل
+browser_settings_idle_timeout_desc||التابات اللي ما كتستعملهاش كتتسد من بعد هاد الدقايق باش تتحرر الذاكرة.
+browser_settings_minutes_label||دقايق
+browser_settings_cookies_title||الكوكيز وبيانات المواقع
+browser_settings_filter_by_domain||فلترة بالنطاق
+browser_settings_no_domains_match||ما كاين حتى نطاق كيطابق «%1$s»
+browser_settings_cookies_stored||الكوكيز مسجلة فهاد الجهاز
+browser_settings_no_cookies||ما كاين حتى كوكي مسجل
+browser_settings_clear_cookies_for||حيّد كوكيز %1$s
+browser_settings_clear_all_cookies||حيّد كل الكوكيز والبيانات
+browser_settings_clear_all_dialog_title||تحيّد كل بيانات المواقع؟
+browser_settings_clear_all_dialog_message||هادشي كيحيّد كل الكوكيز وبيانات المواقع. غادي تخرج من كل المواقع.
+browser_settings_clear||حيّد
+browser_history_title||السجل
+browser_history_clear||حيّد
+browser_history_done||سالا
+browser_history_search||قلّب فالسجل
+browser_history_empty_title||ما كاين حتى سجل تصفح
+browser_history_empty_subtitle||السجل كيتحفظ 7 أيام
+browser_history_results||النتائج
+browser_history_clear_dialog_title||تحيّد سجل التصفح؟
+browser_history_clear_dialog_message||هادشي كيحيّد كل سجل التصفح. ما يمكنش ترجع.
+terminal_title||طرفية Sufyan X Power AI
+terminal_clear||مسح
+terminal_show_keyboard||وري
+terminal_hide_keyboard||خبّي
+common_back||رجوع
+common_cancel||إلغاء
+common_delete||حذف
+common_save||حفظ
+common_edit||تعديل
+thinking_rules_section||قواعد التفكير
+thinking_rules_footer||القواعد كتتقيّم من فوق لتحت. أول قاعدة كتطابق النموذج هي اللي كتقرر شنو كيتصيفط من معاملات التفكير. القواعد الافتراضية مدمجة وما يمكنش تتحيّد — زيد قاعدة فوقهم باش تبدّل وحدة.
+thinking_rules_official_protocol_notice||هاد المزوّد كيستعمل بروتوكول رسمي، يعني معاملات التفكير ديالو كتديرها Sufyan X Power AI. القواعد المخصّصة كتطبق على المزوّدين المتوافقين مع OpenAI فـChat Completions.
+thinking_rules_default_rules_count||القواعد الافتراضية (%1$d)
+thinking_rules_add_rule||زيد قاعدة
+thinking_rules_move_up||طلع
+thinking_rules_move_down||نزّل
+thinking_rules_new_rule||قاعدة جديدة
+thinking_rules_edit_rule||عدّل القاعدة
+thinking_rules_rule_name||اسم القاعدة
+thinking_rules_all_models||كل النماذج
+thinking_rules_model_pattern||نمط النموذج (مثلاً deepseek-v4*)
+thinking_rules_glob_hint||«*» كتطابق أي حرف. المطابقة ما كتفرّقش بين الحروف الكبيرة والصغيرة وكتعامل «.» و«-» بنفس الطريقة.
+thinking_rules_what_to_send||شنو كيتصيفط
+thinking_rules_send_off_value||صيفط قيمة ملي التفكير مطفي
+thinking_rules_off_value||قيمة الإطفاء (مثلاً none، minimal)
+thinking_rules_field_path||مسار الحقل
+thinking_rules_dotted_path||مسار بنقط
+thinking_rules_value_at_high||القيمة فـHigh
+thinking_rules_request_preview||معاينة الطلب
+thinking_fmt_omit_title||ما تصيفط والو
+thinking_fmt_omit_desc||ما تصيفطش حقل التفكير أصلاً. استعملو مع نقاط اتصال كترفض مفتاح ما كتعرفوش.
+thinking_fmt_effort_title||reasoning_effort (جذر)
+thinking_fmt_effort_desc||سلسلة reasoning_effort فجذر الطلب، بشكل OpenAI Chat Completions.
+thinking_fmt_effort_nested_title||reasoning.effort (متداخل)
+thinking_fmt_effort_nested_desc||reasoning متداخل: {effort} — شكل Responses / OpenRouter.
+thinking_fmt_bool_title||مفتاح منطقي
+thinking_fmt_bool_desc||مفتاح منطقي بسيط فمسار حقل فالجذر (بلا مستويات).
+thinking_fmt_extrabody_title||مفتاح فـextra_body
+thinking_fmt_extrabody_desc||قيمة منطقية داخل extra_body، مثلاً extra_body.thinking.enabled.
+thinking_fmt_deepseek_title||thinking + reasoning_effort
+thinking_fmt_deepseek_desc||شكل DeepSeek V4: مفتاح thinking وreasoning_effort فالجذر.
+thinking_fmt_qwen_title||enable_thinking + budget
+thinking_fmt_qwen_desc||Qwen/DashScope: enable_thinking مع thinking_budget تحت أقصى الرموز.
+thinking_fmt_custom_title||مسار حقل مخصّص
+thinking_fmt_custom_desc||حل أخير: مسار بنقط وقيمة فـHigh لنقطة اتصال ما مشمولةش فوق.
+common_share||شارك
+common_copy||نسخ
+appearance_title||المظهر
+appearance_section_theme||الثيم
+appearance_theme_footer||بدّل مظهر النظام غير لهاد التطبيق.
+appearance_theme_system||النظام
+appearance_theme_light||فاتح
+appearance_theme_dark||غامق
+appearance_section_launch||جلسة البدء
+appearance_launch_footer||ختار شنو كيبان ملي كيتحل التطبيق. «تلقائي» كيحل محادثة جديدة إلا كانت آخر جلسة قديمة بأكثر من 15 دقيقة.
+appearance_launch_auto||تلقائي
+appearance_launch_last||آخر جلسة
+appearance_launch_new||محادثة جديدة
+appearance_launch_home||الرئيسية
+appearance_section_return_key||مفتاح الرجوع
+appearance_return_key_footer||ختار واش مفتاح الرجوع فخانة الكتابة كيزيد سطر جديد ولا كيصيفط الرسالة. Shift+Return فالكيبورد دايماً كيزيد سطر.
+appearance_return_key_newline||سطر جديد
+appearance_return_key_send||صيفط
+appearance_section_keep_awake||خلي الشاشة شاعلة
+appearance_keep_awake_footer||منع الشاشة ترقد ملي كاينة جلسة كتخدم مهمة. يمكن يزيد استهلاك البطارية.
+appearance_keep_awake_title||خلي الشاشة شاعلة
+appearance_section_chat_title||عنوان المحادثة
+appearance_show_chat_title||وري عنوان المحادثة
+appearance_show_chat_title_subtitle||وري شريط العنوان ملي كتسكرول
+appearance_show_chat_title_footer||وري عنوان الجلسة كشريط طاير فوق المحادثة ملي كتسكرول فالسجل.
+chat_title_pill_session_default||بلا عنوان
+appearance_section_grouping||التجميع
+appearance_auto_grouping||تجميع تلقائي
+appearance_auto_grouping_subtitle||حط المحادثات الجديدة فمجموعة مطابقة
+appearance_auto_grouping_footer||ملي كيتولّد عنوان المحادثة أول مرة، كتحطها فمجموعة موجودة كتطابق. كتوقع مرة فكل محادثة، كتستعمل غير المجموعات اللي درتي، وكتخلي المحادثة بلا مجموعة إلا ما طابق حتى شي حاجة.
+appearance_section_tool_preview||شريط حالة الأدوات
+appearance_tool_preview_footer||وري معاينة حية حدا شريط حالة الأداة ملي كيخدم الوكيل.
+appearance_tool_preview_title||نافذة معاينة الأداة
+appearance_section_auto_focus_after_reply||ركّز الخانة من بعد الجواب
+appearance_auto_focus_after_reply_title||ركّز الخانة من بعد الجواب
+appearance_auto_focus_after_reply_footer||ملي كتكون شاعلة، الكيبورد كيطلع وحدو من بعد ما يسالي النموذج باش تكون الخانة واجدة. شاعلة افتراضياً؛ طفيها إلا بغيتي تقرا بلا كيبورد يفاجئك.
+appearance_section_deep_thinking||التفكير العميق
+appearance_auto_expand_thinking_title||وسّع التفكير ملي كيتكتب
+appearance_auto_expand_thinking_footer||ملي كتكون شاعلة، بلوك التفكير الجديد كيتوسّع وحدو ملي كيفكّر النموذج وكيتضم ملي يسالي. ملي مطافية، بلوكات التفكير كتبقى مضموضة — دوس على وحدة باش تقراها.
+appearance_section_font_size||حجم الخط
+appearance_font_size_footer||كبّر الخطوط ديال خانة الكتابة والمحتوى والنص العام. التغيير كيبان دغيا.
+appearance_font_scale_title||مقياس الخط
+appearance_font_scale_subtitle||عدّل الأحجام تحت
+appearance_font_chat_input||خانة الكتابة
+appearance_font_message||نص الرسالة
+appearance_font_app_base||أساس التطبيق
+appearance_font_reset||رجّع للافتراضي
+appearance_section_language||اللغة
+appearance_language_footer||بدّل لغة العرض غير لهاد التطبيق. «النظام» كيتبع لغة الجهاز.
+appearance_section_app_icon||أيقونة التطبيق
+appearance_app_icon_footer||بدّل أيقونة الشاشة. يمكن تاخد شي ثواني باش تتحدّث من بعد الدوسة.
+appearance_app_icon_auto||تلقائي
+appearance_app_icon_light||فاتحة
+appearance_app_icon_dark||غامقة
+env_var_title||متغيرات البيئة
+env_var_add||زيد
+env_var_privacy_header||الخصوصية
+env_var_privacy_toggle||وضع الخصوصية
+env_var_privacy_footer||ملي كيتشغّل، أي قيمة متغير بيئة كتبان فمخرجات تنفيذ الشل كتتعوّض بشكل مخفي (مثلاً `sk-1********ajhks`) قبل ما توصل للنموذج. القيم اللي أقل من 8 حروف كتولي كلها `*`. المخرجات اللي كيشوفها المستخدم فالمحادثة ما كتبدلش.
+env_var_section_header||المتغيرات
+env_var_section_footer||متغيرات البيئة كتدخل لشل الصندوق الرملي فبداية الجلسة. الأسماء كتتحول لحروف كبيرة وخاصها تتبع قواعد POSIX.
+env_var_empty_title||ما كاين حتى متغير
+env_var_empty_action||دوس + باش تزيد واحد.
+env_var_toggle_visibility||وري/خبّي
+env_var_delete_confirm_title||تحيّد %1$s؟
+env_var_delete_confirm_text||هادشي كيحيّد المتغير وقيمتو نهائياً.
+env_var_form_edit_title||عدّل المتغير
+env_var_form_add_title||زيد متغير
+env_var_field_name||الاسم
+env_var_field_value||القيمة
+env_var_field_note||ملاحظة
+env_var_field_note_placeholder||ملاحظة اختيارية
+env_var_error_invalid_key||خاصو يبدا بحرف، ويستعمل غير حروف/أرقام/شرطة سفلية
+env_var_error_duplicate||كاين متغير بهاد الاسم من قبل
+log_title||السجلات
+log_share_all||شارك الكل
+log_section_logging||التسجيل
+log_section_logging_footer||ملي كيتشغّل، كل مخرجات الكونسول كتتسجل فملفات يومية فالتخزين الخاص ديال التطبيق.
+log_enable_switch||شغّل التسجيل
+log_section_files||ملفات السجل
+log_section_files_footer||دوس على ملف باش تشوف محتواه. السجلات كتتبدل كل يوم.
+log_no_files||ما كاين حتى ملف سجل
+log_section_storage||التخزين
+log_section_storage_footer||مجموع حجم السجلات: %1$s
+log_delete_all_title||حيّد كل السجلات
+log_delete_confirm_title||تحيّد كل السجلات؟
+log_delete_confirm_text||هادشي كيحيّد %1$s من السجلات. ما يمكنش ترجع.
+log_delete_confirm||حيّد الكل
+log_truncated_marker||… (مقطوع، %1$s فالمجموع)
+log_not_found||ملف السجل ما لقيتوش.
+log_error_reading||خطأ فقراءة السجل: %1$s
+log_share_chooser||شارك السجل
+log_share_all_chooser||شارك السجلات
+memory_title||الذاكرة
+settings_memory_global_header||الافتراضي
+settings_memory_global_footer||مفاتيح كل جلسة (من أمر /memory ولا شاشة ذاكرة الجلسة) كتبدّل هاد الافتراضي. الجلسات الموجودة ما كتتأثرش ملي تبدّل هاد المفتاح.
+settings_memory_global_enabled_title||الذاكرة شاعلة افتراضياً
+settings_memory_global_enabled_subtitle||ملي مطافية، الجلسات الجديدة كتخطّى GLOBAL.md والذاكرة اليومية افتراضياً
+memory_empty_title||ما كاين حتى ملف ذاكرة
+memory_empty_description||ملفات الذاكرة كتخزّن معرفة دائمة بين الجلسات. عدّل GLOBAL.md باش تزيد تعليمات كيشوفها الوكيل.
+memory_section_files||الملفات
+memory_section_footer||GLOBAL.md فيه تعليمات دائمة كيشوفها الوكيل. السجلات اليومية كتتصاوب وحدها فالمحادثات.
+memory_delete_confirm_title||تحيّد %1$s؟
+memory_delete_confirm_text||هادشي كيحيّد سجل الذاكرة نهائياً.
+memory_editor_placeholder||دخّل المحتوى…
+perm_title||الأذونات
+perm_reset_all||صفّر الكل
+perm_reset_confirm_title||تصفّر كل الأذونات؟
+perm_reset_confirm_text||هادشي كيرجّع كل تفضيلات الأذونات. نكمّل؟
+perm_reset_confirm||صفّر
+perm_level_bypass||بلا سؤال
+perm_level_ask_once||مرة فكل تشغيل
+perm_level_not_allowed||ممنوع
+perm_section_config_tool||أداة الإعدادات
+perm_tool_a11y_cli||android-a11y-cli
+perm_tool_shizuku_cli||android-shizuku-cli
+perm_section_a11y||الوصولية
+perm_section_shizuku||Shizuku
+perm_a11y_section_footer||android-a11y-cli كيخلي الوكيل يقرا بنية الواجهة على الشاشة، يدير الدوسات والإيماءات، ويتابع أحداث النظام. خاص السطرين تحت: اختار إذن الوكيل وشغّل خدمة الوصولية فإعدادات النظام.
+perm_shizuku_section_footer||android-shizuku-cli كيعطي الوكيل واجهات أندرويد المميّزة (تثبيت الحزم، settings put، force-stop، …) عبر خدمة Shizuku مصرّح بها عبر ADB لاسلكي ولا root. خاص السطرين تحت.
+perm_a11y_cli_description||كيخلي الوكيل يقرا واجهة الشاشة، يدوس، يكتب، ويتابع الأحداث
+perm_shizuku_cli_description||واجهات أندرويد المميّزة عبر خدمة Shizuku
+perm_a11y_open_settings||فتح إعدادات الوصولية
+perm_system_authorization||تصريح النظام
+perm_agent_policy||إذن الوكيل
+perm_a11y_system_ready||الخدمة خدّامة
+perm_a11y_system_disabled||الخدمة ماشي خدّامة
+perm_allow_minis_config||سمح بـminis-config
+perm_minis_config_desc||ملي مطفي، الوكيل ما يقدرش يقرا ولا يبدّل حتى إعداد عبر minis-config. سجل التغييرات فالسجلات ← تغييرات الإعدادات كيبقى متاح. الوكيل غادي يتلقى خطأ permission_denied ويقدر يوجّهك بروابط مباشرة.
+perm_section_privacy||الخصوصية
+perm_section_media||الوسائط
+perm_section_system||النظام
+perm_tool_calendar||التقويم
+perm_tool_location||الموقع
+perm_tool_clipboard||الحافظة
+perm_tool_contacts||جهات الاتصال
+perm_tool_photos||الصور
+shizuku_title||Shizuku
+shizuku_settings_subtitle||تحكّم مميّز فـأندرويد عبر Shizuku ولا AXManager
+shizuku_status_header||الحالة
+shizuku_status_footer||Shizuku كيكشف واجهات النظام المميّزة للتطبيقات بلا root، عبر خدمة صغيرة كتتشغّل بـADB لاسلكي ولا root. كاينين تلات مزوّدين متوافقين — Shizuku (RikkaApps)، AXManager (Axeron)، وSui (مودول Magisk/KernelSU للأجهزة المروّتة)؛ ثبّت أي واحد. ملي كتتصّرح، Sufyan X Power AI يقدر يستعمل android-shizuku-cli لإدارة الحزم والأذونات والإعدادات والإدخال والأنشطة.
+shizuku_actions_header||الخطوة الجاية
+shizuku_capabilities_header||القدرات
+shizuku_capabilities_footer||شغّل `android-shizuku-cli --help` فالطرفية باش تشوف الاستعمال الكامل. متاح كيفما كان الـbinder من Shizuku ولا AXManager ولا Sui — سطح الأوامر هو هو.
+shizuku_cap_package||package
+shizuku_cap_package_desc||تثبيت، حذف، عرض، والاستعلام على التطبيقات
+shizuku_cap_permission||permission
+shizuku_cap_permission_desc||منح ولا سحب أذونات وقت التشغيل
+shizuku_cap_activity||activity
+shizuku_cap_activity_desc||بدء الأنشطة وإرسال البثوث
+shizuku_cap_display||display
+shizuku_cap_display_desc||الاستعلام على إعدادات الشاشة وتعديلها
+shizuku_cap_settings||settings
+shizuku_cap_settings_desc||قراءة وكتابة إعدادات system / secure / global
+shizuku_cap_user||user
+shizuku_cap_user_desc||عرض وإدارة مستخدمي الجهاز
+shizuku_cap_network||network
+shizuku_cap_network_desc||فحص حالة الشبكة وتشغيلها وإطفاءها
+shizuku_cap_input||input
+shizuku_cap_input_desc||حقن دوسات، سحبات، مفاتيح، ونصوص
+shizuku_cap_notification||notification
+shizuku_cap_notification_desc||نشر وإدارة الإشعارات
+shizuku_cap_file||file
+shizuku_cap_file_desc||قراءة وكتابة مسارات ملفات مميّزة
+shizuku_cap_device||device
+shizuku_cap_device_desc||الاستعلام على خصائص الجهاز وحالة العتاد
+shizuku_cap_service||service
+shizuku_cap_service_desc||استدعاء وفحص خدمات النظام
+shizuku_install_footer||ثبّت أي واحد من Shizuku (RikkaApps)، AXManager (Axeron)، ولا Sui (RikkaApps) — التلاتة كيطبقو نفس البروتوكول ومتبادلين تماماً. Shizuku وAXManager تطبيقات عادية كتتشغّل بـADB لاسلكي. Sui للأجهزة المروّتة: كيتثبّت كمودول Magisk/KernelSU، ما كيحتاجش تطبيق، وكيبقى خدّام من بعد إعادة التشغيل. فـKernelSU ولا APatch، Sui كيحتاج زادة تطبيق Zygisk (Zygisk Next / ReZygisk / NeoZygisk) — بلاه Sui ما كيتحمّلش. ثبّت واحد، ومن بعد رجع هنا.
+shizuku_start_footer||حل تطبيق المدير وشغّل الخدمة بـADB لاسلكي (بلا حاسوب) ولا root. من بعد ما تبان خدّامة، رجع هنا.\n\nكتستعمل AXManager؟ شغّل زادة الإعدادات ← "AX-Permission Intercept" داخل AXManager — غير هاد المفتاح كيخلي AXManager يدفع الـbinder المتوافق مع Shizuku لـSufyan X Power AI.
+shizuku_grant_footer||الخدمة خدّامة. دوس «صرّح لـSufyan X Power AI» باش تعطي الوصول. نافذة نظام من تطبيق المدير غادي تسولك تأكّد.
+shizuku_grant_footer_sui||Sui خدّام. دوس «صرّح لـSufyan X Power AI» باش تعطي الوصول — Sui غادي يوري نافذة التأكيد بوحدو. ما كاينش تطبيق مدير منفصل تحلو.
+shizuku_state_not_installed||المدير ماشي مثبّت
+shizuku_state_not_installed_subtitle||ثبّت Shizuku، AXManager، ولا Sui — أي واحد كيخدم.
+shizuku_state_not_running||الخدمة ماشي خدّامة
+shizuku_state_not_running_subtitle||حل تطبيق المدير ودوس «شغّل».
+shizuku_state_need_permission||خاص تصريح
+shizuku_state_need_permission_subtitle||الخدمة خدّامة ولكن Sufyan X Power AI ماشي مصرّح ليه.
+shizuku_state_ready||واجد
+shizuku_ready_subtitle||الإصدار=%1$d، المعرّف=%2$d
+shizuku_ready_subtitle_sui||Sui (root) · الإصدار=%1$d، المعرّف=%2$d
+shizuku_badge_not_installed||ماشي مثبّت
+shizuku_badge_not_running||واقف
+shizuku_badge_need_permission||إذن
+shizuku_badge_ready||واجد
+shizuku_install_btn||ثبّت Shizuku
+shizuku_install_btn_subtitle||RikkaApps · كيحل صفحة الإصدارات فGitHub
+shizuku_install_btn_axmanager||ثبّت AXManager
+shizuku_install_btn_axmanager_subtitle||Axeron · كيحل صفحة الإصدارات فGitHub
+shizuku_install_btn_sui||ثبّت Sui
+shizuku_install_btn_sui_subtitle||RikkaApps · للأجهزة المروّتة (Magisk/KernelSU) · بلا تطبيق، كيبقى من بعد إعادة التشغيل
+shizuku_open_btn||حل تطبيق المدير
+shizuku_open_btn_subtitle||شغّل المدير المثبّت باش تبدأ ولا تسيّر الخدمة
+shizuku_recheck_btn||عاود شوف
+shizuku_recheck_subtitle||عاود فحص الحالة من بعد ما تشغّل الخدمة
+shizuku_grant_btn||صرّح لـSufyan X Power AI
+shizuku_grant_subtitle||وري نافذة الإذن
+perm_section_privileged_backend||الواجهة المميّزة
+perm_privileged_cli_description||خلي الوكيل يشغّل أوامر نظام بمستوى ADB عبر واجهة مميّزة (Shizuku ولا AXManager)
+skill_title||المهارات
+skill_add||زيد مهارة
+skill_section_installed||مثبّتة
+skill_section_footer||المهارات كتزيد للوكيل تعليمات ومسارات عمل متخصصة. كتتحمّل فتعليمات النظام ملي كتكون شاعلة.
+skill_empty_title||ما كاينة حتى مهارة مثبّتة
+skill_empty_action||دوس + باش تستورد ملف SKILL.md ولا .zip ولا .skill، ولا تصفّح مهارات Sufyan X Power AI.
+skill_import_modal_title||استيراد مهارة
+skill_minis_skills_modal||مهارات Sufyan X Power AI
+skill_delete_confirm_title||تحيّد %1$s؟
+skill_delete_confirm_text||هادشي كيحيّد المهارة وملفاتها نهائياً.
+skill_import_sheet_title||استيراد مهارة
+skill_import_tab_url||رابط
+skill_import_tab_paste||لصق
+skill_import_tab_file||ملف
+skill_import_url_instruction||دخّل رابط ملف SKILL.md (روابط GitHub مدعومة).
+skill_import_url_label||الرابط
+skill_import_url_placeholder||github.com/user/repo/blob/main/SKILL.md
+skill_import_paste_instruction||لصق محتوى ملف SKILL.md. خاصو يكون فيه YAML frontmatter بحقل name.
+skill_import_paste_label||محتوى SKILL.md
+skill_import_file_instruction||ختار ملف .md ولا .zip ولا .skill من الجهاز.
+skill_import_file_button||اختر ملف
+skill_import_error_no_url||دخّل رابط
+skill_import_error_invalid||SKILL.md ماشي صالح ولا المهارة كاينة من قبل
+skill_import_error_format||SKILL.md ماشي صالح. تأكّد من YAML frontmatter بحقل name:.
+skill_import_in_progress||كنستورد...
+skill_import_submit||استيراد
+skill_detail_label_name||الاسم
+skill_detail_label_version||الإصدار
+skill_detail_label_modified||آخر تعديل
+skill_detail_label_source||المصدر
+skill_detail_update_url||حدّث من رابط
+skill_detail_update_file||حدّث من ملف…
+skill_detail_rescan||عاود افحص من القرص
+skill_export_share||صدّر المهارة
+skill_export_failed||ما قدرتش نصدّر هاد المهارة.
+skill_detail_updated||تحدّثت
+skill_detail_delete||حيّد المهارة
+skill_detail_edit_name_title||عدّل الاسم
+skill_detail_section_description||الوصف
+skill_detail_section_files||الملفات
+skill_detail_section_meta||معلومات
+skill_detail_section_update||تحديث
+skill_file_save||حفظ
+skill_file_edit||تعديل
+skill_detail_status_reading||كنقرا الملف…
+skill_detail_error_empty||الملف كان خاوي ولا ما يمكنش يتقرا
+skill_detail_error_invalid||ماشي SKILL.md صالح (ناقص name: فـfrontmatter)
+skill_detail_error_update_failed||التحديث فشل
+skill_detail_status_downloading||كننزّل…
+skill_detail_status_rescanning||كنعاود الفحص…
+skill_detail_error_missing||SKILL.md ناقص ولا ماشي صالح فالقرص
+skill_detail_source_url||رابط
+skill_detail_source_file||استيراد ملف
+skill_detail_source_bundled||مدمجة
+skill_detail_source_session||كتصاوبت فالجلسة
+skills_browser_title||مهارات Sufyan X Power AI
+skills_browser_import_button||استورد هادي
+skills_browser_hud_importing||كنستورد…
+skills_browser_error_not_folder||ختار مجلد مهارة الأول
+skills_browser_success_imported||%1$s تستوردت
+skills_browser_error_no_skillmd||ما لقيتش SKILL.md. ختار مجلد مهارة الأول.
+skills_browser_success_updated||%1$s تحدّثت
+skills_browser_error_invalid||SKILL.md ماشي صالح ولا كاين من قبل
+skills_browser_error_format||محتوى SKILL.md ماشي صالح
+storage_title||التخزين
+storage_section_overview||نظرة عامة
+storage_overview_shell||حاوية الشل
+storage_overview_database||قاعدة بيانات المحادثات
+storage_overview_sessions||ملفات الجلسات
+storage_section_sessions||الجلسات
+storage_no_sessions||ما كاينة حتى جلسة
+storage_section_minis_files||ملفات Sufyan X Power AI
+storage_no_minis_files||ما كاين حتى ملف
+storage_section_media||ملفات الوسائط
+storage_no_media_files||ما كاين حتى ملف وسائط
+storage_clear_session_footer||كيحيّد كل الملفات اللي صاوبتها هاد الجلسة. المحادثة نفسها كتبقى.
+storage_browse_files||تصفّح الملفات
+storage_clearing_status||كنمسح…
+storage_clear_session_button||مسح ملفات الجلسة
+storage_clear_confirm_title||تمسح ملفات الجلسة؟
+storage_clear_confirm_text||هادشي كيحيّد %1$s من الملفات. ما يمكنش ترجع.
+storage_clear_confirm_button||مسح %1$s
+usage_title||الاستهلاك
+usage_section_total||الاستهلاك الكلي
+usage_label_total_input||مجموع الإدخال (مع الكاش)
+usage_label_output||رموز الإخراج
+usage_label_cache_read||قراءة الكاش
+usage_label_cache_creation||إنشاء الكاش
+usage_label_cache_hit_rate||نسبة إصابة الكاش
+usage_detail_input||الإدخال
+newer_db_title||البيانات ديالك من إصدار أحدث
+newer_db_body||هاد النسخة من Sufyan X Power AI أقدم من اللي صاوبت البيانات ديالك، يعني ما تقدرش تحلها بأمان.\n\nما تحيّد والو — المحادثات ديالك كاملة فهاد الجهاز. عاود ثبّت النسخة الأحدث من Sufyan X Power AI وغادي تلقى كلشي.
+newer_db_versions||هاد الإصدار كيدعم صيغة البيانات %1$d
+newer_db_exit||سدّ
+usage_attr_unknown_session||النموذج غير معروف — سجل الجلسة تحيّد
+usage_attr_removed||ما بقاش فالمزوّدين ديالك
+usage_detail_output||الإخراج
+usage_detail_cache_read||قراءة الكاش
+usage_detail_cache_creation||إنشاء الكاش
+usage_detail_cache_hit_rate||نسبة إصابة الكاش
+usage_detail_daily_avg||المعدل اليومي
+usage_detail_session_avg||معدل الجلسة
+usage_detail_sessions||الجلسات
+usage_detail_active_days||أيام النشاط
+mirror_back||رجوع
+mirror_current_section||الحالي
+mirror_use_mirror_toggle||استعمل المرآة
+mirror_official_default||الرسمي (افتراضي)
+mirror_speed_test_results_section||نتائج اختبار السرعة
+mirror_mirrors_section||المرايا
+mirror_test_speed_testing||كنختبر…
+mirror_test_speed_label||اختبر السرعة
+mirror_detect_fast_testing||كنختبر…
+mirror_detect_fast_label||لقى المرايا السريعة
+mirror_official_badge||رسمي
+mirror_timeout_label||المهلة
+rootfs_management_title||إدارة نظام الملفات
+rootfs_status_section||الحالة
+rootfs_installed_label||مثبّت
+rootfs_size_label||الحجم
+rootfs_path_label||المسار
+rootfs_browse_section||تصفّح
+rootfs_browse_files_label||تصفّح الملفات
+rootfs_mirrors_section||المرايا
+rootfs_actions_section||إجراءات
+rootfs_install_label||ثبّت نظام الملفات
+rootfs_reset_label||صفّر نظام الملفات
+rootfs_reset_description||حيّد كلشي وعاود ثبّت
+rootfs_reset_backup_label||صفّر مع نسخة احتياطية
+rootfs_reset_backup_description||سجّل /root قبل التصفير
+rootfs_restore_label||رجّع بيانات المستخدم
+rootfs_restore_description||رجّع /root اللي تسجل قبل
+rootfs_progress_section||التقدم
+rootfs_result_section||النتيجة
+rootfs_info_section||معلومات
+rootfs_about_title||حول نظام الملفات
+rootfs_about_description||نظام الملفات فيه نظام Alpine Linux اللي كيستعملو الصندوق الرملي. التصفير كيحيّد كل البيانات ويرجّعو لحالة المصنع.
+rootfs_about_operations||تصفير: حيّد كلشي | نسخة احتياطية: سجّل مجلد /root | استعادة: رجّع البيانات المسجلة
+rootfs_reset_confirm_title||تصفّر نظام الملفات؟
+rootfs_reset_confirm_message||هادشي كيحيّد نظام الملفات كامل. كل البيانات غادي تضيع.
+rootfs_reset_backup_confirm_title||تصفّر مع نسخة احتياطية؟
+rootfs_reset_backup_confirm_message||هادشي كيسجّل مجلد /root ديالك، ومن بعد كيصفّر نظام الملفات. تقدر ترجّع النسخة من بعد.
+rootfs_reset_backup_confirm_button||صفّر وسجّل
+provider_list_providers||المزوّدون
+provider_list_add_provider||زيد مزوّد
+provider_list_no_providers_configured||ما كاين حتى مزوّد مضبوط
+provider_list_add_a_provider_to_get_started||زيد مزوّد باش تبدا.
+provider_list_import_provider||استورد مزوّد
+share_provider_json_title||لقيت إعداد مزوّد
+share_expired_toast||المحتوى المشارك سالا. شاركو من جديد.
+share_provider_json_message||هاد الملف JSON كيبان بحال مزوّد مصدّر. شنو بغيتي تدير؟
+share_provider_json_import||استورد المزوّد
+share_provider_json_attach||زيدو كمرفق فالمحادثة
+share_provider_json_imported||المزوّد «%1$s» تستورد
+share_provider_json_import_failed||ملف إعداد المزوّد ماشي صالح
+share_open_app_failed||المحتوى تسجل. ما قدرتش نحل Sufyan X Power AI وحدي — حل التطبيق باش تكمّل.
+provider_list_api_key||مفتاح API
+provider_list_disabled||مطفي
+provider_detail_export||صدّر
+provider_detail_label||التسمية
+provider_detail_manual_bearer_token||Bearer Token يدوي
+provider_detail_use_a_static_bearer_token_instead_of_the||استعمل Bearer Token ثابت عوض تسجيل الدخول بـOAuth.
+provider_detail_custom_api_base||قاعدة API مخصّصة
+provider_detail_auto_append_v1||زيد /v1 وحدو
+provider_detail_custom_user_agent||User-Agent مخصّص
+provider_detail_custom_user_agent_placeholder||خليه خاوي للافتراضي
+provider_detail_save_url_settings||حفظ إعدادات الرابط
+provider_detail_api_format||صيغة API
+provider_detail_api_format_footer_chat||صيغة /v1/chat/completions العادية. متوافقة مع أغلب الخدمات المتوافقة مع OpenAI.
+provider_detail_api_format_footer_responses||كتستعمل صيغة /v1/responses. ضرورية لبعض الخدمات اللي كتخدم غير بـResponses API.
+provider_detail_chat_completions||Chat Completions
+provider_detail_responses_api||Responses API
+provider_detail_azure_openai||Azure OpenAI
+provider_detail_azure_openai_footer||استعمل تصريح Azure OpenAI (ترويسة api-key). لصق نقطة اتصال Azure الكاملة فقاعدة API المخصّصة فوق، مع ?api-version=…. كتخدم مع الجوج صيغ.
+provider_detail_status||الحالة
+provider_detail_enabled||مفعّل
+provider_detail_refresh_models||حدّث النماذج
+provider_detail_add_custom_model||زيد نموذج مخصّص
+provider_detail_delete_provider||حيّد المزوّد
+provider_detail_delete_model||حيّد النموذج
+provider_detail_hide_model||خبّي النموذج
+provider_detail_show_model||وري النموذج
+provider_detail_sign_out||خروج
+provider_detail_sign_in||دخول
+provider_detail_save_key||حفظ المفتاح
+provider_detail_paste_bearer_token||لصق الـbearer token
+provider_detail_save_token||حفظ الرمز
+common_change||تغيير
+common_remove||إزالة
+provider_detail_set_manual_bearer_token||عيّن Bearer Token يدوي
+add_provider_choose_provider||اختر المزوّد
+add_provider_you_can_add_multiple_instances_of_the_sa||تقدر تزيد بزاف من النسخ ديال نفس المزوّد (مثلاً حساب الخدمة وحساب شخصي). OpenAI وAnthropic كيخدمو زادة مع نقاط اتصال خارجية متوافقة — عيّن قاعدة API مخصّصة من بعد ما تختار البروتوكول المطابق.
+add_provider_auth_method||طريقة التصريح
+add_provider_choose_authentication||اختر التصريح
+add_provider_pick_the_auth_method_that_matches_your_a||ختار الطريقة اللي كتطابق الحساب ديالك. OAuth كيدخل عبر صفحة المزوّد؛ مفتاح API كيستعمل مفتاح من لوحة الحساب ديالك.
+add_provider_identity||الهوية
+add_provider_the_label_is_shown_in_the_provider_list_||التسمية كتبان فقائمة المزوّدين وفمختار النماذج.
+add_provider_credential||المفتاح
+add_provider_your_key_is_stored_securely_in_encrypted||المفتاح ديالك كيتسجل بأمان فخزان مشفّر وما كيخرجش من الجهاز.
+add_provider_endpoint||نقطة الاتصال
+add_provider_endpoint_anthropic_hint||استعمل نقطة اتصال Anthropic الرسمية كيف ما هي. للخدمات الخارجية المتوافقة مع Anthropic (مثلاً Mimo)، يمكن الرابط يحتاج زيادة مسار بحال «/anthropic» — شوف وثائق المزوّد. الرابط كيتستعمل كيف ما هو مع زيادة «/v1/messages».
+add_provider_custom_api_base_optional||قاعدة API مخصّصة (اختياري)
+add_provider_authentication||التصريح
+add_provider_sign_in_succeeded_the_token_is_stored_in||تسجيل الدخول نجح. الرمز تسجل فالتخزين المشفّر. دوس «حفظ» باش تزيد المزوّد.
+add_provider_authenticated||مصرّح
+add_provider_token||الرمز
+add_provider_save_provider||حفظ المزوّد
+add_provider_opens_the_provider_s_web_sign_in_flow_af||كيحل صفحة تسجيل الدخول ديال المزوّد. من بعد الدخول، الرمز كيتاخد هنا وحدو.
+add_provider_signing_in||كنسجّل الدخول…
+add_provider_oauth_network_unreachable||ما قدرتش نوصل لخادم الدخول. شوف الشبكة ولا إعدادات البروكسي وعاود جرّب.
+add_provider_or_configure_manually||ولا اضبط بيدك
+add_provider_for_third_party_coding_plans_e_g_minimax||لخطط البرمجة الخارجية (مثلاً MiniMax، Kimi) ولا نقاط اتصال بروكسي متوافقة، دخّل قاعدة API والـbearer token بيدك.
+add_provider_bearer_token||Bearer Token
+add_custom_model_model_id||معرّف النموذج
+add_custom_model_display_name_optional||الاسم المعروض (اختياري)
+model_entry_model_detail||تفاصيل النموذج
+model_entry_display_name||الاسم المعروض
+model_entry_max_output_tokens||أقصى رموز للإخراج
+model_entry_provider||المزوّد
+model_entry_visibility||الظهور
+model_entry_hidden_models_won_t_appear_in_the_model_||النماذج المخفية ما كتبانش فمختار النماذج.
+model_entry_hidden||مخفي
+model_entry_restores_the_provider_reported_display_n||كيرجّع الاسم وحدود الرموز اللي كيعلنهم المزوّد، وكيورّي النموذج من جديد.
+model_entry_reset_to_default||رجّع للافتراضي
+modeldetail_identity_footer_custom||هاد نموذج مخصّص. معرّف النموذج قابل للتعديل.
+modeldetail_identity_footer_builtin||نموذج مدمج. الاسم المعروض كيبدّل الافتراضي ديال المزوّد.
+modeldetail_section_capabilities||القدرات
+modeldetail_context_window||نافذة السياق
+modeldetail_thinking||التفكير
+modeldetail_capabilities_footer||نافذة السياق وأقصى رموز للإخراج (بالرموز). خليهم خاويين باش تستعمل الافتراضي ديال المزوّد. شغّل التفكير للنماذج اللي كتدعم التفكير المطوّل.
+modeldetail_provider_default||افتراضي المزوّد
+modeldetail_max_tokens_exceeds_warning||كيفوت الحد اللي كيعلنو المزوّد (%1$d). القيمة كتتسجل ولكن يمكن تسبب أخطاء.
+modeldetail_section_input_modality||نوع الإدخال
+modeldetail_image_input||إدخال صور
+modeldetail_pdf_input||إدخال PDF
+modeldetail_audio_input||إدخال صوت
+modeldetail_video_input||إدخال فيديو
+modeldetail_input_modality_footer||الإدخال النصي مدعوم دايماً. طفي الأنواع اللي النموذج ما كيقبلهاش باش ما تصيفطش مرفقات غير مدعومة.
+modeldetail_section_output_modality||نوع الإخراج
+modeldetail_image_output||إخراج صور
+modeldetail_audio_output||إخراج صوت
+modeldetail_video_output||إخراج فيديو
+modeldetail_output_modality_footer||شغّلها للنماذج اللي كتولّد صور ولا صوت (مثلاً gpt-image-1، TTS). الإخراج النصي متاح دايماً.
+quicktest_title||اختبار سريع
+quicktest_button||اختبار سريع
+quicktest_footer||دير اختبار سريع كيطابق القدرة الرئيسية ديال هاد النموذج.
+quicktest_run_again||عاود شغّل
+quicktest_done||سالا
+quicktest_testing||كنختبر…
+quicktest_kind_text||نص
+quicktest_kind_image||توليد صور
+quicktest_kind_speech||إخراج صوت
+quicktest_kind_transcription||نسخ صوتي
+quicktest_empty_reply||(جواب خاوي)
+quicktest_image_unsupported||المزوّد ديال هاد النموذج ما كيدعمش توليد الصور فالاختبار السريع.
+quicktest_no_image||ما رجعت حتى صورة.
+quicktest_speech_unavailable||اختبار إخراج الصوت والنسخ ماشي متاح فأندرويد دابا.
+modelgroup_speech_output||إخراج صوت
+modelgroup_speech_transcription||نسخ صوتي
+modelgroup_text_generation||توليد نص
+model_group_detail_back||رجوع
+model_group_detail_name||الاسم
+model_group_detail_the_label_shown_in_the_model_picker_save||التسمية اللي كتبان فمختار النماذج. كتتسجل وحدها ملي تدوس فبلاصة أخرى.
+model_group_detail_routing_strategy||استراتيجية التوجيه
+model_group_detail_fallback||بديل
+model_group_detail_load_balance||توزيع الحمل
+model_group_detail_fallback_trigger||شرط التبديل
+common_default||افتراضي
+model_group_detail_always||دائماً
+model_group_detail_unavailable||غير متاح
+model_group_detail_drag_to_reorder||جرّ باش ترتّب
+model_group_detail_more_options||خيارات أخرى
+model_group_detail_remove_from_group||حيّد من المجموعة
+model_group_detail_add_models||زيد نماذج
+model_group_detail_delete_group||حيّد المجموعة
+model_group_detail_remove_model||حيّد النموذج
+model_group_detail_session_defaults||افتراضيات الجلسة
+model_group_detail_session_defaults_footer||كتتطبق وحدها ملي جلسة جديدة كترتبط بهاد المجموعة.
+model_group_detail_enable_reasoning||شغّل التفكير
+model_group_detail_intensity||الشدة
+model_group_detail_thinking_low||منخفضة
+model_group_detail_thinking_medium||متوسطة
+model_group_detail_thinking_high||عالية
+model_group_detail_thinking_xhigh||عالية بزاف
+model_group_detail_thinking_max||قصوى
+model_group_detail_thinking_ultra||فوق القصوى
+model_group_detail_limit_context_window||حدّد نافذة السياق
+model_group_detail_max_context||أقصى سياق
+model_group_detail_unlimited||بلا حد
+model_group_detail_context_limit_unavailable||أعضاء المجموعة ما عيّنوش نافذة سياق — ما يمكنش نطبقو حد. زيد نموذج ولا شوف معلومات النموذج الأول.
+model_group_detail_context_limit_runtime_capped||أقصى سياق عند العضو الحالي=%1$s؛ القيمة المحفوظة %2$s غادي تتقص وقت التشغيل. القيمة المحفوظة كتبقى وكتتطبق إلا زدتي نموذج بسياق أكبر.
+model_groups_model_groups||مجموعات النماذج
+model_groups_new_group||مجموعة جديدة
+model_groups_no_model_groups||ما كاينة حتى مجموعة
+model_groups_groups_let_you_combine_models_for_fallba||المجموعات كتخليك تجمع نماذج للبدائل ولا لتوزيع الحمل.
+model_groups_primary_is_used_for_main_agent_tasks_sub||الأساسي كيتستعمل لمهام الوكيل الرئيسية. الفرعي للمهام الخفيفة بحال توليد العنوان. إلا ما تعيّنش الفرعي، كياخد من الأساسي.
+model_groups_group_name||اسم المجموعة
+model_groups_create||دير
+model_groups_none||بلا
+add_models_to_group_search_models||قلّب على نماذج
+add_models_to_group_clear||مسح
+settings_agent_loop_models||نماذج دور الوكيل
+agent_loop_models_groups||المجموعات
+agent_loop_models_picking_a_group_pins_every_model_in_it_a||ملي تختار مجموعة، كتثبّت كل النماذج اللي فيها. زيد ولا حيّد النماذج من داخل مجموعات النماذج.
+agent_loop_models_add_a_provider_and_refresh_its_model_lis||زيد مزوّد وحدّث قائمة النماذج ديالو باش تعمّر هاد المختار.
+agent_loop_models_no_models_or_groups_available_yet||ما كاين حتى نموذج ولا مجموعة دابا.
+agent_loop_models_selected||مختار
+agent_loop_models_not_selected||ماشي مختار
+add_custom_model_id_footer||معرّف النموذج هو اللي كيتصيفط لـ%1$s. الاسم المعروض هو التسمية اللي كتبان فالمختار؛ كياخد معرّف النموذج إلا خليتيه خاوي.
+add_custom_model_eg_id_placeholder||مثلاً gpt-4o-custom
+add_provider_built_in_models_count||%1$d نموذج مدمج
+add_provider_subtitle_openai||كيخدم مع Codex وDeepSeek وMoonshot وGroq وباعة متوافقين آخرين
+add_provider_subtitle_anthropic||كيخدم مع Claude والخدمات المتوافقة مع بروتوكول Anthropic
+add_provider_subtitle_gemini||كيخدم مع سلسلة Gemini وGoogle AI Studio
+add_provider_subtitle_openrouter||كيجمع GPT وClaude وGemini وLlama ونماذج رئيسية أخرى
+add_provider_subtitle_xai||كيخدم مع سلسلة نماذج Grok
+add_provider_configure_provider||اضبط %1$s
+add_provider_auto_append_v1_quoted||زيد «/v1» وحدو
+add_models_to_group_add_count||زيد (%1$d)
+provider_detail_https_api_example_placeholder||https://api.example.com
+provider_detail_models_count_header||النماذج (%1$d)
+provider_detail_delete_provider_confirm||متأكد باغي تحيّد «%1$s»؟ ما يمكنش ترجع.
+provider_detail_delete_model_confirm||متأكد باغي تحيّد «%1$s»؟ ما يمكنش ترجع.
+agent_loop_models_model_count_singular||نموذج واحد
+agent_loop_models_model_count_plural||%1$d نماذج
+model_group_detail_models_header_count||النماذج (%1$d)
+model_group_no_usable_models_badge||ما كاين حتى نموذج صالح
+model_group_detail_remove_named_model_confirm||تحيّد «%1$s» من المجموعة؟
+model_group_detail_remove_this_model_fallback||هاد النموذج
+model_group_detail_delete_named_group_confirm||متأكد باغي تحيّد «%1$s»؟ ما يمكنش ترجع.
+provider_list_models_count||%1$d نموذج
+settings_section_notifications||الإشعارات
+settings_task_notifications||إشعارات المهام
+settings_task_notifications_footer||عطي إشعار ملي كتسالي مهمة ديال الوكيل والتطبيق فالخلفية. كيبان التقدم فشريط الإشعارات وفشاشة القفل.
+notif_one_task_running||مهمة وحدة خدّامة
+notif_n_tasks_running||%1$d مهام خدّامة
+notif_in_session||فالجلسة
+notif_task_completed_channel_name||إتمام المهمة
+notif_task_completed_channel_description||كيعطي إشعار ملي كتسالي جلسة ديال الوكيل والتطبيق فالخلفية.
+notif_task_completed_default_title||المهمة كملت
+notif_task_completed_body||دوس باش تحل المحادثة وتقرا الجواب.
+notif_config_confirm_channel_name||موافقات الإعدادات
+notif_config_confirm_channel_description||كيعطي إشعار ملي كيكون تغيير فالإعدادات كيتسنى موافقتك والتطبيق فالخلفية.
+notif_config_confirm_title||⚙️ تغيير فالإعدادات كيتسنى الموافقة
+notif_config_confirm_body_single||كاين تغيير محتاج مراجعتك — حل Sufyan X Power AI باش توافق ولا ترفض.
+notif_config_confirm_body_multi||%d تغييرات محتاجين مراجعتك — حل Sufyan X Power AI باش توافق ولا ترفض.
+notif_task_failed_body||المهمة سالات بخطأ. دوس باش تحل المحادثة.
+selection_add_to_chat_input||زيد لخانة المحادثة
+selection_read_aloud||اقرا المحدد
+selection_read_from_start||اقرا من البداية
+read_aloud_group||اقرا بصوت عالي
+selection_copy||نسخ
+selection_copy_markdown||نسخ Markdown
+selection_copy_rich_text||نسخ نص منسّق
+selection_copy_full_markdown||نسخ Markdown كامل
+selection_copy_full_rich_text||نسخ النص المنسّق كامل
+selection_copy_full_plain_text||نسخ النص العادي كامل
+selection_copied_as_plain_text_toast||تنسخ كنص عادي
+selection_copied_toast||تنسخ: %1$s
+selection_copied_as_markdown_toast||تنسخ كـMarkdown
+selection_copied_as_rich_text_toast||تنسخ كنص منسّق
+markdown_table_copy_table||نسخ الجدول
+markdown_table_copy_table_image||نسخ صورة الجدول
+markdown_table_copied_toast||الجدول تنسخ
+markdown_table_image_copied_toast||صورة الجدول تنسخات
+markdown_table_image_copy_failed_toast||نسخ صورة الجدول فشل
+settings_bg_overlay||نافذة المهام فالخلفية
+settings_bg_overlay_footer||وري كبسولة صغيرة فيها الأداة الحالية ملي Sufyan X Power AI فالخلفية. كتحتاج إذن العرض فوق التطبيقات. دوس على الكبسولة باش ترجّع Sufyan X Power AI للواجهة؛ جرّها باش تحرّكها.
+settings_bg_overlay_permission_needed||سمح بالعرض فوق التطبيقات باش تشغّلها
+settings_dynamic_island||الجزيرة الديناميكية (التحديثات الحية)
+settings_dynamic_island_footer||وري حالة الوكيل فشريحة الحالة ديال أندرويد 16. ملي كتكون شاعلة، كتعوّض النافذة الطايرة باش ما تشوفش مؤشرين.
+settings_dynamic_island_unsupported||إصدار النظام ديالك ما كيدعمش التحديثات الحية دابا (كيحتاج أندرويد 16+ والميزة شاعلة).
+agent_loop_section_title||النماذج اللي يقدر Sufyan X Power AI يعيّط عليها وقت التشغيل
+agent_loop_section_footer||خلال مهمة، الوكيل كيعيّط على هاد النماذج لمهام فرعية بحال توليد صورة ولا تلخيص نص — شغل النموذج ديالو ما يقدرش يديرو. متاحة زادة من الطرفية عبر minis-model-use. غير هادو اللي كيشوفهم الوكيل.
+agent_loop_section_empty_hint||ما كاين حتى نموذج ولا مجموعة مضافة
+agent_loop_section_add_models||زيد نماذج
+agent_loop_section_add_groups||زيد مجموعات
+agent_loop_section_add_models_title||زيد نماذج
+agent_loop_section_add_groups_title||زيد مجموعات
+agent_loop_section_no_available_models||كل النماذج المؤهلة مضافة من قبل.
+agent_loop_section_no_available_groups||كل المجموعات مضافة من قبل.
+agent_loop_section_empty_group_subtitle||(مجموعة خاوية)
+agent_loop_section_remove||حيّد من دور الوكيل
+agent_loop_section_group_badge||مجموعة
+chat_menu_new_chat||محادثة جديدة
+chat_new_chat_stop_dialog_body||كاينة مهمة خدّامة فهاد المحادثة. محادثة جديدة غادي توقّفها.
+chat_new_chat_stop_dialog_confirm||وقّف وابدا محادثة جديدة
+chat_menu_clear_chat||فرّغ المحادثة
+chat_menu_open_terminal||فتح الطرفية
+chat_menu_open_browser||فتح المتصفح
+chat_menu_browse_chat_files||ملفات المحادثة
+chat_menu_enhanced_cache||كاش محسّن
+chat_menu_fast_mode||شغّل الوضع السريع
+chat_menu_auto_compact||ضغط تلقائي
+context_near_capacity_title||السياق قرب يعمر
+context_near_capacity_message||سياق المحادثة قرب يعمر. اضغط السجل باش تفرّغ بلاصة قبل ما تصيفط. إلا شغّلتي الضغط التلقائي، غادي يتدار وحدو من دابا.
+context_compact_and_send||اضغط وصيفط
+context_compact_and_enable_auto||اضغط وشغّل التلقائي
+context_send_anyway||صيفط كيف ما كان
+enhanced_cache_dialog_body||الكاش المحسّن كيمدّد كاش Anthropic من 5 دقايق لساعة، وكيخلي السياق سخون فالجلسات الطويلة. يمكن يزيد تكاليف كتابة الكاش. نشغّلو؟
+enhanced_cache_dialog_confirm||شغّل
+chat_longpress_copy||نسخ
+chat_longpress_retry||عاود
+tool_longpress_rerun_from_here||عاود من هنا
+tool_longpress_copy_details||نسخ تفاصيل الأداة
+tool_longpress_copied_toast||تفاصيل الأداة تنسخات
+chat_attach_take_photo||خذ صورة
+chat_attach_choose_photos_videos||اختر صور وفيديوهات
+chat_attach_add_file||زيد ملف
+add_models_to_group_all_in_group||كل النماذج كاينين فهاد المجموعة.
+add_models_to_group_no_match||ما لقيتش نماذج مطابقة.
+chat_longpress_edit||تعديل
+chat_longpress_delete_from_here||حذف من هنا
+chat_delete_from_here_confirm||حذف
+chat_edit_exit_button||خروج من وضع التعديل
+chat_show_sidebar||وري قائمة المحادثات
+chat_hide_sidebar||خبّي قائمة المحادثات
+chat_clear_dialog_body||تحيّد كل الرسائل من هاد الجلسة؟ الملفات والمرفقات فالمساحة كتبقى.
+chat_clear_dialog_confirm||فرّغ
+settings_shared_folders||المجلدات المشتركة
+settings_shared_folders_subtitle||تصفّح المجلدات المشتركة والمهارات والذاكرة
+shared_folders_title||المجلدات المشتركة
+shared_folders_info_banner||هاد المجلدات كتبان داخل صندوق لينكس. المهارات والذاكرة كتديرهم أدوات الوكيل — ما تعدّلهمش بيدك.
+shared_folder_name_shared||مشترك
+shared_folder_name_skills||المهارات
+shared_folder_name_memory||الذاكرة
+shared_folder_detail_title||تفاصيل المجلد
+shared_folder_browse_files||تصفّح الملفات
+settings_mount_external_folders||تركيب مجلدات خارجية
+settings_mount_external_folders_subtitle||ركّب مجلدات مختارة فـ/var/minis/mounts/
+settings_backup_restore||النسخ الاحتياطي والاستعادة
+settings_backup_restore_subtitle||صدّر نسخة مشفّرة ولا رجّع منها
+backup_title||النسخ الاحتياطي والاستعادة
+backup_tab_backup||نسخة احتياطية
+backup_tab_restore||استعادة
+backup_section_include||شنو كيدخل
+backup_include_footer||ختار شنو كيكون فهاد النسخة.
+backup_category_chats||المحادثات
+backup_category_shared_files||الملفات المشتركة
+backup_category_skills||المهارات
+backup_category_memory||الذاكرة والشخصية
+backup_category_providers||المزوّدون
+backup_category_mcp||خوادم MCP
+backup_category_env_vars||متغيرات البيئة
+backup_category_voice||تصحيحات الصوت
+backup_max_file_size||أقصى حجم للملف
+backup_max_file_no_files||ما تسجّلش الملفات
+backup_max_file_unlimited||بلا حد
+backup_max_file_mb||%1$d ميغا
+backup_file_footer_no_files||المحادثات كتشمل كل ملف فكل محادثة، ماشي غير الرسائل. محتوى الملفات ما كيتسجلش — النسخة كتسجل غير أسماء الملفات اللي كانو، والاستعادة ما غاديش ترجّعهم.
+backup_file_footer_limited||المحادثات كتشمل كل ملف فكل محادثة، ماشي غير الرسائل. الملفات اللي أكبر من %1$d ميغا كتتسجل فالقائمة ولكن ما كتدخلش.
+backup_file_footer_unlimited||المحادثات كتشمل كل ملف فكل محادثة، ماشي غير الرسائل.
+backup_section_encryption||التشفير
+backup_encrypt_backup||شفّر النسخة
+backup_passphrase||كلمة السر
+backup_confirm_passphrase||أكّد كلمة السر
+backup_passphrase_mismatch||كلمات السر ما متطابقينش.
+backup_encrypt_footer_on||هاد كلمة السر كتشفّر النسخة كاملة، بما فيها المحادثات والملفات والمفاتيح. ما كاينة حتى طريقة ترجّع كلمة سر منسية — النسخة ما كتتحلش بلاها.
+backup_encrypt_footer_off_creds||هاد النسخة فيها مفاتيح API ورموز OAuth وقيم متغيرات البيئة، وماشي مشفّرة — أي واحد عندو الملف يقدر يقراهم. شغّل التشفير باش تحميهم.
+backup_encrypt_footer_off||بلا تشفير النسخة ماشي محمية — أي واحد عندو الملف يقدر يقرا محتواها.
+backup_start||ابدا النسخ
+backup_working||كنخدم…
+backup_manage_destinations||سيّر الوجهات…
+backup_section_destinations||الوجهات
+backup_destinations_footer||النسخ الجديدة كتتصيفط لكل وجهة مسجلة هنا.
+backup_destinations_empty_footer||نسخة بلا وجهة كتبقى داخل هاد التطبيق وكتضيع إلا تحيّد التطبيق. زيد وحدة باش تكمّل.
+backup_needs_destination||زيد وجهة تخزين باش تكمّل.
+backup_needs_category||ختار على الأقل حاجة وحدة تدخل.
+backup_needs_passphrase||حط كلمة سر باش تشفّر هاد النسخة.
+backup_history||سجل النسخ
+backup_history_footer||العمليات ديال الشهر اللي فات. الأقدم كيتحيّد وحدو.
+backup_history_show_all||وري كل %1$d سجل
+backup_history_running||كنخدم…
+backup_history_interrupted||تقطع قبل ما يسالي
+backup_stop||وقّف النسخ
+backup_history_stopped||توقف
+backup_history_delivered||%1$d من %2$d وجهة
+backup_history_destinations||الوجهات
+backup_history_summary||الملخص
+backup_history_log||السجل
+backup_history_no_log||ما كاين حتى سجل لهاد العملية.
+backup_history_skipped||%1$d ملف تستثنى بسبب حد الحجم
+backup_history_remove||حيّد السجل
+backup_history_status||الحالة
+backup_history_started||بدا
+backup_history_duration||المدة
+backup_history_size||الحجم
+backup_history_encrypted||مشفّرة
+backup_history_file||الملف
+backup_history_excluded||ملفات مستثناة
+backup_history_file_count||%1$d ملف
+backup_history_included||داخل: %1$s
+backup_history_remove_note||هادشي كيحيّد السجل من هاد القائمة. ملفات النسخة اللي تسجلو فالوجهات ما كيتحيّدوش.
+backup_history_remove_title||تحيّد سجل هاد النسخة؟
+backup_history_remove_record_only||حيّد السجل فقط
+backup_history_remove_with_files||حيّد السجل والملفات
+backup_history_remove_choice_note||«حيّد السجل فقط» كيحيّد هاد الدخلة وكيخلي ملفات النسخة فالوجهات. «حيّد السجل والملفات» كيحيّد زادة الحزمة من كل وجهة — وهادشي ما يمكنش ترجع.
+backup_status_succeeded||كملت
+backup_status_issues||كملت مع مشاكل
+backup_status_failed||فشلت
+backup_ready||النسخة واجدة
+backup_result_excluded_too_large||مستثنى (كبير بزاف)
+backup_result_files_not_included||ملفات ما دخلوش
+backup_result_local_only||تسجلت فهاد الجهاز غير.
+backup_result_delivered||تسجلت فهاد الجهاز، وانتسخات لـ%1$d من %2$d وجهة.
+backup_local_removed||النسخة المحلية تحيّدت — %1$s تحرّرو فهاد الجهاز
+backup_local_kept||النسخة المحلية بقات — ماشي كل الوجهات تأكدو
+backup_result_delivered_cleaned||توصلت لكل %1$d وجهة وتأكدت. النسخة اللي فهاد الجهاز تحيّدت باش تتحرر البلاصة.
+backup_ready_footer||الحجم %1$s.
+backup_ready_footer_excluded||الحجم %1$s · %2$d ملف مستثنى بسبب حد الحجم.
+backup_share||شارك…
+backup_share_chooser||شارك النسخة
+backup_save_to_files||سجّل فالملفات…
+backup_choose_file||ختار ملف النسخة…
+backup_choose_file_footer||ختار ملف .minisbak من الملفات ولا Drive ولا أي تخزين موصول.
+backup_restore_destinations||وجهات النسخ
+backup_restore_destinations_footer||دوس على وجهة باش تصفّحها وتختار نسخة.
+backup_restore_other_sources||مصادر أخرى
+backup_choose_server||ختار من الخادم…
+backup_server_title||استعادة من خادم
+backup_server_empty||ما كاين حتى خادم مضبوط. زيد واحد من «سيّر الوجهات».
+backup_server_no_packages||ما لقيتش نسخ فهاد الخادم.
+backup_server_row||%1$s · /%2$s
+backup_restore_servers_footer||ختار خادم باش تشوف النسخ اللي فيه.
+backup_pkg_row||%1$s · %2$s
+backup_reading||كنقرا…
+backup_section_backup||نسخة احتياطية
+backup_info_created||تصاوبت
+backup_info_snapshot||لقطة
+backup_info_from||من
+backup_info_encrypted||مشفّرة
+backup_info_unknown||غير معروف
+backup_yes||إيه
+backup_no||لا
+backup_section_restore||استعادة
+backup_restore_footer||دمج: العناصر كتتطابق بالمعرّف. العناصر الموجودة كتتعوّض غير إلا كانت نسخة الباك أب أحدث. ما كيتحيّد والو.
+backup_count_chats||%1$d رسالة · %2$d ملف · %3$s
+backup_count_items||%1$d عنصر · %2$s
+backup_count_skills||%1$d مهارة · %2$d ملف · %3$s
+backup_count_servers||%1$d خادم · %2$s
+backup_count_providers||%1$d مزوّد · %2$s
+backup_count_providers_rules||%1$d مزوّد · %2$d قاعدة تفكير · %3$s
+backup_restore_passphrase_footer||هاد النسخة مشفّرة. بلا كلمة السر ديالها ما كتتحلش.
+backup_restore||ابدا الاستعادة
+backup_restoring||كنرجّع…
+backup_restoring_counted||كنرجّع %1$s %2$d/%3$d
+backup_restoring_running||كنرجّع %1$s %2$d
+backup_restoring_category||كنرجّع %1$s…
+backup_choose_different||ختار ملف آخر
+backup_restore_complete||الاستعادة كملت
+backup_report_restored||ترجّع
+backup_report_updated||تحدّث
+backup_report_up_to_date||دابا محدّث
+backup_report_missing_files||ملفات ناقصة
+backup_report_issues||مشاكل
+backup_report_failed||%1$s: %2$s
+backup_report_size_skipped||%1$s: %2$d ملف ما كانوش فالنسخة (حد الحجم)
+backup_report_not_downloaded||%1$s: %2$d ملف ما كانوش فالنسخة (ما تنزّلوش فالجهاز الأصلي)
+backup_report_missing_from_package||%1$s: %2$d ملف كانو فالقائمة ولكن ناقصين من النسخة — النسخة ماشي كاملة
+backup_report_unreadable||%1$s: %2$d عنصر ما قدرتش نقراه
+backup_creds_restored||مفاتيح API ترجّعو لـ%1$d مزوّد مع الإعدادات ديالهم. المفاتيح اللي كانو فهاد الجهاز بقاو. يمكن تحتاج تجدّد تسجيل الدخول بـOAuth إلا سالت الرموز.
+backup_creds_kept||المفاتيح ديالك بقاو — مفاتيح النسخة كانو بحال اللي فهاد الجهاز، يعني ما كان والو يتعوّض.
+backup_creds_none||هاد النسخة تصاوبت بلا مفاتيح API، يعني المزوّدين المرجّعين ما عندهمش مفاتيح — دخّل كل مفتاح ولا عاود دخل قبل الاستعمال.
+backup_done||سالا
+backup_dest_title||وجهات النسخ
+backup_dest_saved||الوجهات المسجلة
+backup_dest_saved_confirm||تسجلت «%1$s»
+backup_dest_footer||النسخ الجديدة كتوصل لكل وجهة شاعلة. كلمات السر كتتسجل فAndroid Keystore فهاد الجهاز غير — أبداً فملف النسخة.
+backup_dest_none||ما كاينة حتى وجهة دابا.
+backup_dest_add_server||زيد خادم…
+backup_dest_remove||حيّد %1$s
+backup_dest_server_type||نوع الخادم
+backup_dest_display_name||الاسم المعروض
+backup_dest_field_optional||%1$s (اختياري)
+backup_dest_start_path||مسار البداية (اختياري)
+backup_dest_start_path_hint||/ ولا مسار كامل بحال /volume1/backups
+backup_dest_connect||وصل وختار مجلد
+backup_dest_connect_and_save||وصل وسجّل
+backup_dest_trust_certificate||ثق فشهادة هاد الخادم
+backup_dest_trust_certificate_warning||ما قدرتش نتحقق من الشهادة. شغّل هادشي غير لخادم كتتحكم فيه — أي واحد يقدر يعترض الاتصال يقدر ينتحل شخصيتو.
+backup_dest_cancel||إلغاء
+restore_browse_header||النسخ فهاد المجلد
+restore_browse_footer||كنعرض ملفات .minisbak فهاد المجلد فالخادم.
+restore_browse_footer_empty||هادشي عرض مباشر من الخادم، ماشي سجل النسخ ديالك.
+restore_browse_empty||ما كاين حتى مجلد ولا نسخة هنا.
+restore_download_title||تنزّل هاد النسخة؟
+restore_download_note||«%1$s» حجمها %2$s. غادي تتنزّل لهاد الجهاز قبل الاستعادة.
+restore_download_confirm||نزّل
+restore_downloading||كننزّل
+restore_time_left||باقي تقريباً %1$s
+restore_opening||كنحل النسخة
+restore_open_progress||%1$d ملف · %2$s مستخرج
+restore_stage_reading||كنقرا الحزمة…
+restore_stage_expanding||كنفك الملفات…
+restore_stage_checking||كنتحقق من المحتوى…
+restore_stage_almost||قربنا نكملو…
+backup_dest_stored_here||النسخ المخزّنة هنا
+backup_dest_browse_footer||ملفات النسخ المحيّدة ما يمكنش ترجع.
+backup_dest_browse_footer_empty||النسخ اللي كتوصل لهاد الوجهة غادي تبان هنا.
+backup_dest_loading||كنحمّل…
+backup_dest_no_packages||ما لقيتش نسخ هنا دابا.
+backup_dest_delete_title||تحيّد هاد النسخة؟
+backup_dest_delete_note||«%1$s» غادي تتحيّد من هاد الخادم. ما يمكنش ترجع.
+backup_dest_delete_confirm||حيّد
+backup_dest_name_invalid||استعمل حروف، أرقام، - ولا _ فالاسم.
+backup_dest_choose_folder||ختار مجلد وجهة
+backup_dest_up||⬆  طلع
+backup_dest_no_subfolders||هاد المجلد ما فيهش مجلدات فرعية.
+backup_dest_new_folder||مجلد جديد…
+backup_dest_use_folder||استعمل هاد المجلد
+backup_dest_new_folder_title||مجلد جديد
+backup_dest_folder_name||اسم المجلد
+backup_dest_create||دير
+backup_dest_backend_label||%1$s — %2$s
+backup_dest_row_subtitle||%1$s · /%2$s
+mount_folders_title||المجلدات المركّبة
+mount_folders_info_banner||المجلدات المختارة كتتركب فـ/var/minis/mounts/<name>. يمكن تركيب حتى 10 مجلدات فالوقت نفسه.
+mount_picker_intro_title||ختار مجلد
+mount_picker_intro_message||أندرويد ما كيسمحش بتركيب التخزين الداخلي كامل — ختار مجلد معيّن داخلو، بحال Documents ولا Download.\n\nمنتقي الملفات اللي غادي يتحل ديال النظام. إلا بان ليك مجلد «can’t use this folder»، دخل لواحد من مجلداتو الفرعية، ولا استعمل زر الرجوع ديال النظام باش ترجع هنا.
+mount_picker_intro_continue||ختار مجلد
+mount_folders_empty_title||ما كاين حتى مجلد مركّب
+mount_folders_empty_subtitle||دوس + باش تختار مجلد
+mount_folders_limit_reached||وصلتي لحد التركيب (10)
+mount_add_dialog_title||زيد تركيب
+mount_add_source_path||المسار الأصلي
+mount_add_name_label||اسم التركيب
+mount_add_name_hint||هادشي غادي يكون اسم المجلد داخل /var/minis/mounts/
+mount_add_allow_writes||سمح بالكتابة
+mount_add_allow_writes_desc||ملي مطفي، أدوات file_write/file_edit كترفض الكتابة؛ الشل يقدر يتجاوز هادشي.
+mount_add_confirm||زيد
+mount_unmount_title||تفكّ هاد المجلد؟
+mount_unmount_message||المجلد الأصلي فالملفات ما غاديش يتحيّد، غير الربط.
+mount_unmount_confirm||فكّ
+mount_badge_rw||قراءة/كتابة
+mount_badge_locked||مقفول
+mount_badge_readonly||قراءة فقط
+mount_only_on_device_supported||غير المجلدات اللي فالجهاز مدعومة (مزوّدو السحابة بحال Google Drive ما مدعومينش).
+mount_all_files_access_required||إذن كل الملفات ما تعطاش
+mount_all_files_access_required_desc||بلاه، الشل غادي يشوف غير الملفات اللي صاوبها هاد التطبيق — الملفات اللي كتبو تطبيقات أخرى (مثلاً Obsidian) غادي يتخبّاو. دوس باش تعطي الإذن من الإعدادات.
+mount_detail_title||عدّل التركيب
+mount_detail_browse_files||تصفّح الملفات
+mount_detail_browse_files_toast||وصل لهاد التركيب من المحادثة بـ@.
+mount_detail_name_invalid||اسم التركيب خاصو ما يكونش خاوي، وما يكونش فيه «/»، وما يكونش «.» ولا «..»
+mount_path_unavailable||المسار ماشي متاح
+mount_add_failed||ما قدرتش نزيد التركيب. يمكن الاسم مستعمل ولا ماشي صالح.
+slash_compact_subtitle||اضغط سجل المحادثة فملخص
+slash_memory_writes_on||الكتابة شاعلة — دوس باش تبدّل
+slash_memory_writes_off||الكتابة مطافية — دوس باش تبدّل
+slash_thinking_subtitle||التفكير %1$s — دوس باش تبدّل
+slash_thinking_unsupported||ماشي مدعوم فالنموذج الحالي
+slash_clear_subtitle||حيّد كل الرسائل فهاد الجلسة
+thinking_level_off||مطفي
+thinking_level_low||منخفض
+thinking_level_medium||متوسط
+thinking_level_high||عالي
+thinking_level_max||أقصى
+thinking_level_xhigh||عالي بزاف
+thinking_level_ultra||فوق القصوى
+thinking_level_sheet_title||شدة التفكير
+model_picker_title||اختر النموذج
+model_picker_done||سالا
+model_picker_search_placeholder||قلّب على نماذج
+model_picker_search_clear||مسح
+model_picker_groups_section||مجموعات النماذج
+model_picker_groups_edit||تعديل
+model_picker_groups_footer||اربط هاد الجلسة بمجموعة للتبديل التلقائي ولا لتوزيع الحمل.
+model_picker_default_badge||افتراضي
+model_picker_active_badge||نشط
+model_picker_no_linked_models||ما كاين حتى نموذج مرتبط بهاد المجموعة.
+model_picker_models_count_unlinked||%d نموذج (ماشي مرتبط)
+model_picker_no_results||ما كاينة حتى نتيجة
+model_picker_no_models||ما كاين حتى نموذج متاح
+model_picker_configure_hint||اضبط المزوّدين فالإعدادات باش تشوف النماذج هنا.
+model_picker_try_different_search||جرّب كلمة بحث أخرى.
+model_picker_quick_test||اختبار سريع
+model_picker_modality_image||صور
+model_picker_modality_audio||صوت
+model_picker_modality_video||فيديو
+voice_panel_collapse||ضمّ لوحة الصوت
+voice_panel_no_engine_title||ما كاين حتى تعرّف على الكلام
+voice_panel_no_engine_body||الإدخال بالصوت كيحتاج محرك تعرّف. شغّل خدمة الكلام ديال الجهاز، ولا اضبط مزوّد نسخ صوتي فSufyan X Power AI.
+voice_panel_no_engine_open_system||إعدادات الجهاز
+voice_panel_no_engine_open_providers||مزوّدو Sufyan X Power AI
+voice_panel_expand||وسّع لوحة الصوت
+voice_panel_language||لغة التعرّف
+voice_panel_tap_to_speak||دوس باش تهدر
+voice_panel_tip_tap_to_transcribe||دوس باش يتنسخ
+voice_panel_tip_listening||كنسمع…
+voice_panel_tip_double_tap_edit||دوس مرتين على النص باش تعدّلو
+voice_panel_tip_tap_to_continue||دوس على الميكرو باش تكمّل
+voice_panel_tip_hold_delete||دوس مطوّل على ⌫ باش تحيّد
+voice_panel_recognizing||كنتعرّف…
+voice_panel_editing||كتعدّل — دوس على الميكرو باش تكمّل
+voice_panel_exit_edit||خروج
+voice_panel_permission_denied||الوصول للميكرو ممنوع — شغّلو من الإعدادات
+voice_panel_buffered_chars||… %1$d حرف …
+voice_panel_cancel_transcription||ألغي النسخ الصوتي
+voice_panel_toggle_recording||شغّل/وقّف التسجيل
+voice_panel_delete||حيّد النص المملى
+voice_panel_read_replies||اقرا الأجوبة
+tts_capsule_picker_title||نموذج الإخراج الصوتي
+tts_capsule_system_engine||TTS ديال النظام
+voice_system_tts_subtitle||تحويل النص لكلام مدمج فأندرويد
+voice_system_recognition_online||تعرّف النظام (أونلاين)
+voice_system_recognition_offline||تعرّف النظام (أوفلاين)
+voice_system_online_subtitle||مدمج فأندرويد، كيحتاج شبكة
+voice_system_offline_subtitle||مدمج فأندرويد، كيخدم بلا شبكة
+voice_input_picker_title||الإدخال الصوتي
+voice_input_picker_done||سالا
+voice_input_picker_groups||مجموعات النماذج
+voice_input_picker_system||النظام
+voice_input_picker_group_models||%1$d نماذج
+voice_input_picker_group_footer||ختار مجموعة فيها نماذج كتدعم الصوت لهاد الاتجاه.
+model_picker_non_text_warning_title||يمكن هاد النموذج ما يخدمش كأداة وكيل
+model_picker_non_text_warning_body||%1$s كيخرج %2$s وغالباً ما يقدرش يدير مهمة ديال وكيل. ختار نموذج كيخرج نص للجلسة، ولا زيد هاد النموذج لدور الوكيل كأداة باش الوكيل يعيّط عليه ملي يحتاج يولّد %3$s.
+model_picker_non_text_warning_use_anyway||استعملو كيف ما كان
+model_picker_non_text_warning_choose_other||ختار نموذج آخر
+logs_tab_config_changes||تغييرات الإعدادات
+logs_config_used_count||%1$d / %2$d مستعمل
+logs_config_clear_all||حيّد الكل
+logs_config_empty||ما تسجل حتى تغيير فالإعدادات دابا.
+logs_config_status_applied||تطبق
+logs_config_status_pending||كيتسنى
+logs_config_status_rejected||ترفض
+logs_config_status_timeout||فات الوقت
+logs_config_status_reverted||ترجّع
+logs_config_revert||رجّع
+logs_config_revert_chip||↩ رجّع
+logs_config_reverted_label||↩ ترجّع
+logs_config_revert_dialog_title||ترجّع هاد التغيير؟
+logs_config_revert_success_title||ترجّع
+logs_config_revert_success_body||الإعداد رجع.
+logs_config_revert_failed_title||الترجيع فشل
+logs_config_revert_unknown_error||خطأ غير معروف
+logs_config_dialog_ok||حسناً
+logs_config_dialog_cancel||إلغاء
+logs_config_source_agent||الوكيل
+logs_config_source_user||المستخدم
+logs_config_source_agent_revert||ترجيع الوكيل
+logs_config_source_user_revert||ترجيع المستخدم
+logs_config_time_just_now||دابا
+logs_config_time_min_ago||%1$d دقيقة
+logs_config_time_hr_ago||%1$d ساعة
+logs_config_time_yesterday||البارح
+system_permissions_title||أذونات النظام
+system_permissions_subtitle||أذونات النظام اللي كتعطى من إعدادات النظام
+system_permissions_section_a11y||الوصولية
+system_permissions_a11y_row||خدمة الوصولية ديال Sufyan X Power AI
+system_permissions_a11y_enabled||شاعلة — android-a11y-cli واجد
+system_permissions_a11y_disabled||مطافية — دوس باش تشغّلها من إعدادات النظام
+system_permissions_a11y_footer||كتحتاجها android-a11y-cli لقراءة شجرة الواجهة، حقن الإيماءات، ومتابعة الأحداث. بلاها، الوكيل ما يقدرش يتحكم فالتطبيقات الأخرى. شغّل المفتاح تحت Sufyan X Power AI فالشاشة الجاية.
+system_permissions_a11y_oem_header||الخدمة كتقتل ديما؟
+system_permissions_a11y_oem_footer||%1$s يمكن يوري «هاد الخدمة فشلت» ويوقّف خدمة الوصولية فالخلفية. سمح بالتشغيل التلقائي وحيّد تقييد البطارية باش تبقى موصولة.
+system_permissions_a11y_oem_autostart||زيد للتشغيل التلقائي
+system_permissions_a11y_oem_autostart_sub||حل مدير التشغيل التلقائي وشغّل Sufyan X Power AI
+system_permissions_a11y_oem_battery||حيّد تقييد البطارية والخلفية
+system_permissions_a11y_oem_battery_sub||حط استهلاك البطارية على «بلا قيود»
+system_permissions_a11y_restricted_header||المفتاح رمادي؟ («إعداد مقيّد»)
+system_permissions_a11y_restricted_footer||أندرويد كيمنع مفتاح الوصولية للتطبيقات اللي تثبّتو من ملف APK منزّل. هادي سياسة أمان ديال النظام، ماشي مشكل فSufyan X Power AI — التثبيت ديالك سليم. السماح بالإعدادات المقيّدة كيرجّع غير المفتاح؛ ما كيعطي والو بوحدو، وباقي نتا اللي كتختار واش تشغّل الخدمة.
+system_permissions_a11y_restricted_manual||سمح بالإعدادات المقيّدة
+system_permissions_a11y_restricted_manual_sub||معلومات التطبيق ← قائمة ⋮ (فوق على اليمين) ← سمح بالإعدادات المقيّدة
+system_permissions_a11y_restricted_shizuku||سمح بالإعدادات المقيّدة عبر Shizuku
+system_permissions_a11y_restricted_shizuku_sub||دوسة وحدة — كتحيّد العلامة بلا ما تخرج من Sufyan X Power AI
+system_permissions_a11y_restricted_working||كنسمح…
+system_permissions_a11y_restricted_failed||فشل — استعمل الخطوات اليدوية تحت
+a11y_service_label||وصولية Sufyan X Power AI
+a11y_service_description||كتخلي Sufyan X Power AI يقرا بنية الواجهة على الشاشة، يدير الدوسات والإيماءات، ويتلقى أحداث النظام بالنيابة على الوكيل اللي كيستعمل android-a11y-cli.
+a11y_service_summary||واجهة أتمتة طبقة الواجهة لـSufyan X Power AI
+back||رجوع
+sessionlist_welcome_title||مرحبا في Sufyan X Power AI
+sessionlist_welcome_subtitle||تلات خطوات ويكون عندك مساعد ساكن فالتليفون ديالك.
+sessionlist_welcome_step1_title||زيد مزوّد
+sessionlist_welcome_step1_subtitle||اضبط مفتاح API ولا دخل بـOAuth
+sessionlist_welcome_step2_title||اختر النماذج
+sessionlist_welcome_step2_subtitle||اختر النماذج اللي بغيتي تستعمل
+sessionlist_welcome_step2_locked||كمّل الخطوة 1 قبل
+sessionlist_welcome_step3_title||ابدا محادثة
+sessionlist_welcome_step3_subtitle||دوس باش تبدا
+sessionlist_welcome_step3_locked||كمّل الخطوة 2 قبل
+sessionlist_welcome_step_done||سالا
+webapp_activity_label||تطبيق ويب Sufyan X Power AI
+webapp_source_missing||ملف المصدر ما بقاش.
+webapp_external_nav_blocked||التنقل الخارجي ممنوع.
+webapp_pin_unsupported||الاختصار المثبّت ماشي مدعوم فاللانشر ديالك.
+webapp_pin_failed||ما قدرتش نزيد للشاشة الرئيسية.
+webapp_add_to_home||زيد للشاشة الرئيسية
+webapp_sheet_title_label||العنوان
+webapp_sheet_icon_label||الأيقونة
+webapp_sheet_icon_webpage||استعمل أيقونة الصفحة
+webapp_sheet_icon_pick||ختار من المعرض
+webapp_sheet_session_label||الجلسة المرتبطة
+webapp_sheet_cta||زيد للشاشة الرئيسية
+webapp_pin_success||تزاد للشاشة الرئيسية
+webapp_source_missing_title||ملف المصدر ما بقاش
+webapp_source_missing_body||الملف اللي كيحمّل هاد الاختصار تنقل ولا تحيّد.
+webapp_open_in_minis||حل فSufyan X Power AI
+webapp_action_close||سدّ
+webapp_action_fullscreen||شاشة كاملة
+webapp_action_exit_fullscreen||خروج من الشاشة الكاملة
+webapp_action_open_browser||حل فالمتصفح
+webapp_action_share||شارك
+webapp_action_reload||عاود حمّل
+webapp_no_browser_app||ما كاين حتى تطبيق يقدر يحل هادشي
+webapp_share_chooser_title||شارك تطبيق الويب
+import_zip_extract_failed||ما قدرتش نستخرج الأرشيف
+import_zip_no_supported||ما كاين حتى ملف قابل للاستيراد فالأرشيف
+import_zip_summary||تستوردو %1$d من %2$d ملف
+image_budget_compressed||%1$d صورة تضغطو قبل الإرسال
+image_budget_dropped||تخطّاو %1$d رابط كبير (>5MB)
+image_budget_total_exceeded||مجموع حجم الصور فات 25MB؛ الصور اللي من بعد تخطّاو
+image_budget_request_elided||%1$d صورة قديمة تحيّدو من الطلب باش يدخل ف25MB
+composer_swipe_release_to_send||خلي باش تصيفط
+composer_swipe_release_to_queue||خلي باش تحط فالصف
+chat_message_large_collapsed_title||محتوى كبير (%1$s)
+chat_message_large_expand||دوس باش توسّع
+chat_message_large_export||صدّر لملف
+chat_message_large_export_ok||تصدّر
+chat_stream_degraded_notice||حماية الأداء: عرض مبسّط ملي كيتكتب
+chat_resume_crash_warning||آخر مرة هاد التطبيق تعلق ملي كان كيكتب. دوس من جديد باش تكمّل كيف ما كان.
+chat_message_large_export_fail||التصدير فشل
+update_error_network_unreachable||ما قدرتش نوصل لخادم التحديث. شوف الشبكة وعاود جرّب.
+update_error_forbidden_with_link||ما قدرتش نوصل لخادم التحديث، يمكن الشبكة بلوكاتو. حل GitHub Releases ونزّل بيدك.
+update_error_open_releases||حل GitHub Releases
+crash_freq_dialog_title||كشفنا بزاف من الأعطال
+crash_freq_dialog_message||Sufyan X Power AI طاح بزاف من المرات فالساعة اللي فاتت. تشارك سجلات العطل باش نصلحو؟
+crash_freq_dialog_share||شارك السجلات
+crash_freq_dialog_dismiss||ماشي دابا
+crash_safe_mode_restart_needed||Sufyan X Power AI كيحتاج يعاود يتشغّل باش يكمل الاسترجاع. عاود دوس على أيقونة التطبيق.
+crash_freq_email_subject||تقرير عطل Sufyan X Power AI %1$s
+crash_freq_email_body||ملف السجلات المضغوط مرفق. فيه موديل الجهاز وإصدار Sufyan X Power AI والتاريخ.
+crash_freq_share_chooser||صيفط سجلات العطل
+crash_freq_pick_files_title||كشفنا بزاف من الأعطال — تشارك السجلات اللي تحت مع المطوّر؟
+crash_freq_pick_continue||كمّل
+crash_freq_pick_section_crashes||سجلات العطل (24 ساعة الأخيرة)
+crash_freq_pick_section_logs||سجلات التشغيل الأخيرة (3 أيام)
+crash_freq_method_title||شارك %1$d ملف عبر
+crash_freq_method_email||صيفط بالإيميل
+crash_freq_method_share||شارك لـ…
+crash_freq_method_save||سجّل فـ…
+crash_freq_zip_failed||ما قدرتش نجمع السجلات: %1$s
+crash_freq_save_failed||ما قدرتش نسجّل السجلات: %1$s
+crash_freq_save_success||السجلات تسجلو ف%1$s
+shortcut_new_chat_short||محادثة جديدة
+shortcut_new_chat_long||محادثة جديدة
+shortcut_voice_chat_short||محادثة بالصوت
+shortcut_voice_chat_long||محادثة بالصوت
+shortcut_camera_chat_short||محادثة بالكاميرا
+shortcut_camera_chat_long||محادثة بالكاميرا
+ok||حسناً
+sessionlist_scheduled_tasks||مهام مجدولة
+scheduled_tasks_title||المهام المجدولة
+scheduled_tasks_empty||ما كاينة حتى مهمة مجدولة دابا. دوس + باش تجدول أمر كيتنفّذ وحدو فوقت مختار.
+scheduled_task_new||مهمة مجدولة جديدة
+scheduled_task_edit||عدّل المهمة المجدولة
+scheduled_task_field_label||التسمية
+scheduled_task_field_time||وقت التنفيذ
+scheduled_task_field_repeat||التكرار
+scheduled_task_field_prompt||الأمر
+scheduled_task_field_prompt_hint||شنو خاص المساعد يدير ملي تتطلق؟
+scheduled_task_target_new_session_note||كل مرة كتصاوب جلسة جديدة وكتعطي إشعار ملي كتسالي. دوس على الإشعار باش تشوف النتيجة.
+scheduled_task_repeat_once||مرة
+scheduled_task_repeat_daily||يومياً
+scheduled_task_repeat_weekdays||أيام الأسبوع
+scheduled_task_repeat_custom||مخصّص
+scheduled_task_run_now||شغّل دابا
+scheduled_task_save||حفظ
+scheduled_task_delete||حذف
+scheduled_task_delete_title||تحذف المهمة المجدولة؟
+scheduled_task_delete_body||حيّد «%1$s» من قائمة المهام. الجلسات اللي صاوبتها كتبقى.
+scheduled_task_delete_confirm||حذف
+scheduled_task_run_now_done||المهمة كملت
+scheduled_task_run_now_done_body||المهمة المجدولة تنفّذت وعطات جواب.
+scheduled_task_run_now_failed||المهمة فشلت
+scheduled_task_run_now_failed_body||المهمة المجدولة ما قدرتش تخدم. شوف واش كاين مزوّد مضبوط.
+scheduled_task_run_now_open_session||حل الجلسة
+scheduled_task_run_now_dismiss||خبّي
+scheduled_task_field_target||ملي تتنفّذ، خاصها
+scheduled_task_target_new||محادثة جديدة
+scheduled_task_target_followup||تكمّل
+scheduled_task_target_rerun||تعاود
+scheduled_task_field_session||المحادثة المستهدفة
+scheduled_task_pick_session||ختار محادثة…
+scheduled_task_field_message||من الرسالة
+scheduled_task_pick_message||ختار رسالة…
+scheduled_task_field_model||النموذج
+scheduled_task_model_default||افتراضي التطبيق
+scheduled_task_field_active_window||نافذة النشاط (اختياري)
+scheduled_task_field_start_date||البداية
+scheduled_task_field_end_date||النهاية
+scheduled_task_date_any||أي وقت
+scheduled_task_rerun_note||كيعاود المحادثة المختارة من الرسالة المختارة. خانة الأمر ما كتستعملش فالإعادة.
+scheduled_task_no_sessions||ما كاينة حتى محادثة دابا.
+scheduled_task_no_messages_in_session||ما كاين حتى رسالة ديال المستخدم فهاد المحادثة.
+scheduled_task_no_models||ما كاين حتى نموذج مضبوط.
+scheduled_task_run_now_starting||كنبدا المهمة…
+scheduled_task_run_now_starting_body||كنصيفط المهمة. هادشي ما كيتسناش تسالي.
+scheduled_task_run_now_started||المهمة بدات
+scheduled_task_run_now_started_body||المهمة كتخدم دابا فالخلفية. غادي يوصلك إشعار ملي تسالي — ولا حل المحادثة وتابعها مباشرة.
+scheduled_task_menu_edit||تعديل
+scheduled_task_menu_runs||سجل التنفيذ
+scheduled_task_menu_delete||حذف
+scheduled_task_runs_title||سجل التنفيذ
+scheduled_task_runs_empty||ما كاين حتى تنفيذ دابا. هاد المهمة ما تنفّذاتش — التنفيذات غادي تبان هنا من بعد.
+scheduled_task_runs_open_session||حل الجلسة
+image_action_copy||نسخ
+image_action_share||شارك
+image_action_save||سجّل
+image_copied_toast||تنسخات
+image_copy_failed_toast||النسخ فشل: %1$s
+image_load_failed_toast||تحميل الصورة فشل
+image_share_chooser_title||شارك الصورة
+image_share_failed_toast||المشاركة فشلت: %1$s
+image_saved_to_album_toast||تسجلت فالألبوم
+image_save_failed_toast||الحفظ فشل
+file_saved_toast||تسجل
+file_save_failed_toast||الحفظ فشل
+file_share_chooser_title||شارك الملف
+file_share_failed_toast||المشاركة فشلت: %1$s
+file_print_failed_toast||الطبع فشل: %1$s
+debug_trigger_crash_menu||اختبر عطل (تصحيح)
+chat_load_older_messages||↑ حمّل رسائل أقدم
+error_empty_response_generic||النموذج رجع جواب خاوي. عاود جرّب ولا بدّل النموذج.
+error_empty_response_context_large||النموذج رجع جواب خاوي. يمكن سياق المحادثة كبير بزاف — جرّب تضغطو ولا تبدا جلسة جديدة.
+error_empty_response_after_tool||النموذج ما رجعش جواب من بعد نتيجة الأداة، حتى مع التذكير. يمكن محمّل بزاف — عاود جرّب ولا بدّل النموذج.
+thinking_truncated_hint||كنوري آخر %1$dK من %2$dK حرف
+thinking_view_full||شوف المحتوى كامل
+voice_link_to_host||رابط لـ%1$s
+voice_bare_link||رابط
+voice_correction_consent_title||نحسّنو تصحيح الصوت؟
+voice_correction_consent_body||Sufyan X Power AI يقدر يسجّل تصحيحاتك ديال النص (الأصل ← المصحّح) والتصحيحات المقبولة ديال الذكاء الاصطناعي فقاعدة محلية فالجهاز باش يولّي التصحيح أذكى من بعد. ما كيتصيفط حتى شي حاجة. تقدر تبدّل هادشي ولا تمسح البيانات فأي وقت من الإعدادات.
+voice_correction_consent_enable||شغّل
+voice_correction_consent_not_now||ماشي دابا
+voice_correction_button_a11y||صحّح النص بالذكاء الاصطناعي
+voice_correction_none_needed||ما كاين حتى تصحيح ضروري
+voice_correction_failed||التصحيح فشل، الأصل بقى
+voice_correction_section||تعلّم تصحيح الصوت
+voice_correction_toggle||جمع بيانات تصحيح الصوت
+voice_correction_footer||ملي كتكون شاعلة، تصحيحاتك اليدوية للنصوص الصوتية (الأصل ← المصحّح)، التصحيحات المقبولة، والمصطلحات اللي كتكتب بزاف كتتسجل فقاعدة محلية فالجهاز باش يولّي التصحيح أذكى من بعد. ما كيتصيفط حتى شي حاجة. الافتراضي مطفي؛ البيانات اللي كاينة كتبقى حتى تمسحها.
+voice_correction_clear_title||تمسح كل بيانات تصحيح الصوت؟
+voice_correction_clear||مسح الكل
+voice_correction_cleared||بيانات تصحيح الصوت تمسحات
+voice_provider_system||النظام
+add_provider_subtitle_kimi||خطة Kimi — دخل بحساب Kimi ديالك
+kimi_login_title||دخول بـKimi Code
+kimi_login_instructions||حل صفحة التحقق ودخّل هاد الكود باش تصرّح لـSufyan X Power AI:
+kimi_login_copy_code||نسخ الكود
+kimi_login_open_verification||حل صفحة التحقق
+kimi_login_waiting||كنتسنى التصريح…
+browser_downloads_title||التنزيلات
+browser_downloads_clear||مسح
+browser_downloads_empty||ما كاين حتى تنزيل
+browser_downloads_cancel||ألغي التنزيل
+browser_downloads_failed||فشل
+browser_downloads_open||حل
+provider_no_key_required||ما كيحتاجش مفتاح
+split_no_conversation_title||ما كاينة حتى محادثة مختارة
+split_no_conversation_subtitle||ختار محادثة ولا ابدا وحدة جديدة
+external_link_blocked||رابط لتطبيق خارجي ممنوع (%1$s)
+external_link_no_app||ما كاين حتى تطبيق يحل هاد الرابط.
+selection_copy_full_text||نسخ النص كامل
+selection_copy_as_markdown||نسخ كـMarkdown
+selection_copy_as_rich_text||نسخ كنص منسّق
+selection_copy_as_plain_text||نسخ كنص عادي
+chat_input_placeholder_hint_5||Sufyan X Power AI يقدر يخلي مفتاح الرجوع يصيفط ولا يزيد سطر جديد
+compact_progress||كنضغط… %1$d ثانية
+compact_progress_split||كنضغط… %1$d ثانية · تلخيص على أجزاء (%2$d/%3$d)
