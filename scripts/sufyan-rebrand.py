@@ -814,12 +814,18 @@ object SufyanVoices {
             val groups: JSONArray = root.optJSONArray("groups") ?: JSONArray()
             for (g in 0 until groups.length()) {
                 val group = groups.optJSONObject(g) ?: continue
-                val label = group.optString("label").ifBlank { group.optString("id") }
+                // The live route does return a "cloned" group. His own voice must
+                // never be offered to anyone else, so it is dropped here whatever
+                // the server sends: the server refuses those ids anyway.
+                val groupId = group.optString("id")
+                val label = group.optString("label").ifBlank { groupId }
+                if (groupId.contains("clone", true) || label.contains("مستنسخ", true)) continue
                 val list = group.optJSONArray("voices") ?: continue
                 for (v in 0 until list.length()) {
                     val o = list.optJSONObject(v) ?: continue
                     val id = o.optString("id")
                     if (id.isBlank()) continue
+                    if (id.startsWith("clone:") || o.has("owner") || o.optBoolean("clone")) continue
                     out += Voice(
                         id = id,
                         name = o.optString("name").ifBlank { id },
