@@ -1166,6 +1166,71 @@ def locale_wrap() -> None:
     write(f, text.replace(LOCALE_OLD, LOCALE_NEW, 1))
 
 
+NM_AR = {
+    "nm_tab_chat": "الدردشة",
+    "nm_tab_ideas": "أفكار",
+    "nm_tab_goals": "أهداف",
+    "nm_tab_library": "المكتبة",
+    "nm_tab_feed": "الجديد",
+    "nm_more": "زيادة",
+    "nm_open_drawer": "الدردشات",
+    "nm_drawer_main_chat": "الدردشة الرئيسية",
+    "nm_drawer_side_chats": "دردشات جانبية",
+    "nm_drawer_all_chats": "كل الدردشات",
+    "nm_drawer_empty_title": "بدا دردشة جانبية",
+    "nm_drawer_empty_body": "الدردشات الجانبية طريقة باش تنظّم الهضرة ديالك حسب الموضوع.",
+    "nm_drawer_search": "قلّب",
+    "nm_drawer_new_chat": "دردشة جانبية جديدة",
+    "nm_drawer_settings": "الإعدادات",
+    "nm_drawer_untitled": "دردشة جديدة",
+    "nm_drawer_set_main": "خليها الدردشة الرئيسية",
+    "nm_status_waiting": "كنتسناك",
+    "nm_status_replying": "كنكتب الجواب",
+    "nm_status_on": "كنخدم على: %1$s",
+    "nm_status_working": "كنخدم",
+    "nm_chat_menu_rename": "بدّل سمية الدردشة",
+    "nm_chat_menu_model": "النموذج",
+    "nm_naming_title": "عطيني سمية",
+    "nm_naming_custom": "شي حاجة أخرى…",
+    "nm_naming_placeholder": "كتب سمية هنا",
+    "nm_about_build": "هاد البناء",
+    "nm_about_license": "الرخصة",
+    "nm_about_upstream": "مبني على OpenMinis 1.13",
+    "nm_about_upstream_detail": "GPL-3.0 · معدّل من 2026-09-24 · الكود على GitHub",
+    "nm_about_trademark": "ماشي تابع لـMeta",
+    "nm_about_trademark_detail": "Muse علامة مسجلة ديال Meta Platforms. المشروع الأصلي مشروع حر ومستقل.",
+    "nm_goal_cat_health": "الصحة",
+    "nm_goal_cat_relationships": "العلاقات",
+    "nm_goal_cat_finance": "المال",
+    "nm_goal_cat_career": "الخدمة",
+    "nm_goal_cat_interests": "الاهتمامات",
+    "nm_goal_cat_productivity": "الإنتاجية",
+    "nm_goal_cat_other": "أخرى",
+    "nm_star_title": "نجمة فGitHub كتعاون",
+    "nm_star_action": "حط نجمة فGitHub",
+    "nm_star_later": "ماشي دابا",
+    "nm_star_done": "ديجا حطيت نجمة",
+}
+
+
+def arabic_nm() -> None:
+    """The app's second string file, which nobody had translated."""
+    f = RES / "values" / "nm_strings.xml"
+    if not f.exists():
+        missing.append("values/nm_strings.xml")
+        return
+    text = f.read_text(encoding="utf-8")
+    changed = False
+    for key, arabic in NM_AR.items():
+        pattern = r'(<string name="' + key + r'"[^>]*>)(.*?)(</string>)'
+        new = re.sub(pattern, lambda m: m.group(1) + arabic + m.group(3), text, flags=re.S)
+        if new != text:
+            text = new
+            changed = True
+    if changed:
+        write(f, text)
+
+
 # --------------------------------------------- what Arabic resources do not reach
 # Two things still spoke English after the resources were Arabic: plurals (they
 # live outside <string>, so the copy missed them) and text written straight into
@@ -1434,6 +1499,7 @@ def main() -> int:
     no_update_ui()
     arabic_default()
     arabic_leftovers()
+    arabic_nm()
     seed()
     notices()
 
