@@ -366,6 +366,10 @@ object SufyanSeed {
         "\u0645\u0627\u0642\u062f\u0631\u062a\u0634 \u0646\u0648\u0635\u0644 \u0644\u0644\u0633\u064a\u0631\u0641\u0631. \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u062e\u062f\u0627\u0645\u060c \u0648\u0644\u0643\u0646 \u062e\u0627\u0635\u0643 \u062a\u062d\u0637 \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u062f\u064a\u0627\u0644\u0643."
 
     suspend fun seed(appContext: android.content.Context, repo: ProviderRepository) {
+        // Arabic from the very first launch, whatever the phone's language is.
+        // Runs on every start and only acts while the user has never chosen one,
+        // so a deliberate switch in Settings is never overridden.
+        forceArabic(appContext)
         repo.awaitConfigLoaded()
         if (repo.instances.isNotEmpty()) return
 
@@ -408,6 +412,26 @@ object SufyanSeed {
         )
         repo.addGroup(group)
         repo.defaultPrimaryGroupId = group.id
+    }
+
+    /**
+     * The app follows the system language until something writes this preference,
+     * which is why it came up in English on a phone set to French or English.
+     * This is the same preference the Settings language picker writes, so the
+     * picker keeps working and shows Arabic as the current choice.
+     */
+    private fun forceArabic(ctx: android.content.Context) {
+        val prefs = ctx.getSharedPreferences(
+            com.openminis.app.ui.settings.PREF_APPEARANCE,
+            android.content.Context.MODE_PRIVATE,
+        )
+        val current = prefs.getString(com.openminis.app.ui.settings.KEY_LANGUAGE, "").orEmpty()
+        if (current.isNotEmpty()) return
+        prefs.edit().putString(com.openminis.app.ui.settings.KEY_LANGUAGE, "ar").apply()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            val lm = ctx.getSystemService(android.app.LocaleManager::class.java)
+            lm?.applicationLocales = android.os.LocaleList.forLanguageTags("ar")
+        }
     }
 
     /**
