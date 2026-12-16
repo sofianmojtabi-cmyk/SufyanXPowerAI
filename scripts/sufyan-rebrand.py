@@ -2471,7 +2471,7 @@ object SufyanModelCheck {
     fun copy(ctx: Context, lines: List<String>) {
         runCatching {
             val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("فحص النماذج", lines.joinToString("\n")))
+            cm.setPrimaryClip(ClipData.newPlainText("فحص النماذج", lines.joinToString("\\n")))
         }
         Toast.makeText(ctx, "فحص النماذج تنسخ", Toast.LENGTH_LONG).show()
     }
