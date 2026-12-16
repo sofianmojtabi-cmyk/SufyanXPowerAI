@@ -71,9 +71,9 @@ jobs:
               -dname "CN=Sufyan X Power, O=SufyanXPowerAI, C=MA"
             git config user.name "Sufyan X Power AI build"
             git config user.email "build@users.noreply.github.com"
-            git add .keys/sufyan-debug.keystore
-            git commit -m "build: pin the debug signing key so updates install over each other"
-            git push || echo "could not push the key; this build will not install over the last one"
+            git add -f .keys/sufyan-debug.keystore
+            git commit -m "build: pin the debug signing key so updates install over each other" || true
+            git push || echo "::warning::could not push the signing key; this build will not install over the last one"
           fi
           cp .keys/sufyan-debug.keystore "$HOME/.android/debug.keystore"
 
