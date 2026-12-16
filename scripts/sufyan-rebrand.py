@@ -712,7 +712,7 @@ object SufyanVoices {
         var rest = text
         while (rest.length > MAX_CHARS) {
             val window = rest.substring(0, MAX_CHARS)
-            val cut = maxOf(window.lastIndexOf('\n'), window.lastIndexOf(". "), window.lastIndexOf("، "))
+            val cut = maxOf(window.lastIndexOf('\\n'), window.lastIndexOf(". "), window.lastIndexOf("، "))
             val at = if (cut > MAX_CHARS / 2) cut + 1 else MAX_CHARS
             out += rest.substring(0, at).trim()
             rest = rest.substring(at)
