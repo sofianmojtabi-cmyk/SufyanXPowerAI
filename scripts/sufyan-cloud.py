@@ -2566,6 +2566,44 @@ def sandbox_prompt(plain) -> None:
             plain.write(f, text.replace("@minis:", "@sufyan:"))
 
 
+def their_server_contract(plain) -> None:
+    """His decision: the sign-in is the original connection, and only the words are his.
+
+    The sweep that removed their name from the words also reached into the address the app
+    dials, and it turned the relay's host into one that does not exist, so «أرسل الكود» could
+    never leave the phone. The host goes back to the relay that answers, and so do the relay's
+    own header names; the screens, the wording and the branding stay his.
+    """
+    app = plain.JAVA.parents[2]
+    hosts = (
+        ("https://cloud.sufyan.cn", "https://cloud.nanomuse.cn"),
+        ("cloud.sufyan.cn", "cloud.nanomuse.cn"),
+        ("https://sufyan.cn", "https://nanomuse.cn"),
+    )
+    headers = (
+        ("X-Sufyan-Trajectory-Step", "X-NanoMuse-Trajectory-Step"),
+        ("X-Sufyan-Trajectory", "X-NanoMuse-Trajectory"),
+        ("X-Sufyan-Conversation", "X-NanoMuse-Conversation"),
+        ("X-Sufyan-Platform", "X-NanoMuse-Platform"),
+        ("X-Sufyan-Device", "X-NanoMuse-Device"),
+        ("X-Sufyan-Run", "X-NanoMuse-Run"),
+        ("X-Sufyan-Turn", "X-NanoMuse-Turn"),
+        ("X-Sufyan-Step", "X-NanoMuse-Step"),
+    )
+    for f in (app / "src/main").rglob("*"):
+        if f.suffix not in (".kt", ".xml", ".json", ".js", ".md") or not f.is_file():
+            continue
+        t = f.read_text(encoding="utf-8")
+        out = t
+        for a, b in hosts:
+            out = out.replace(a, b)
+        if f.suffix == ".kt":
+            for a, b in headers:
+                out = out.replace(a, b)
+        if out != t:
+            plain.write(f, out)
+
+
 def rename_packages(plain) -> None:
     """The last upstream trace: the Java package paths themselves.
 
@@ -2927,6 +2965,7 @@ def main() -> int:
     one_scheme(plain)                       # and one scheme the app writes and reads
     rename_packages(plain)                  # and the package paths stop naming them
     sandbox_prompt(plain)                   # and the prompt in the sandbox shell
+    their_server_contract(plain)            # his call: the sign-in is the original connection
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
