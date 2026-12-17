@@ -123,7 +123,7 @@ jobs:
           "$bt/aapt" dump badging "$APK" | head -2
           pkg="$("$bt/aapt" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1)"
           echo "package=$pkg"
-          if [ "$pkg" != "com.sufyanxpower.agent" ]; then
+          if [ "$pkg" != "com.sufyanxpower.agent.cloud" ]; then
             echo "wrong package id: $pkg" >&2
             exit 1
           fi
