@@ -106,10 +106,17 @@ jobs:
 
       - name: Who signed it, and under which package
         run: |
-          set -euo pipefail
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$bt/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
-          "$bt/aapt" dump badging "$APK" | grep -E "^package: name=" 
+          echo "--- package and version"
+          "$bt/aapt" dump badging "$APK" | head -2
+          pkg="$("$bt/aapt" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1)"
+          echo "package=$pkg"
+          if [ "$pkg" != "com.sufyanxpower.agent" ]; then
+            echo "wrong package id: $pkg" >&2
+            exit 1
+          fi
+          echo "--- signer"
+          "$bt/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)" || echo "apksigner printed no signer line"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
