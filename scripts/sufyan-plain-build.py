@@ -811,6 +811,9 @@ def service_labels() -> None:
         missing.append("NanoMuseCloud.kt")
 
     wanted = {
+        "nm_cloud_notice_title": "",
+        "nm_cloud_notice": "",
+        "nm_cloud_notice_closing": "",
         "nm_cloud_identifier": "\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062a\u0641 \u0623\u0648 \u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a",
         "nm_cloud_fine_print": "",
     }
@@ -884,6 +887,12 @@ def no_their_links() -> None:
         ("io/github/nanomuse/cloud/NanoMuseCloud.kt",
          'const val PRIVACY_URL = "https://nanomuse.cn/privacy/"',
          'const val PRIVACY_URL = ""'),
+        ("io/github/nanomuse/ui/cloud/CloudSignInScreen.kt",
+         "            CommunityNoticeCard(inset = 0.dp)",
+         "            // SUFYAN: no community notice on the way in."),
+        ("io/github/nanomuse/ui/cloud/CloudAccountScreen.kt",
+         "                CommunityNoticeCard()",
+         "                // SUFYAN: no community notice on the account page."),
         ("io/github/nanomuse/reach/Computers.kt",
          'install nanoMuse Desktop there (https://nanomuse.cn/#download) and sign in',
          'install it there and sign in'),
