@@ -354,6 +354,27 @@ def hands_dialog_and_computer(plain) -> None:
             '    <string name="nm_pc_this_phone">\u0647\u0627\u062f \u0627\u0644\u062a\u064a\u0644\u064a\u0641\u0648\u0646</string>\n</resources>', 1))
 
 
+# ------------------------------------------------ his own package, his own version, his key
+def identity(plain) -> None:
+    f = plain.JAVA.parent.parent.parent / "build.gradle.kts"   # android/src/android/app/build.gradle.kts
+    if not f.exists():
+        plain.missing.append("app/build.gradle.kts")
+        return
+    text = f.read_text(encoding="utf-8")
+    t = text
+    for old, new in (
+        ('        applicationId = "io.github.nanomuse.app"', '        applicationId = "com.sufyanxpower.agent"'),
+        ('        versionCode = 58', '        versionCode = 1'),
+        ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
+    ):
+        if old in t:
+            t = t.replace(old, new, 1)
+        else:
+            plain.missing.append("build.gradle.kts: " + old.strip() + " moved")
+    if t != text:
+        plain.write(f, t)
+
+
 def main() -> int:
     relay = load("sufyan_plain_relay", "sufyan-plain-relay.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -372,6 +393,7 @@ def main() -> int:
     three_doors(plain)
     reachable(plain)
     hands_dialog_and_computer(plain)
+    identity(plain)
 
     # he asked for no invite step: the line and its field go, the rest of the sign-in stays
     f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "cloud" / "CloudSignInScreen.kt"
