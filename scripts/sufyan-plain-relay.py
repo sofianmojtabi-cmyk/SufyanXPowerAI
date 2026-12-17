@@ -24,69 +24,60 @@ def load(name: str, filename: str):
     return mod
 
 
-# The relay's own models, his pick first because it is the one that can see a picture,
-# then the two other sxpower ids, then the strong text ones. Each line says in Arabic
-# whether it can see images, so he chooses knowingly. Proved against the relay today:
-# sxpower-assistant took an image once in four tries (the alias rotates upstream models),
-# GLM answered "no image came through", so nothing here is claimed as certain.
-RELAY_MODELS = [
-    ("sxpower-assistant", "SXPower Assistant", "\u0643\u064a\u0634\u0648\u0641 \u0627\u0644\u062a\u0635\u0627\u0648\u0631 (\u0645\u0627\u0634\u064a \u062f\u0627\u064a\u0645\u0627)"),
-    ("sxpower-assistant-lite", "SXPower Assistant Lite", "\u0645\u0627 \u0643\u064a\u0634\u0648\u0641\u0634 \u0627\u0644\u062a\u0635\u0627\u0648\u0631"),
-    ("sxpower-assistant-qwen", "SXPower Assistant Qwen", "\u0645\u0627 \u0643\u064a\u0634\u0648\u0641\u0634 \u0627\u0644\u062a\u0635\u0627\u0648\u0631"),
-    ("z-ai/glm-5.3:free", "GLM 5.3", "\u0645\u0627 \u0643\u064a\u0634\u0648\u0641\u0634 \u0627\u0644\u062a\u0635\u0627\u0648\u0631"),
-    ("nvidia/nemotron-3-ultra-550b-a55b:free", "Nemotron 3 Ultra", "\u0645\u0627 \u0643\u064a\u0634\u0648\u0641\u0634 \u0627\u0644\u062a\u0635\u0627\u0648\u0631"),
-    ("google/gemma-4-31b-it:free", "Gemma 4 31B", "\u0645\u0627 \u0643\u064a\u0634\u0648\u0641\u0634 \u0627\u0644\u062a\u0635\u0627\u0648\u0631"),
-]
 
 
+# The relay list is not fixed: it grows and changes. The app reads it, caches it, and
+# rebuilds the group from what the relay reports. What the build carries is the offline
+# fallback and the honest answer to "can it see images", measured today: none of the ten.
 def seed_six(plain) -> None:
-    """His pick first and default, the relay's six in that order, each with its Arabic line."""
     f = plain.JAVA / "io" / "github" / "nanomuse" / "sufyan" / "SufyanSeed.kt"
     if not f.exists():
         plain.missing.append("SufyanSeed.kt (relay models)")
         return
     text = f.read_text(encoding="utf-8")
-    new_text = text
+    t = text
 
-    adds = "".join('        ids.add("%s")\n' % mid for mid, _, _ in RELAY_MODELS)
-    old_adds = ('        ids.add(MODEL_ID)\n'
-                '        ids.add(MODEL_ID_LITE)\n'
-                '        ids.add(MODEL_ID_QWEN)\n')
-    if old_adds in new_text:
-        new_text = new_text.replace(old_adds, adds, 1)
+    old_ids = '        val ids = LinkedHashSet<String>()\n        ids.add(MODEL_ID)\n        ids.add(MODEL_ID_LITE)\n        ids.add(MODEL_ID_QWEN)\n'
+    if old_ids in t:
+        t = t.replace(old_ids, '        val ids = LinkedHashSet<String>()\n        // SUFYAN: the last known good list first, so a launch with no network\n        // still shows models that work instead of an empty list.\n        prefs.getString("models_cache", null)?.let { c ->\n            runCatching {\n                val a = org.json.JSONArray(c)\n                for (i in 0 until a.length()) {\n                    a.optString(i).takeIf { it.isNotBlank() }?.let { ids.add(it) }\n                }\n            }\n        }\n        if (ids.isEmpty()) ids.add("sxpower-assistant")\n', 1)
     else:
         plain.missing.append("SufyanSeed.kt: the id list moved")
 
-    if '?.takeIf { it.startsWith("sxpower-assistant") }' in new_text:
-        new_text = new_text.replace('?.takeIf { it.startsWith("sxpower-assistant") }',
-                          '?.takeIf { it.isNotBlank() }', 1)
+    old_fetch = "            val arr = org.json.JSONObject(body).optJSONArray(\"data\")\n"
+    if old_fetch in t:
+        t = t.replace(old_fetch, old_fetch + "            val live = LinkedHashSet<String>()\n", 1)
 
-    # the three seeded entries: name, then the line that says whether it sees images
-    for mid, label, line in RELAY_MODELS[:3]:
-        old = 'displayName = "%s",' % label
-        if old in new_text:
-            new_text = new_text.replace(old, 'displayName = "%s \u00b7 %s",' % (label, line), 1)
-        else:
-            plain.missing.append("SufyanSeed.kt: displayName " + label)
+    if '            for (i in 0 until (arr?.length() ?: 0)) {\n                // Only his own family. allam-2-7b cannot do tool calls, and a model\n                // that breaks the tools is worse than a shorter list.\n                arr?.optJSONObject(i)?.optString("id")\n                    ?.takeIf { it.startsWith("sxpower-assistant") }\n                    ?.let { ids.add(it) }\n            }\n' in t:
+        t = t.replace('            for (i in 0 until (arr?.length() ?: 0)) {\n                // Only his own family. allam-2-7b cannot do tool calls, and a model\n                // that breaks the tools is worse than a shorter list.\n                arr?.optJSONObject(i)?.optString("id")\n                    ?.takeIf { it.startsWith("sxpower-assistant") }\n                    ?.let { ids.add(it) }\n            }\n', '            for (i in 0 until (arr?.length() ?: 0)) {\n                // SUFYAN: every id the relay reports, in its order, whatever the family.\n                arr?.optJSONObject(i)?.optString("id")\n                    ?.takeIf { it.isNotBlank() }\n                    ?.let { live.add(it) }\n            }\n            if (live.isNotEmpty()) {\n                ids.clear()\n                ids.addAll(live)\n                prefs.edit().putString("models_cache", org.json.JSONArray(live.toList()).toString()).apply()\n            }\n', 1)
+    else:
+        plain.missing.append("SufyanSeed.kt: the models loop moved")
 
-    # the ones the sync adds: id, then the same kind of line, from one helper
-    old_sync = 'baseModel = LLMModel(id = id, displayName = id, provider = "openai"),'
-    if old_sync in new_text:
-        new_text = new_text.replace(old_sync, 'baseModel = LLMModel(id = id, displayName = labelFor(id), provider = "openai"),', 1)
+    if '        val memberIds = mutableListOf<String>()\n' in t:
+        t = t.replace('        val memberIds = mutableListOf<String>()\n', '        // SUFYAN: a model that disappeared from the relay goes from the app too.\n        for (e in known.values) {\n            if (e.baseModel.id !in ids) repo.removeEntry(e.uuid)\n        }\n        val memberIds = mutableListOf<String>()\n', 1)
+    else:
+        plain.missing.append("SufyanSeed.kt: the member list moved")
+
+    old_sync = "baseModel = LLMModel(id = id, displayName = id, provider = \"openai\"),"
+    if old_sync in t:
+        t = t.replace(old_sync, "baseModel = LLMModel(id = id, displayName = labelFor(id), provider = \"openai\"),", 1)
     else:
         plain.missing.append("SufyanSeed.kt: the sync entry moved")
 
-    helper = ("    private fun labelFor(id: String): String = id + \" \\u00b7 \" +\n"
-              "        (if (id == \"sxpower-assistant\") \"\\u0643\\u064a\\u0634\\u0648\\u0641 \\u0627\\u0644\\u062a\\u0635\\u0627\\u0648\\u0631 (\\u0645\\u0627\\u0634\\u064a \\u062f\\u0627\\u064a\\u0645\\u0627)\"\n"
-              "         else \"\\u0645\\u0627 \\u0643\\u064a\\u0634\\u0648\\u0641\\u0634 \\u0627\\u0644\\u062a\\u0635\\u0627\\u0648\\u0631\")\n\n")
+    for old, mid in (("displayName = \"SXPower Assistant\",", "MODEL_ID"),
+                     ("displayName = \"SXPower Assistant Lite\",", "MODEL_ID_LITE"),
+                     ("displayName = \"SXPower Assistant Qwen\",", "MODEL_ID_QWEN")):
+        if old in t:
+            t = t.replace(old, "displayName = labelFor(" + mid + "),", 1)
+
     anchor = "    private suspend fun syncModels("
-    if anchor in new_text:
-        new_text = new_text.replace(anchor, helper + anchor, 1)
+    if anchor in t:
+        t = t.replace(anchor, '    /** SUFYAN: measured against the relay today - none of its ids takes an image. */\n    private val SEES_IMAGES = setOf<String>()\n\n    private fun labelFor(id: String): String = id + " \\u00b7 " +\n        (if (id in SEES_IMAGES) "\\u0643\\u064a\\u0634\\u0648\\u0641 \\u0627\\u0644\\u062a\\u0635\\u0627\\u0648\\u0631"\n         else "\\u0645\\u0627 \\u0643\\u064a\\u0634\\u0648\\u0641\\u0634 \\u0627\\u0644\\u062a\\u0635\\u0627\\u0648\\u0631")\n\n' + anchor, 1)
     else:
         plain.missing.append("SufyanSeed.kt: syncModels moved")
 
-    if new_text != text:
-        plain.write(f, new_text)
+    if t != text:
+        plain.write(f, t)
+
 
 
 # ---------------------------------------------------------- one voice engine, the phone's
