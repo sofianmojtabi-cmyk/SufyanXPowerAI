@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The final shape: one app with both backends. The relay list is read live and cached. The invite line is back for both backends.
+"""The final shape: one app with both backends. The relay list is read live and cached. No invite step in this build.
 
 Everything the plain build does (his name, the Arabic UI, the slogan, the licences row, the
 computer icon, no links to the project, no update check), plus his relay seeded as a second
@@ -37,6 +37,15 @@ def main() -> int:
     # The cloud entry and the sign-in stay exactly as they are: both backends, one app.
     base.seed()
     relay.seed_six(plain)
+
+    # he asked for no invite step: the line and its field go, the rest of the sign-in stays
+    f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "cloud" / "CloudSignInScreen.kt"
+    if f.exists():
+        text = f.read_text(encoding="utf-8")
+        cut = plain.cut_block(text, "if (!byPassword) {\n                Spacer(Modifier.height(6.dp))",
+                              "CloudSignInScreen.kt: the invite block")
+        if cut != text:
+            plain.write(f, cut)
 
     for path in base.changed:
         plain.changed.append(path)
