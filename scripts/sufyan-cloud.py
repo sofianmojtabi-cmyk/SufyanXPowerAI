@@ -1362,6 +1362,213 @@ def hands_no_ask(plain) -> None:
         plain.missing.append("TapWords.kt: entersSend moved")
 
 
+RESTRICTED_NOTE_KT = """        // SUFYAN: Android hides the accessibility switch for an app that did not come from
+        // the store until «السماح للإعدادات المحدودة» is allowed once. Said before the rows,
+        // in his words, with the phone's own labels and the English in brackets, and one tap
+        // from App info instead of hunting through Settings.
+        if (android.os.Build.VERSION.SDK_INT >= 34 && !readiness.serviceOn &&
+            com.openminis.app.accessibility.RestrictedSettingsManager.isRestricted(context)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MuseTones.fill,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        "خاطر التطبيق ما تجابش من المتجر، Android كيخبي مفتاح «الوصولية» حتى تسمح ليه مرة وحدة.",
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        "١. «معلومات التطبيق» (App info)",
+                        fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "٢. «التلاتة ديال النقط فوق» (More options)",
+                        fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "٣. «السماح للإعدادات المحدودة» (Allow restricted settings)",
+                        fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "٤. «الإعدادات» (Settings)",
+                        fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "٥. «الوصولية» (Accessibility)",
+                        fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "إذا كانت الكلمات مختلفة شوية فالهاتف ديالك، هو نفس الخيار فبلاصتو.",
+                        fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(onClick = { openAppInfo(context) }) {
+                        Text("حل معلومات التطبيق", color = MuseTones.action, fontSize = 14.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+"""
+
+APP_INFO_KT = """/**
+ * SUFYAN: App info for this package — the screen whose three dots hold
+ * «السماح للإعدادات المحدودة» (Allow restricted settings).
+ */
+private fun openAppInfo(context: android.content.Context) {
+    runCatching {
+        context.startActivity(
+            android.content.Intent(
+                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:" + context.packageName),
+            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+}
+
+"""
+
+def restricted_note(plain) -> None:
+    """Android hides the accessibility switch for an app that did not come from the store.
+
+    He is on Android 14, so this is the step he hits: one paragraph before the two rows,
+    the exact tap path with the phone's labels and the English in brackets, and a button
+    that opens App info so he starts one tap from the three dots. The paragraph hides
+    itself when the gate is not there (another Android version, or the accessibility
+    service already on).
+    """
+    f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "onboarding" / "FirstRunSetup.kt"
+    if not f.exists():
+        plain.missing.append("FirstRunSetup.kt (the restricted-settings note)")
+        return
+    t = f.read_text(encoding="utf-8")
+    if "openAppInfo" in t:
+        return
+    row_anchor = """        HandsPermissionRow(
+            title = stringResource(R.string.nm_hands_need_a11y),"""
+    if row_anchor not in t:
+        plain.missing.append("FirstRunSetup.kt: the hands rows moved before the note")
+        return
+    t = t.replace(row_anchor, RESTRICTED_NOTE_KT + row_anchor, 1)
+    helper_anchor = "/** SUFYAN: one permission, said straight: what it allows, where it stands, and how to open it. */"
+    if helper_anchor not in t:
+        plain.missing.append("FirstRunSetup.kt: the permission row helper moved")
+        return
+    t = t.replace(helper_anchor, APP_INFO_KT + helper_anchor, 1)
+    plain.write(f, t)
+
+
+HANDS_LINE_OLD = """        val runtimeContext = \"\"\"
+            Runtime context:
+            - Current date: $dateStr ($tzId)
+            - Device language: $lang
+            - minis-model-use models available: $modelUseCount
+        \"\"\".trimIndent()
+"""
+
+HANDS_LINE_NEW = """        // SUFYAN: whether the hands are on, said to the model in every conversation, so it never
+        // asks him to switch on something already on and never promises a tap it cannot make.
+        val handsLine = run {
+            val on = io.github.nanomuse.hands.Hands.enabled(context)
+            val r = io.github.nanomuse.hands.Hands.readiness(context)
+            val why = when {
+                !r.serviceOn && !r.overlayOk -> "the accessibility service and drawing over other apps are both off"
+                !r.serviceOn -> "the accessibility service is off"
+                !r.overlayOk -> "drawing over other apps is not allowed"
+                else -> "the switch is off"
+            }
+            if (on && r.serviceOn && r.overlayOk) {
+                "on. You can operate the screen with hands_run; no permission step is needed."
+            } else {
+                "off ($why). You cannot touch the screen; do not promise to. For screen work ask the user to open minis://settings/hands."
+            }
+        }
+        val runtimeContext = \"\"\"
+            Runtime context:
+            - Current date: $dateStr ($tzId)
+            - Device language: $lang
+            - minis-model-use models available: $modelUseCount
+            - Screen control: $handsLine
+        \"\"\".trimIndent()
+"""
+
+HANDS_LOST_KT = """        // SUFYAN: the hands were on and Android took the permission away (an update, a battery
+        // cleaner, a security app). Said once, in one line, with the fix; never a silent failure.
+        lifecycleScope.launch {
+            val handsPrefs = getSharedPreferences("sufyan_hands", MODE_PRIVATE)
+            if (!io.github.nanomuse.hands.Hands.enabled(this@MainActivity)) {
+                handsPrefs.edit().putBoolean("lost_notified", false).apply()
+                return@launch
+            }
+            val handsNow = io.github.nanomuse.hands.Hands.readiness(this@MainActivity)
+            if (handsNow.serviceOn && handsNow.overlayOk) {
+                handsPrefs.edit().putBoolean("lost_notified", false).apply()
+                return@launch
+            }
+            if (handsPrefs.getBoolean("lost_notified", false)) return@launch
+            handsPrefs.edit().putBoolean("lost_notified", true).apply()
+            val handsLine = if (!handsNow.serviceOn) {
+                "اليدين كانو مخدومين، وAndroid حيّد ترخيص «الوصولية». بلاها ما نقدرش نلمس الشاشة."
+            } else {
+                "اليدين كانو مخدومين، وAndroid حيّد ترخيص «فوق التطبيقات». بلاها ما تقدرش كبسولة «وقّف» تبان."
+            }
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle("اليدين تحيدو")
+                .setMessage(handsLine)
+                .setNegativeButton("من بعد") { d, _ -> d.dismiss() }
+                .setPositiveButton("حل الإعدادات") { d, _ ->
+                    d.dismiss()
+                    runCatching {
+                        startActivity(
+                            if (!handsNow.serviceOn) {
+                                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                            } else {
+                                Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    android.net.Uri.parse("package:" + packageName),
+                                )
+                            },
+                        )
+                    }
+                }
+                .show()
+        }
+
+"""
+
+
+def hands_persist(plain) -> None:
+    """The hands stay on, the model is told they are on, and a lost permission is said out loud."""
+    chat = plain.JAVA / "com" / "openminis" / "app" / "ui" / "chat" / "ChatViewModel.kt"
+    if not chat.exists():
+        plain.missing.append("ChatViewModel.kt (the hands line)")
+        return
+    t = chat.read_text(encoding="utf-8")
+    if "handsLine" not in t:
+        if HANDS_LINE_OLD in t:
+            plain.write(chat, t.replace(HANDS_LINE_OLD, HANDS_LINE_NEW, 1))
+        else:
+            plain.missing.append("ChatViewModel.kt: the runtime context block moved")
+    main = plain.JAVA / "com" / "openminis" / "app" / "MainActivity.kt"
+    if not main.exists():
+        plain.missing.append("MainActivity.kt (the lost hands line)")
+        return
+    m = main.read_text(encoding="utf-8")
+    if "lost_notified" in m:
+        return
+    anchor = "        // [T-android-a11y-force-stop-recovery] Bridge: the accessibility-grant"
+    if anchor not in m:
+        plain.missing.append("MainActivity.kt: the repair prompt block moved")
+        return
+    plain.write(main, m.replace(anchor, HANDS_LOST_KT + anchor, 1))
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -1394,6 +1601,8 @@ def main() -> int:
     output_guard(plain)                     # and the answer cannot name it either
     hands_page(plain)                       # the one screen he must leave the app for
     hands_auto(plain)                       # and the switch flips itself on
+    restricted_note(plain)                  # and where Android hides the switch
+    hands_persist(plain)                    # and the hands stay on, said to the model
     hands_no_ask(plain)                     # and Enter in a search box is just a search
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
