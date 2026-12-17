@@ -2400,6 +2400,126 @@ def no_their_ads(plain) -> None:
 """, "", "GoalsTab: the star card")
 
 
+def rename_packages(plain) -> None:
+    """The last upstream trace: the Java package paths themselves.
+
+    `com.openminis.app` becomes `com.sufyanxpower.app`, `io.github.nanomuse.*` becomes
+    `com.sufyanxpower.engine.*`, the native crash library stops calling itself minis, and the
+    gradle namespace follows. Directories move, every source and resource file is rewritten,
+    and the licence files are left exactly as they are.
+    """
+    import shutil
+    app = plain.JAVA.parents[2]
+    src = app / "src"
+    skip_dirs = (app / "src/main/assets/sufyanxpower/licenses",)
+
+    for root in (src / "main/java", src / "test/java", src / "androidTest/java", src / "main/aidl"):
+        if not root.exists():
+            continue
+        target = root / "com" / "sufyanxpower"
+        old_app = root / "com" / "openminis"
+        if old_app.exists():
+            target.mkdir(parents=True, exist_ok=True)
+            for child in sorted(old_app.iterdir()):
+                dest = target / child.name
+                if dest.exists():
+                    for sub in sorted(child.iterdir()):
+                        shutil.move(str(sub), str(dest / sub.name))
+                    child.rmdir()
+                else:
+                    shutil.move(str(child), str(dest))
+            shutil.rmtree(old_app, ignore_errors=True)
+        old_nm = root / "io" / "github" / "nanomuse"
+        if old_nm.exists():
+            target.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(old_nm), str(target / "engine"))
+            for empty in (root / "io" / "github", root / "io"):
+                shutil.rmtree(empty, ignore_errors=True)
+
+    pairs = (
+        ("com.openminis.app", "com.sufyanxpower.app"),
+        ("com.openminis", "com.sufyanxpower"),
+        ("io.github.nanomuse", "com.sufyanxpower.engine"),
+        ("minis_crash_handler", "sx_crash_handler"),
+        ("minis-mcp-cli", "sx-mcp-cli"),
+        ("minis-model-use", "sx-model-use"),
+        ("minis-scheduled", "sx-scheduled"),
+        ("minis-debug", "sx-debug"),
+        ("minis-open", "sx-open"),
+        ("minis.sh", "sx.sh"),
+        ("minis_rpc_android", "sx_rpc_android"),
+    )
+    suffixes = (".kt", ".java", ".aidl", ".xml", ".kts", ".gradle", ".pro", ".c", ".cpp", ".h",
+                ".py", ".sh", ".js", ".json", ".md", ".txt", ".cmake", ".properties")
+
+    def rewrite(path):
+        try:
+            t = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            return
+        out = t
+        for old, new in pairs:
+            out = out.replace(old, new)
+        if out != t:
+            path.write_text(out, encoding="utf-8")
+
+    for path in sorted(src.rglob("*")):
+        if not path.is_file():
+            continue
+        if any(str(path).startswith(str(d)) for d in skip_dirs):
+            continue
+        in_assets = "assets" in path.parts
+        if in_assets or path.suffix.lower() in suffixes or path.name == "CMakeLists.txt":
+            rewrite(path)
+    for name in ("build.gradle.kts", "proguard-rules.pro", "consumer-rules.pro"):
+        f = app / name
+        if f.exists():
+            rewrite(f)
+
+    # the files themselves: nothing inside the APK keeps a name of theirs
+    assets = app / "src/main/assets"
+    for path in sorted(assets.rglob("*"), reverse=True):
+        if not path.is_file():
+            continue
+        name = path.name
+        if "minis" not in name.lower() and "nanomuse" not in name.lower():
+            continue
+        fixed = name.replace("minis_crash_handler", "sx_crash_handler").replace("minis-mcp-cli", "sx-mcp-cli")
+        fixed = fixed.replace("minis-model-use", "sx-model-use").replace("minis-scheduled", "sx-scheduled")
+        fixed = fixed.replace("minis-debug", "sx-debug").replace("minis-open", "sx-open")
+        fixed = fixed.replace("minis.sh", "sx.sh").replace("minis_rpc_android", "sx_rpc_android")
+        fixed = fixed.replace("nanomuse", "sufyan")
+        if fixed != name:
+            path.rename(path.with_name(fixed))
+    for path in sorted(assets.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+        if path.is_dir() and ("minis" in path.name.lower() or "nanomuse" in path.name.lower()):
+            fixed = path.name.replace("minis-mcp-cli", "sx-mcp-cli").replace("minis-model-use", "sx-model-use")
+            fixed = fixed.replace("minis-scheduled", "sx-scheduled").replace("minis-debug", "sx-debug")
+            fixed = fixed.replace("minis-open", "sx-open").replace("minis_rpc_android", "sx_rpc_android")
+            fixed = fixed.replace("nanomuse", "sufyan")
+            if fixed != path.name:
+                path.rename(path.with_name(fixed))
+
+
+def chat_header(plain) -> None:
+    """The row at the top of the chat says «قائمة والخيارات», not «الدردشات»."""
+    import re as _re
+    app = plain.JAVA.parents[2]
+    done = False
+    for rel in ("src/main/res/values/nm_strings.xml", "src/main/res/values/strings.xml"):
+        f = app / rel
+        if not f.exists():
+            continue
+        t = f.read_text(encoding="utf-8")
+        out = _re.subn(r'<string name="nm_open_drawer">[^<]*</string>',
+                       '<string name="nm_open_drawer">قائمة والخيارات</string>', t, count=1)[0]
+        if out != t:
+            plain.write(f, out)
+            done = True
+    if not done:
+        plain.missing.append("nm_strings.xml: the drawer label moved")
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -2434,11 +2554,13 @@ def main() -> int:
     hands_auto(plain)                       # and the switch flips itself on
     restricted_note(plain)                  # and where Android hides the switch
     hands_persist(plain)                    # and the hands stay on, said to the model
+    hands_no_ask(plain)                     # and Enter in a search box is just a search
+    chat_header(plain)                      # and the row on the chat reads «قائمة والخيارات»
     no_shizuku(plain)                       # and Shizuku leaves the app
     no_their_channels(plain)                # and their feedback channels leave too
     licences_in_apk(plain)                  # and the licence and notice files travel inside
     no_their_ads(plain)                     # and their announcements and star nudge leave
-    hands_no_ask(plain)                     # and Enter in a search box is just a search
+    rename_packages(plain)                  # and the package paths stop naming them
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
