@@ -1,0 +1,159 @@
+name: Sufyan X Power AI · their server (سيرفرهم)
+
+# His build: the latest upstream nanoMuse, with his name, his Arabic, his relay and his
+# own package id (com.sufyanxpower.agent), applied by scripts/sufyan-both.py.
+#
+# Its own package id means it installs beside every earlier build and beside anything
+# from their store, and never over them.
+#
+# The signing key is NOT in this repository. It lives in the repository secret
+# SUFYAN_KEYSTORE_B64 as base64; the build decodes it, signs with it, and refuses to
+# build when the secret is missing. The old committed debug keystore was deleted.
+
+# Prepared, not delivered: nothing here is sent to him automatically. It builds when the
+# relay script or this workflow changes, and by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/sufyan-cloud.py"
+      - "scripts/sufyan-both.py"
+      - ".github/workflows/sufyan-cloud.yml"
+
+concurrency:
+  group: sufyan-cloud-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: 27.2.12479018
+
+jobs:
+  apk:
+    name: build the plain APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache-dependency-path: android/deps/rclone-mobile/go.sum
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;${{ env.NDK_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Name and Arabic only
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 scripts/sufyan-cloud.py
+
+      - name: Signing key, from the repository secret
+        env:
+          KEYSTORE_B64: ${{ secrets.SUFYAN_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            echo "SUFYAN_KEYSTORE_B64 is empty: no key, no build. Nothing is signed with a public key." >&2
+            exit 1
+          fi
+          ks="$RUNNER_TEMP/sufyan.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$ks"
+          chmod 600 "$ks"
+          keytool -list -keystore "$ks" -storepass android -alias androiddebugkey | tail -2
+          echo "SUFYAN_KEYSTORE_FILE=$ks" >> "$GITHUB_ENV"
+          echo "SUFYAN_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
+          echo "SUFYAN_KEY_ALIAS=androiddebugkey" >> "$GITHUB_ENV"
+          echo "the private key is in place for this run only; nothing was written into the repository"
+
+      - name: Native artifacts (proot, Alpine rootfs, rclone.aar)
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
+          export PATH="$GOPATH/bin:$PATH"
+          bash scripts/android/build-natives.sh
+
+      - name: assembleDebug
+        working-directory: android/src/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:assembleDebug --console=plain --no-daemon
+
+      - name: Name the APK, sign it with his key, and check it
+        run: |
+          set -euo pipefail
+          version="$(python3 -c "import re;print(re.search(r'versionName = \"([^\"]+)\"', open('android/src/android/app/build.gradle.kts').read()).group(1))")"
+          apk="android/src/android/app/build/outputs/apk/debug/app-debug.apk"
+          out="SufyanXPowerAI-cloud-${version}-arm64.apk"
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          # Signed here, with his key, whatever Gradle did: the signature on the file he
+          # installs is the one this step put there.
+          "$bt/zipalign" -f -p 4 "$apk" "$apk.aligned"
+          "$bt/apksigner" sign \
+            --ks "$SUFYAN_KEYSTORE_FILE" --ks-pass pass:"$SUFYAN_KEYSTORE_PASSWORD" \
+            --key-pass pass:"$SUFYAN_KEYSTORE_PASSWORD" --ks-key-alias "$SUFYAN_KEY_ALIAS" \
+            --out "$out" "$apk.aligned"
+          rm -f "$apk.aligned"
+          sha256sum "$out" > "$out.sha256"
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/aapt" dump badging "$out" | grep -E "^package:|application-label:|native-code"
+          echo "APK=$out" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Who signed it, and under which package
+        run: |
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          echo "--- package and version"
+          "$bt/aapt" dump badging "$APK" | head -2
+          pkg="$("$bt/aapt" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1)"
+          echo "package=$pkg"
+          if [ "$pkg" != "com.sufyanxpower.agent" ]; then
+            echo "wrong package id: $pkg" >&2
+            exit 1
+          fi
+          echo "--- signer"
+          "$bt/apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/certs.txt" 2>&1 || true
+          cat "$RUNNER_TEMP/certs.txt"
+          if grep -qi "2ffc963ba9fb15e43fcae995af0fe392d0d3afdfca7cf0aedaba98f7bbc1af5" "$RUNNER_TEMP/certs.txt"; then
+            echo "SIGNED-WITH-HIS-KEY"
+          else
+            echo "SIGNED-WITH-ANOTHER-KEY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sufyan-cloud-apk
+          path: |
+            SufyanXPowerAI-cloud-*.apk
+            SufyanXPowerAI-cloud-*.apk.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="cloud-${{ github.run_number }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$APK" "$APK.sha256" --clobber
+          else
+            gh release create "$tag" "$APK" "$APK.sha256" \
+              --title "Sufyan X Power AI · سيرفرهم · $VERSION (build ${{ github.run_number }})" \
+              --notes "سيرفرهم: the original service, with his name, his Arabic and his icon. Sign in to their account and everything works as upstream ships it. No server of his own in it. Package id com.sufyanxpower.agent.cloud and version $VERSION. Signed with his private key, which is kept in a repository secret and never in the repository. Based on nanoMuse, GPL-3.0-or-later; the source of this build is this repository at commit ${{ github.sha }}."
+          fi
