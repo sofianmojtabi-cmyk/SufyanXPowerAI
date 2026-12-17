@@ -151,7 +151,15 @@ def names_in_strings() -> None:
             lambda m: m.group(1) + re.sub(r"\s*·\s*github\.com/\S+", "", m.group(2)) + m.group(3),
             text,
         )
+        # the service he signs into keeps its meaning, not its name: his account, and the
+        # computer he pairs with. The page itself, outside the app, still names itself.
+        for service, label in (("nanoMuse Cloud", "\u0627\u0644\u062d\u0633\u0627\u0628"),
+                               ("nanoMuse Desktop", "\u0627\u0644\u0643\u0645\u0628\u064a\u0648\u062a\u0631")):
+            new = re.sub(re.escape(service), label, new, flags=re.I)
+        new = re.sub(r"nanomuse/", "SufyanXPower/", new, flags=re.I)
         new = NAME_IN_TEXT.sub(APP_NAME, new)
+        # nothing in the string table carries the old name, in any case
+        new = re.sub(r"(?i)nanomuse", APP_NAME, new)
         # the Arabic translation writes his name in Arabic; this build writes it in English
         new = new.replace("\u0633\u0641\u064a\u0627\u0646 \u0627\u0643\u0633 \u0628\u0627\u0648\u0631", APP_NAME)
         if new != text:
