@@ -2132,6 +2132,57 @@ def no_shizuku(plain) -> None:
             plain.write(strings, out)
 
 
+def no_their_channels(plain) -> None:
+    """Their feedback channels leave the app: the GitHub issues link, the Telegram group, their email.
+
+    The sheet was already unreachable (nothing set its flag any more), but the addresses and the
+    two URLs were still string literals inside the APK. And two sentences he reads every time he
+    opens the app said the wrong thing: the balance row was still English, and the cloud-model
+    line named two model families instead of his labels.
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+    f = app / "src/main/java/com/openminis/app/ui/settings/SettingsScreen.kt"
+    if not f.exists():
+        plain.missing.append("SettingsScreen.kt (the feedback sheet)")
+        return
+    t = f.read_text(encoding="utf-8")
+    out, n1 = _re.subn(r"\n    var showFeedbackSheet by remember \{ mutableStateOf\(false\) \}\n", "\n", t, count=1)
+    out, n2 = _re.subn(r"\n    if \(showFeedbackSheet\) \{\n        ModalBottomSheet\(.*?\n    \}\n", "\n", out, count=1, flags=_re.S)
+    out, n3 = _re.subn(r"\n(?:/\*\*(?:(?!\*/).)*\*/\n)?private fun buildBugReportUrl\(\): String \{.*?\n\}\n", "\n", out, count=1, flags=_re.S)
+    out, n4 = _re.subn(r"\n(?:/\*\*(?:(?!\*/).)*\*/\n)?private fun buildFeedbackMailto\(\): String \{.*?\n\}\n", "\n", out, count=1, flags=_re.S)
+    if n1 + n2 + n3 + n4 < 4:
+        plain.missing.append("SettingsScreen.kt: the feedback sheet moved")
+        return
+    plain.write(f, out)
+
+    for strings in (app / "src/main/res").glob("values*/strings.xml"):
+        t = strings.read_text(encoding="utf-8")
+        out = t
+        for key in ("settings_submit_github_issues", "settings_feedback_telegram", "settings_feedback_email"):
+            out = _re.subn(r'[ \t]*<string name="' + key + r'"[^>]*>(?:(?!</string>).)*?</string>[^\n]*\n', "", out, flags=_re.S)[0]
+        if out != t:
+            plain.write(strings, out)
+
+    # the two sentences he actually reads
+    for strings in (app / "src/main/res").glob("values*/strings.xml"):
+        t = strings.read_text(encoding="utf-8")
+        out = t
+        out = out.replace(
+            '<string name="nm_cloud_row_remaining">%1$s left</string>',
+            '<string name="nm_cloud_row_remaining">باقي %1$s</string>',
+        )
+        out = _re.subn(
+            r'<string name="nm_setup_source_cloud_sub">(?:(?!</string>).)*</string>',
+            '<string name="nm_setup_source_cloud_sub">جوج نماذج كيجيو من السيرفر ديال الحساب: '
+            "SX Power Pro للدردشة و SX Power Vision لليدين. باش يجاوب خاصك رصيد ف الحساب، "
+            "ولا استعمل المفتاح ديالك.</string>",
+            out, count=1, flags=_re.S,
+        )[0]
+        if out != t:
+            plain.write(strings, out)
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -2167,6 +2218,7 @@ def main() -> int:
     restricted_note(plain)                  # and where Android hides the switch
     hands_persist(plain)                    # and the hands stay on, said to the model
     no_shizuku(plain)                       # and Shizuku leaves the app
+    no_their_channels(plain)                # and their feedback channels leave too
     hands_no_ask(plain)                     # and Enter in a search box is just a search
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
