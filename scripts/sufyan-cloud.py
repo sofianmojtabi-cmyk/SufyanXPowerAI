@@ -2618,6 +2618,13 @@ def no_privacy_links(plain) -> None:
     if n1 + n2 < 2:
         plain.missing.append("DataControlsScreen.kt: the privacy rows moved")
         return
+    # the cut above took the record line with the privacy row; the delete card still counts it
+    out = out.replace(
+        "            val held = maxOf(a?.samples ?: 0, record?.turns ?: 0)",
+        "            val record = a?.record?.takeIf { signedIn && it.on }\n"
+        "            val held = maxOf(a?.samples ?: 0, record?.turns ?: 0)",
+        1,
+    )
     plain.write(f, out)
 
 
@@ -2647,17 +2654,16 @@ def signin_says_the_host(plain) -> None:
             )'''
     new = '''            // SUFYAN: he hears the host before he types a password.
             val nmHost = RelayAddress.display(SufyanCloud.baseUrl(context))
+            val nmTitle = stringResource(R.string.nm_cloud_signin_title)
+            val nmTitleSpoken = nmTitle + ". " + context.getString(R.string.nm_cloud_server_now, nmHost)
             Text(
-                text = stringResource(R.string.nm_cloud_signin_title),
+                text = nmTitle,
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = onSurface,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.semantics {
-                    contentDescription = stringResource(R.string.nm_cloud_signin_title) + ". " +
-                        context.getString(R.string.nm_cloud_server_now, nmHost)
-                },
+                modifier = Modifier.semantics { contentDescription = nmTitleSpoken },
             )'''
     if old not in t:
         plain.missing.append("CloudSignInScreen.kt: the sign-in title moved")
