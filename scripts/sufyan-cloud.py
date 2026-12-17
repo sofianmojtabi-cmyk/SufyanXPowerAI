@@ -2469,6 +2469,103 @@ def no_upstream_handles(plain) -> None:
         plain.write(srv, t)
 
 
+def one_scheme(plain) -> None:
+    """Every link the app writes, reads and answers is his scheme, and the old one still reads.
+
+    The sweep that renamed the links left the vocabulary behind them half-renamed: the app still
+    compared a link against their scheme, so a link it had just written came back unrecognised.
+    Now `sufyan` is the one name it writes, and the older `minis` is still read so a conversation
+    saved before the rename keeps its pictures and its links.
+    """
+    app = plain.JAVA.parents[2]
+    own = "com.sufyanxpower.engine.deeplink.OwnScheme"
+
+    def edit(names, pairs, label):
+        f = None
+        for name in names:
+            for path in (app / "src/main/java").rglob(name):
+                f = path
+                break
+            if f is not None:
+                break
+        if f is None:
+            plain.missing.append(label + ": the file is gone")
+            return
+        t = f.read_text(encoding="utf-8")
+        for pair in pairs:
+            a, b = pair[0], pair[1]
+            required = len(pair) < 3 or pair[2]
+            if a in t:
+                t = t.replace(a, b)
+            elif b not in t and required:
+                plain.missing.append(label + ": the anchor moved")
+                return
+        plain.write(f, t)
+
+    edit(("OwnScheme.kt",), (
+        ("    /** Upstream's in-app vocabulary; never registered with the system. */",
+         "    /** The one name the app writes in a link; the manifest registers it too. */"),
+        ('    const val INTERNAL = "minis"',
+         '    const val INTERNAL = "sufyan"\n\n'
+         '    /** The name older builds and saved conversations still carry; read, never written. */\n'
+         '    const val LEGACY = "minis"'),
+        ("        return s == INTERNAL || s == SYSTEM",
+         "        return s == INTERNAL || s == SYSTEM || s == LEGACY"),
+        ("    fun internal(scheme: String?): String? = if (scheme?.lowercase() == SYSTEM) INTERNAL else scheme",
+         "    fun internal(scheme: String?): String? =\n"
+         "        if (scheme?.lowercase() == SYSTEM || scheme?.lowercase() == LEGACY) INTERNAL else scheme"),
+        ("Inside the app a link is `sufyan://\u2026`: that is upstream's vocabulary, shared with the sandbox",
+         "Inside the app a link is `sufyan://\u2026`, shared with the sandbox", False),
+        ("A `sufyan://\u2026` link coming in from outside means the same as its `sufyan://\u2026` form; a link",
+         "A `minis://\u2026` link from an older build or an old conversation means the same thing; a link",
+         False),
+        ("    /** `sufyan://x` read as `sufyan://x`; any other scheme is left as written. */",
+         "    /** The internal scheme: `sufyan` and the older `minis` both read as `sufyan`. */", False),
+        ("    /** The `sufyan://\u2026` form of [url] when it is a `sufyan://\u2026` link; otherwise [url] itself. */",
+         "    /** The internal form of [url] when it is the registered `sufyan://\u2026` link; otherwise [url]. */",
+         False),
+    ), "OwnScheme.kt")
+
+    edit(("MinisImageFetcher.kt", "SufyanImageFetcher.kt", "NmImageFetcher.kt"), (
+        ('            if (data.scheme != "minis") return null',
+         '            if (!' + own + '.isOwn(data.scheme)) return null'),
+    ), "the image fetcher")
+
+    edit(("BrowserUseManager.kt",), (
+        ('                if (url.scheme != "minis") return null',
+         '                if (!' + own + '.isOwn(url.scheme)) return null'),
+    ), "BrowserUseManager.kt")
+
+    edit(("MinisOpenUrlBroker.kt", "SufyanOpenUrlBroker.kt"), (
+        ('return s == "http" || s == "https" || s == "about" || s == "minis"',
+         'return s == "http" || s == "https" || s == "about" || s == "sufyan" || s == "minis"'),
+    ), "the open-url broker")
+
+    edit(("ChatLinkResolver.kt",), (
+        ('            "minis" -> {', '            "minis", "sufyan" -> {'),
+    ), "ChatLinkResolver.kt")
+
+    edit(("WebPreviewShortcut.kt",), (
+        ('            .scheme("minis")', '            .scheme("sufyan")'),
+    ), "WebPreviewShortcut.kt")
+
+    edit(("ChatCheckIns.kt",), (
+        ('Uri.Builder().scheme("minis")', 'Uri.Builder().scheme("sufyan")'),
+    ), "ChatCheckIns.kt")
+
+
+
+def sandbox_prompt(plain) -> None:
+    """The prompt inside the sandbox shell says his name too."""
+    app = plain.JAVA.parents[2]
+    for f in (app / "src/main/assets").rglob("sx.sh"):
+        if f.name != "sx.sh":
+            continue
+        text = f.read_text(encoding="utf-8")
+        if "@minis:" in text:
+            plain.write(f, text.replace("@minis:", "@sufyan:"))
+
+
 def rename_packages(plain) -> None:
     """The last upstream trace: the Java package paths themselves.
 
@@ -2827,7 +2924,9 @@ def main() -> int:
     licences_in_apk(plain)                  # and the licence and notice files travel inside
     no_their_ads(plain)                     # and their announcements and star nudge leave
     no_upstream_handles(plain)              # and the deep links, the debug client and the token
+    one_scheme(plain)                       # and one scheme the app writes and reads
     rename_packages(plain)                  # and the package paths stop naming them
+    sandbox_prompt(plain)                   # and the prompt in the sandbox shell
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
