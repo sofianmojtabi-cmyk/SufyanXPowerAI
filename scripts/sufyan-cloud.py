@@ -303,6 +303,66 @@ def scrub(plain) -> None:
                 plain.write(xml, t)
 
 
+# ------------------------------------------------- the words on the way in, in his language
+# The first screens a new person meets are the sign-in window and the password step, and
+# upstream left them in English inside the second string file. A blind reader gets no
+# second chance at a form he cannot see, so every control he meets is in Darija.
+WORDS = {
+    "nm_cloud_signin_title": "\u062f\u062e\u0644 \u0644\u0644\u062d\u0633\u0627\u0628 \u062f\u064a\u0627\u0644\u0643",
+    "nm_cloud_signin_subtitle": "\u0643\u0648\u062f \u0643\u064a\u0648\u0635\u0644\u0643 \u0641\u0627\u0644\u062a\u064a\u0644\u064a\u0641\u0648\u0646 \u0648\u0644\u0627 \u0641\u0627\u0644\u0628\u0631\u064a\u062f\u060c \u0648\u0644\u0627 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0625\u0644\u0627 \u062d\u0637\u0651\u064a\u062a\u064a\u0647\u0627.",
+    "nm_cloud_mode_code": "\u0628\u0643\u0648\u062f",
+    "nm_cloud_mode_password": "\u0628\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631",
+    "nm_cloud_code": "\u0627\u0644\u0643\u0648\u062f",
+    "nm_cloud_send_code": "\u0635\u064a\u0641\u0637 \u0627\u0644\u0643\u0648\u062f",
+    "nm_cloud_resend": "\u0639\u0627\u0648\u062f \u0635\u064a\u0641\u0637",
+    "nm_cloud_resend_in": "\u0639\u0627\u0648\u062f \u0645\u0646 \u0628\u0639\u062f %1$d \u062b\u0627\u0646\u064a\u0629",
+    "nm_cloud_verify": "\u062f\u062e\u0644",
+    "nm_cloud_forgot_password": "\u0646\u0633\u064a\u062a\u064a \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631\u061f \u062f\u062e\u0644 \u0628\u0627\u0644\u0643\u0648\u062f",
+    "nm_cloud_password": "\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631",
+    "nm_cloud_sign_in_ended": "\u062a\u0633\u0627\u0644\u062a \u0627\u0644\u062c\u0644\u0633\u0629 \u062f\u064a\u0627\u0644\u0643 \u0641 \u0647\u0627\u062f \u0627\u0644\u062a\u064a\u0644\u064a\u0641\u0648\u0646. \u0639\u0627\u0648\u062f \u062f\u062e\u0644 \u0628\u0627\u0634 \u062a\u0643\u0645\u0651\u0644\u061b \u0627\u0644\u062f\u0631\u062f\u0634\u0627\u062a \u062f\u064a\u0627\u0644\u0643 \u0645\u062d\u0641\u0648\u0638\u064a\u0646 \u0647\u0646\u0627 \u062d\u062a\u0649 \u062a\u0639\u0627\u0648\u062f \u062a\u062f\u062e\u0644.",
+    "nm_cloud_password_new": "\u0643\u0644\u0645\u0629 \u0633\u0631 \u062c\u062f\u064a\u062f\u0629 (8 \u062d\u0631\u0648\u0641 \u0648\u0644\u0627 \u0632\u064a\u0627\u062f\u0629)",
+    "nm_cloud_password_confirm": "\u0639\u0627\u0648\u062f \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u062c\u062f\u064a\u062f\u0629",
+    "nm_cloud_err_password_short": "\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u062e\u0627\u0635\u0647\u0627 8 \u062d\u0631\u0648\u0641 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644.",
+    "nm_cloud_password_mismatch": "\u0643\u0644\u0645\u062a\u064a\u0646 \u0627\u0644\u0633\u0631 \u0645\u0627 \u0645\u062a\u0633\u0627\u0648\u064a\u064a\u0646\u0634.",
+    "nm_cloud_server_url": "\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0633\u064a\u0631\u0641\u0631",
+    "nm_cloud_server_check": "\u062a\u062d\u0642\u0651\u0642",
+    "nm_cloud_server_ok": "%1$s \u062c\u0627\u0648\u0628: \u0627\u0644\u0633\u064a\u0631\u0641\u0631 %2$s.",
+    "nm_cloud_server_bad_url": "\u062f\u062e\u0644 \u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0633\u064a\u0631\u0641\u0631\u060c \u0628\u062d\u0627\u0644 https://example.com.",
+    "nm_cloud_server_unreachable": "\u0645\u0627 \u062c\u0627\u0648\u0628 \u062d\u062a\u0649 \u0633\u064a\u0631\u0641\u0631 \u0641 %1$s. \u062a\u062d\u0642\u0651\u0642 \u0645\u0646 \u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0648\u0645\u0646 \u0623\u0646 \u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u062e\u062f\u0651\u0627\u0645.",
+    "nm_cloud_server_https": "\u0627\u0633\u062a\u0639\u0645\u0644 https \u0625\u0644\u0627 \u0643\u0627\u0646 \u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u062e\u0627\u0631\u062c \u0627\u0644\u0634\u0628\u0643\u0629 \u062f\u064a\u0627\u0644\u0643. http \u0645\u0642\u0628\u0648\u0644 \u0641 \u0639\u0646\u0648\u0627\u0646 \u062e\u0627\u0635.",
+    "nm_cloud_server_use": "\u0627\u0633\u062a\u0639\u0645\u0644 \u0647\u0627\u062f \u0627\u0644\u0633\u064a\u0631\u0641\u0631",
+    "nm_cloud_server_now": "\u0627\u0644\u0633\u064a\u0631\u0641\u0631: %1$s",
+    "nm_cloud_server_default": "\u0631\u062c\u0639 \u0644\u0644\u062d\u0633\u0627\u0628",
+    "nm_device_chats": "\u0627\u0644\u062f\u0631\u062f\u0634\u0627\u062a \u062f\u064a\u0627\u0644 \u0627\u0644\u0623\u062c\u0647\u0632\u0629",
+    "nm_avatar_title": "\u0627\u0644\u0648\u062c\u0647",
+}
+
+
+def say_it_in_darija(plain) -> None:
+    import re as _re
+    xml = plain.RES / "values" / "nm_strings.xml"
+    if not xml.exists():
+        plain.missing.append("values/nm_strings.xml (the sign-in words)")
+        return
+    text = xml.read_text(encoding="utf-8")
+    hit = 0
+
+    def one(m):
+        nonlocal hit
+        key = m.group(1)
+        if key in WORDS:
+            hit += 1
+            return '<string name="' + key + '">' + WORDS[key] + "</string>"
+        return m.group(0)
+
+    new = _re.sub(r'<string name="([^"]+)"[^>]*>.*?</string>', one, text, flags=_re.S)
+    if hit != len(WORDS):
+        plain.missing.append("nm_strings.xml: %d of %d sign-in words found" % (hit, len(WORDS)))
+    if new != text:
+        plain.write(xml, new)
+
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -321,6 +381,7 @@ def main() -> int:
     model_labels(plain)                     # his labels on their models
     brand_and_notice(plain)                 # no brand in the words, and where the account is
     scrub(plain)                            # the last strings that still said the project name
+    say_it_in_darija(plain)                 # the sign-in window and the password step, in Darija
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
