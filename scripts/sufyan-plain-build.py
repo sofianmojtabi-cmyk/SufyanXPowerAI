@@ -861,6 +861,47 @@ def no_update_check() -> None:
     write(f, text.replace(old2, new2, 1))
 
 
+# ------------------------------------------------ no tappable door to their site either
+# A link he can tap is still their door. The addresses are blanked, so nothing in the app
+# opens their site, their download page, their docs or their invite page.
+def no_their_links() -> None:
+    edits = [
+        ("io/github/nanomuse/ui/reach/ComputersScreen.kt",
+         'const val DESKTOP_DOWNLOAD_URL = "https://nanomuse.cn/#download"',
+         'const val DESKTOP_DOWNLOAD_URL = ""'),
+        ("io/github/nanomuse/ui/cloud/AllowanceWaysCard.kt",
+         'const val OWN_KEY_DOCS = "https://nanomuse.cn/own-key"',
+         'const val OWN_KEY_DOCS = ""'),
+        ("io/github/nanomuse/ui/cloud/AllowanceWaysCard.kt",
+         '"https://nanomuse.cn/web/?invite=" + account?.inviteCode.orEmpty()',
+         '""'),
+        ("io/github/nanomuse/ui/cloud/CloudAccountScreen.kt",
+         'const val NOTICE_URL = "https://nanomuse.cn/#open-source"',
+         'const val NOTICE_URL = ""'),
+        ("io/github/nanomuse/ui/cloud/CloudAccountScreen.kt",
+         'val link = a.inviteUrl.ifBlank { "https://nanomuse.cn/web/?invite=" + a.inviteCode }',
+         'val link = ""'),
+        ("io/github/nanomuse/cloud/NanoMuseCloud.kt",
+         'const val PRIVACY_URL = "https://nanomuse.cn/privacy/"',
+         'const val PRIVACY_URL = ""'),
+        ("io/github/nanomuse/reach/Computers.kt",
+         'install nanoMuse Desktop there (https://nanomuse.cn/#download) and sign in',
+         'install it there and sign in'),
+    ]
+    for rel, old, new in edits:
+        f = JAVA / rel
+        if not f.exists():
+            missing.append(rel + " (their link)")
+            continue
+        text = f.read_text(encoding="utf-8")
+        if old not in text:
+            if new in text:
+                continue
+            missing.append(rel + ": the link line moved")
+            continue
+        write(f, text.replace(old, new, 1))
+
+
 def main() -> int:
     if not (APP / "build.gradle.kts").exists():
         print("run me from the repository root (app/build.gradle.kts not found)", file=sys.stderr)
@@ -906,6 +947,7 @@ def main() -> int:
     about_rows()
     service_labels()
     no_update_check()
+    no_their_links()
     icon()
 
     for path in base.changed:
