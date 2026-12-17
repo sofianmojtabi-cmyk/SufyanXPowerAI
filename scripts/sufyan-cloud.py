@@ -2577,6 +2577,135 @@ def composer_only_attach(plain) -> None:
     plain.write(chat, out)
 
 
+def no_privacy_links(plain) -> None:
+    """Their privacy policy link and their data-sharing row leave the data screen.
+
+    The link opened their policy on their site, and the row above it asked him to send samples
+    of his own use back to them. He wants neither: the screen keeps the delete control and
+    nothing that points at them.
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+    f = None
+    for path in (app / "src/main/java").rglob("DataControlsScreen.kt"):
+        f = path
+        break
+    if f is None:
+        plain.missing.append("DataControlsScreen.kt (the privacy link)")
+        return
+    t = f.read_text(encoding="utf-8")
+    out, n1 = _re.subn(
+        r"\n            val privacy = a\?\.privacyUrl.*?\n            \)\n",
+        "\n", t, count=1, flags=_re.S,
+    )
+    out, n2 = _re.subn(
+        r"\n            val on = signedIn && a\?\.contribute == true\n            MuseCard \{\n                MuseRow\(\n                    title = stringResource\(R\.string\.nm_data_improve\),.*?\n            \}\n",
+        "\n", out, count=1, flags=_re.S,
+    )
+    if n1 + n2 < 2:
+        plain.missing.append("DataControlsScreen.kt: the privacy rows moved")
+        return
+    plain.write(f, out)
+
+
+def signin_says_the_host(plain) -> None:
+    """Before he types a password, the screen reader says which host he is signing in to.
+
+    The host was only a small line of text under the field, easy to miss with a screen reader.
+    Now the title itself carries it: the node he lands on first says «دخل للحساب ديالك» and the
+    address of the server he is handing his credentials to.
+    """
+    app = plain.JAVA.parents[2]
+    f = None
+    for path in (app / "src/main/java").rglob("CloudSignInScreen.kt"):
+        f = path
+        break
+    if f is None:
+        plain.missing.append("CloudSignInScreen.kt (the sign-in host)")
+        return
+    t = f.read_text(encoding="utf-8")
+    old = '''            Text(
+                text = stringResource(R.string.nm_cloud_signin_title),
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = onSurface,
+                textAlign = TextAlign.Center,
+            )'''
+    new = '''            // SUFYAN: he hears the host before he types a password.
+            val nmHost = RelayAddress.display(inUse)
+            Text(
+                text = stringResource(R.string.nm_cloud_signin_title),
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics {
+                    contentDescription = stringResource(R.string.nm_cloud_signin_title) + ". " +
+                        context.getString(R.string.nm_cloud_server_now, nmHost)
+                },
+            )'''
+    if old not in t:
+        plain.missing.append("CloudSignInScreen.kt: the sign-in title moved")
+        return
+    t = t.replace(old, new, 1)
+    # the server line itself becomes one readable node too
+    old2 = '''            Text(
+                text = stringResource(R.string.nm_cloud_server_now, RelayAddress.display(inUse)),
+                fontSize = 12.sp,
+                color = muted,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+            )'''
+    new2 = '''            Text(
+                text = stringResource(R.string.nm_cloud_server_now, RelayAddress.display(inUse)),
+                fontSize = 12.sp,
+                color = muted,
+                modifier = Modifier.weight(1f).padding(start = 4.dp)
+                    .semantics { contentDescription = context.getString(R.string.nm_cloud_server_now, RelayAddress.display(inUse)) },
+            )'''
+    if old2 in t:
+        t = t.replace(old2, new2, 1)
+    if "import androidx.compose.ui.semantics.contentDescription" not in t:
+        t = t.replace("import androidx.compose.ui.semantics.semantics",
+                      "import androidx.compose.ui.semantics.contentDescription\nimport androidx.compose.ui.semantics.semantics", 1)
+    if "import androidx.compose.ui.semantics.semantics" not in t:
+        t = t.replace("import androidx.compose.ui.unit.dp",
+                      "import androidx.compose.ui.semantics.contentDescription\nimport androidx.compose.ui.semantics.semantics\nimport androidx.compose.ui.unit.dp", 1)
+    plain.write(f, t)
+
+
+def arabic_labels(plain) -> None:
+    """The approval gate learns his language.
+
+    The three label lists that stop a tap were Chinese and English only. On an Arabic phone the
+    button that sends, deletes or pays says «إرسال», «حذف», «ادفع» — and none of those matched,
+    so the gate would have let them through. The Arabic and Darija words are added to all three.
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+    f = None
+    for path in (app / "src/main/java").rglob("TapWords.kt"):
+        f = path
+        break
+    if f is None:
+        plain.missing.append("TapWords.kt (the Arabic labels)")
+        return
+    t = f.read_text(encoding="utf-8")
+    if "ادفع" in t:
+        return
+    money = "ادفع|أدفع|الدفع|دفع|خلّص|خلاص|شراء|اشتر|اشترك|اشتراك|سلة|اطلب|تأكيد الطلب|تحويل|حوالة|تبرع|حجز|احجز|تجديد|رصيد|فاتورة|"
+    destructive = "حذف|احذف|مسح|امسح|إزالة|ازالة|حيّد|تحيد|إلغاء|الغاء|ألغ|تفريغ|استرجاع|تسجيل الخروج|"
+    outbound = "إرسال|ارسال|أرسل|ابعث|صيفط|نشر|انشر|تعليق|مشاركة|شارك|تقديم|رد على|"
+    for name, words in (("moneyTap", money), ("destructiveTap", destructive), ("outboundTap", outbound)):
+        pattern = r'(val ' + name + r' = Regex\(\s*")'
+        t, n = _re.subn(pattern, lambda m: m.group(1) + words, t, count=1)
+        if n == 0:
+            plain.missing.append("TapWords.kt: " + name + " moved")
+            return
+    plain.write(f, t)
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -2614,6 +2743,9 @@ def main() -> int:
     hands_no_ask(plain)                     # and Enter in a search box is just a search
     chat_header(plain)                      # and the row on the chat reads «قائمة والخيارات»
     composer_only_attach(plain)             # and beside the composer: field, attach, send
+    no_privacy_links(plain)                 # and their privacy link and data-sharing row go
+    signin_says_the_host(plain)             # and the sign-in screen says the host out loud
+    arabic_labels(plain)                    # and the approval gate reads his language
     no_shizuku(plain)                       # and Shizuku leaves the app
     no_their_channels(plain)                # and their feedback channels leave too
     licences_in_apk(plain)                  # and the licence and notice files travel inside
