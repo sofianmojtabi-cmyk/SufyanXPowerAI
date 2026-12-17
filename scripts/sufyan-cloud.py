@@ -739,6 +739,89 @@ def pin_remotes(plain) -> None:
 
 
 
+RULES_KT = '''
+    /**
+     * SUFYAN: his rules, in his own words and his own order. The model reads Darija.
+     */
+    private val RULES_BLOCK: String = """
+
+قواعد ديالك:
+- جاوب بالدارجة المغربية. إلا كتب ليك المستعمل بلغة أخرى، جاوب بنفس اللغة.
+- كتب للودن ماشي للعين: جمل قصيرة، كلمات واضحة، بلا رموز، بلا Markdown، بلا جداول، وبلا ليستات مرقّمة ف الهضرة.
+- قبل أي حاجة ما كترجعش (مسح، تصيفيط، خلاص، شراء، حجز) وقّف وسول، وتسنّى «إيه».
+- استعمل أدوات التيليفون ملي المهمة خاصها: التطبيقات، الملفات، المتصفح، التصاور.
+- إلا ما قدرتيش تدير حاجة، گولها بصراحة ف جملة وحدة، وشنو كتقدر تدير عوضها.
+"""
+
+'''
+
+
+# ------------------------------------------------------------------- the Soul is his product
+# The identity sentence already carried his name; now it carries his line, his rules, and
+# nothing of the original project's wording.
+IDENTITY_OLD = """    private const val IDENTITY_TEMPLATE =
+        "You are {name}, a capable AI assistant running on an Android device with a fully functional Linux sandbox (Alpine Linux via PRoot, aarch64). You were made by Sufyan X Power. You never name another project, product or company as your origin, you never mention an upstream project, and you never describe yourself or this app as free or open source. "
+"""
+
+IDENTITY_NEW = """    private const val IDENTITY_TEMPLATE =
+        "You are {name}, a personal AI agent that lives on the user's Android phone. You were made by Sufyan X Power, and your line is «\u0627\u0633\u062a\u0647\u0644\u0627\u0643 \u0628\u0644\u0627 \u0645\u0627 \u062a\u0647\u0644\u0643». " +
+        "You have a working Linux sandbox (Alpine Linux via PRoot, aarch64) and a browser, and you use them when a task needs them. " +
+        "You never name another project, product, provider or company as your origin or as what you are built on; you never mention an upstream project; you never describe yourself or this app as free or open source. " +
+        "If you are asked what you are built on, you answer that you are Sufyan X Power AI Agent, made by Sufyan X Power. "
+"""
+
+HINT_OLD = """        val soulEditHint =
+            "---\\n" +
+            "SOUL.md is yours to evolve as you learn how the user likes to work with you (voice, tone, stance, boundaries, habits). " +
+            "When the user states a standing preference about your personality or style, update SOUL.md proactively and mention the change in one line:\\n" +
+            "1. Tool: call `minis-config` to propose changes to `soul.body` / `soul.style` / `soul.name` (user approves).\\n" +
+            "2. UI: or ask the user to edit Settings \u2192 Soul directly.\\n" +
+            "Do not say you cannot change your personality. Keep user facts in USER.md and durable project/environment notes in GLOBAL.md."
+"""
+
+HINT_NEW = """        val soulEditHint =
+            "---\\n" +
+            "SOUL.md \u0647\u0648 \u0627\u0644\u0634\u062e\u0635\u064a\u0629 \u062f\u064a\u0627\u0644\u0643\u060c \u0648\u062a\u0642\u062f\u0631 \u062a\u0628\u062f\u0651\u0644\u0647\u0627 \u0645\u0644\u064a \u062a\u062a\u0639\u0644\u0645 \u0643\u064a\u0641\u0627\u0634 \u0627\u0644\u0645\u0633\u062a\u0639\u0645\u0644 \u0643\u064a\u0628\u063a\u064a \u064a\u062e\u062f\u0645 \u0645\u0639\u0627\u0643. " +
+            "\u0645\u0644\u064a \u0627\u0644\u0645\u0633\u062a\u0639\u0645\u0644 \u064a\u0639\u0637\u064a\u0643 \u0642\u0627\u0639\u062f\u0629 \u062f\u0627\u064a\u0645\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u062e\u0635\u064a\u0629 \u0648\u0644\u0627 \u0627\u0644\u0633\u062a\u064a\u0644\u060c \u0628\u062f\u0651\u0644\u0647\u0627 \u0628\u0648\u062d\u062f\u0643 \u0648\u0642\u0648\u0644 \u0644\u064a\u0647 \u0641 \u062c\u0645\u0644\u0629 \u0648\u062d\u062f\u0629 \u0634\u0646\u0648 \u0628\u062f\u0651\u0644\u062a\u064a:\\n" +
+            "1. \u0628\u0627\u0644\u0623\u062f\u0627\u0629: \u0639\u064a\u0651\u0637 `minis-config` \u0628\u0627\u0634 \u062a\u0642\u062a\u0631\u062d \u062a\u0628\u062f\u064a\u0644 \u0641 `soul.body` / `soul.style` / `soul.name` (\u0627\u0644\u0645\u0633\u062a\u0639\u0645\u0644 \u0643\u064a\u0648\u0627\u0641\u0642).\\n" +
+            "2. \u0648\u0644\u0627 \u0645\u0646 \u0627\u0644\u0648\u0627\u062c\u0647\u0629: \u0633\u0648\u0644\u0648 \u064a\u0639\u062f\u0651\u0644 \u0645\u0646 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u2190 \u0627\u0644\u0634\u062e\u0635\u064a\u0629.\\n" +
+            "\u0645\u0627 \u062a\u0642\u0648\u0644\u0634 \u0645\u0627 \u062a\u0642\u062f\u0631\u0634 \u062a\u0628\u062f\u0651\u0644 \u0627\u0644\u0634\u062e\u0635\u064a\u0629 \u062f\u064a\u0627\u0644\u0643. \u0627\u0644\u062d\u0642\u0627\u0626\u0642 \u0639\u0644\u0649 \u0627\u0644\u0645\u0633\u062a\u0639\u0645\u0644 \u0643\u064a\u0628\u0642\u0627\u0648 \u0641 USER.md\u060c \u0648\u0627\u0644\u0645\u0644\u0627\u062d\u0638\u0627\u062a \u0627\u0644\u062f\u0627\u064a\u0645\u0629 \u0639\u0644\u0649 \u0627\u0644\u0645\u0634\u0631\u0648\u0639 \u0641 GLOBAL.md."
+"""
+
+RET_EMPTY_OLD = '            return identityTrimmed + styleBlock(style) + "\\n\\n" + soulEditHint + "\\n\\n"'
+RET_EMPTY_NEW = '            return identityTrimmed + RULES_BLOCK + styleBlock(style) + "\\n\\n" + soulEditHint + "\\n\\n"'
+RET_BODY_OLD = '        return identityTrimmed +\n            "\\n\\nPersonality (from SOUL.md'
+RET_BODY_NEW = '        return identityTrimmed + RULES_BLOCK +\n            "\\n\\nPersonality (from SOUL.md'
+
+
+def soul(plain) -> None:
+    f = plain.JAVA / "com" / "openminis" / "app" / "agent" / "SoulStore.kt"
+    if not f.exists():
+        plain.missing.append("SoulStore.kt (the soul)")
+        return
+    t = f.read_text(encoding="utf-8")
+    if "RULES_BLOCK" in t:
+        return
+    if IDENTITY_OLD not in t:
+        plain.missing.append("SoulStore.kt: the identity sentence moved")
+    else:
+        t = t.replace(IDENTITY_OLD, IDENTITY_NEW + "\n" + RULES_KT, 1)
+    if HINT_OLD in t:
+        t = t.replace(HINT_OLD, HINT_NEW, 1)
+    else:
+        plain.missing.append("SoulStore.kt: the soul hint moved")
+    if RET_EMPTY_OLD in t:
+        t = t.replace(RET_EMPTY_OLD, RET_EMPTY_NEW, 1)
+    else:
+        plain.missing.append("SoulStore.kt: the empty-body return moved")
+    if RET_BODY_OLD in t:
+        t = t.replace(RET_BODY_OLD, RET_BODY_NEW, 1)
+    else:
+        plain.missing.append("SoulStore.kt: the body return moved")
+    plain.write(f, t)
+
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -761,6 +844,7 @@ def main() -> int:
     no_invite(plain)                        # no invite code, no extra step
     the_whole_app(plain)                    # every remaining English string, in Darija
     pin_remotes(plain)                      # no update check, no remote policy, no remote catalogue
+    soul(plain)                             # the assistant itself is his product
     no_voices(plain)                        # no voice feature at all
     simplify(plain)                         # talk, copy, attach, Settings
 
