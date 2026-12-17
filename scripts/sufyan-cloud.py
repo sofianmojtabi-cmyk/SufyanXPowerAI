@@ -941,7 +941,15 @@ def rename_their_files(plain) -> None:
                 if name.lower() == "nanomuse":
                     src = os.path.join(dirpath, name)
                     dst = os.path.join(dirpath, "sufyanxpower")
-                    os.replace(src, dst)
+                    if os.path.isdir(dst):
+                        for child in os.listdir(src):
+                            target = os.path.join(dst, child)
+                            if os.path.exists(target):
+                                os.remove(target) if os.path.isfile(target) else None
+                            os.replace(os.path.join(src, child), target)
+                        os.rmdir(src)
+                    else:
+                        os.replace(src, dst)
                     moved += 1
     if moved == 0:
         plain.missing.append("the resources: no file carried their name to rename")
@@ -964,6 +972,47 @@ def rename_their_files(plain) -> None:
                 if n != t:
                     io.open(f, "w", encoding="utf-8").write(n)
     plain.changed.append("renamed %d files that carried their name" % moved)
+
+
+
+
+# ------------------------------------------------------------ one line, no row, no screen
+LEGAL_BLOCK = """        SettingsSection(header = "\u0642\u0627\u0646\u0648\u0646\u064a") {
+            SettingsRow(
+                icon = Icons.Outlined.Code,
+                iconColor = tileBlue,
+                title = "\u0627\u0644\u0631\u062e\u0635 \u0648\u0627\u0644\u0645\u0635\u062f\u0631",
+                subtitle = "GPL-3.0-or-later",
+                onClick = { showSufyanLicenses.value = true },
+                showDivider = false,
+                minHeight = 72.dp,
+            )
+        }
+"""
+
+LEGAL_LINE = """        Text(
+            "\u0647\u0627\u062f \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0641\u064a\u0647 \u0628\u0631\u0627\u0645\u062c \u062d\u0631\u0629 \u062a\u062d\u062a \u0631\u062e\u0635\u0629 GNU GPL. \u0627\u0644\u0631\u062e\u0635\u0629 \u0648\u0627\u0644\u062d\u0642\u0648\u0642 \u062f\u064a\u0627\u0644 \u0627\u0644\u0645\u0624\u0644\u0641\u064a\u0646 \u062f\u0627\u062e\u0644 \u0627\u0644\u0645\u0644\u0641\u0627\u062a.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+        )
+"""
+
+
+def legal_line(plain) -> None:
+    about = plain.JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "AboutScreen.kt"
+    if not about.exists():
+        plain.missing.append("AboutScreen.kt (the legal line)")
+        return
+    t = about.read_text(encoding="utf-8")
+    if LEGAL_LINE in t:
+        return
+    if LEGAL_BLOCK in t:
+        t = t.replace(LEGAL_BLOCK, LEGAL_LINE, 1)
+        plain.write(about, t)
+    else:
+        plain.missing.append("AboutScreen.kt: the legal section moved")
 
 
 
@@ -994,6 +1043,7 @@ def main() -> int:
     rename_their_files(plain)               # and no file name either
     no_voices(plain)                        # no voice feature at all
     simplify(plain)                         # talk, copy, attach, Settings
+    legal_line(plain)                       # one plain line, no row, no screen
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
