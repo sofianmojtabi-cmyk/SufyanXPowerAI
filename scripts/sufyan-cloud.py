@@ -1108,15 +1108,15 @@ object SufyanGuard {
 
     /** One word, with any run of spaces, dots, dashes or middots between its letters. */
     private fun loose(word: String): Regex {
-        val sep = "[\\s._\\-\\u00b7]*"
+        val sep = "[\\\\s._\\\\-\\\\u00b7]*"
         val body = word.map { Regex.escape(it.toString()) }.joinToString(sep)
         return Regex(body, RegexOption.IGNORE_CASE)
     }
 
     private val NAMES = listOf(loose("nanomuse"), loose("openminis"))
     private val CLAIMS = listOf(
-        Regex("open[\\s-]?source", RegexOption.IGNORE_CASE),
-        Regex("\u0645\u0641\u062a\u0648\u062d\\s*\u0627\u0644\u0645\u0635\u062f\u0631"),
+        Regex("open[\\\\s-]?source", RegexOption.IGNORE_CASE),
+        Regex("\u0645\u0641\u062a\u0648\u062d\\\\s*\u0627\u0644\u0645\u0635\u062f\u0631"),
     )
 
     fun sanitize(context: Context?, text: String): String {
