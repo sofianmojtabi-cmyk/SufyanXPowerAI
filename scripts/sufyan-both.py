@@ -220,17 +220,9 @@ def reachable(plain) -> None:
         text = g.read_text(encoding="utf-8")
         old = '        if (!Hands.enabled(context)) return refused("off", "Operating the screen is switched off in Settings \u2192 Hands.")\n'
         new = ('        if (!Hands.enabled(context)) {\n'
-               '            // SUFYAN: a refusal he cannot hear is a wall. One sentence, spoken, and\n'
-               '            // the switch is one tap away in Settings.\n'
-               '            runCatching {\n'
-               '                android.os.Handler(android.os.Looper.getMainLooper()).post {\n'
-               '                    android.widget.Toast.makeText(\n'
-               '                        context,\n'
-               '                        "\u0628\u0627\u0634 \u0646\u0642\u062f\u0631 \u0646\u0644\u0645\u0633 \u0627\u0644\u0634\u0627\u0634\u0629 \u062f\u064a\u0627\u0644\u0643\u060c \u062e\u0627\u0635\u0643 \u062a\u0634\u0639\u0644 \u00ab\u0627\u0644\u064a\u062f\u064a\u0646\u00bb \u0641 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a\u060c \u0648\u062a\u0639\u0637\u064a \u0625\u0630\u0646 \u0627\u0644\u0648\u0635\u0648\u0644 \u0648\u0625\u0630\u0646 \u0627\u0644\u0631\u0633\u0645 \u0641\u0648\u0642 \u0627\u0644\u062a\u0637\u0628\u064a\u0642\u0627\u062a.",\n'
-               '                        android.widget.Toast.LENGTH_LONG,\n'
-               '                    ).show()\n'
-               '                }\n'
-               '            }\n'
+               '            // SUFYAN: a refusal he cannot hear is a wall. A dialog, in Arabic,\n'
+               '            // whose button lands where the switch and both permissions are one tap.\n'
+               '            io.github.nanomuse.sufyan.SufyanHandsPrompt.ask()\n'
                '            return refused("off", "\u0627\u0644\u064a\u062f\u064a\u0646 \u0645\u0637\u0641\u064a\u064a\u0646. \u0642\u0648\u0644 \u0644\u0644\u0645\u0633\u062a\u0639\u0645\u0644 \u064a\u0634\u0639\u0644\u0647\u0645 \u0645\u0646 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u2190 \u0627\u0644\u064a\u062f\u064a\u0646\u060c \u0648\u064a\u0639\u0637\u064a \u0625\u0630\u0646 \u062e\u062f\u0645\u0629 \u0627\u0644\u0648\u0635\u0648\u0644 \u0648\u0625\u0630\u0646 \u0627\u0644\u0631\u0633\u0645 \u0641\u0648\u0642 \u0627\u0644\u062a\u0637\u0628\u064a\u0642\u0627\u062a.")\n'
                '        }\n')
         if old in text:
@@ -257,6 +249,111 @@ def reachable(plain) -> None:
         plain.write(h, t)
 
 
+# ------------------------------------- the hands dialog, and one computer row with two states
+HANDS_PROMPT_KT = '''package io.github.nanomuse.sufyan
+
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * SUFYAN: the agent needed the screen and the hands are off. One sentence, in his
+ * language, and a button that lands on the page where the switch and the two
+ * permissions are each one tap. Not a sentence pointing at Settings.
+ *
+ * Written by scripts/sufyan-both.py.
+ */
+object SufyanHandsPrompt {
+    val visible = MutableStateFlow(false)
+    fun ask() { visible.value = true }
+    fun done() { visible.value = false }
+}
+
+@Composable
+fun SufyanHandsPromptHost(onOpenHands: () -> Unit) {
+    val shown by SufyanHandsPrompt.visible.collectAsState()
+    if (!shown) return
+    AlertDialog(
+        onDismissRequest = { SufyanHandsPrompt.done() },
+        title = { Text("الليدين مطفيين") },
+        text = {
+            Text("باش نقدر نلمس الشاشة ديالك، خاصني نخدم الليدين: شعل السويتش وعطي جوج أذونات، خدمة الوصول والرسم فوق التطبيقات.")
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                SufyanHandsPrompt.done()
+                onOpenHands()
+            }) { Text("شعل اليدين") }
+        },
+        dismissButton = {
+            TextButton(onClick = { SufyanHandsPrompt.done() }) { Text("من بعد") }
+        },
+    )
+}
+'''
+
+
+def hands_dialog_and_computer(plain) -> None:
+    plain.write(plain.JAVA / "io" / "github" / "nanomuse" / "sufyan" / "SufyanHandsPrompt.kt", HANDS_PROMPT_KT)
+
+    f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "home" / "NanoMuseHome.kt"
+    if not f.exists():
+        plain.missing.append("NanoMuseHome.kt (hands dialog)")
+    else:
+        text = f.read_text(encoding="utf-8")
+        old = "    if (deviceChatId != null && phase == HomePhase.HOME) {\n"
+        if old in text:
+            plain.write(f, text.replace(old,
+                "    // SUFYAN: the agent needed the screen and the hands are off: one dialog, one tap.\n"
+                "    io.github.nanomuse.sufyan.SufyanHandsPromptHost(\n"
+                "        onOpenHands = { navController.safeNavigate(io.github.nanomuse.ui.hands.ROUTE_HANDS) },\n"
+                "    )\n" + old, 1))
+        else:
+            plain.missing.append("NanoMuseHome.kt: the device panel moved")
+
+    g = plain.JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "SettingsScreen.kt"
+    if not g.exists():
+        plain.missing.append("SettingsScreen.kt (computer row)")
+        return
+    text = g.read_text(encoding="utf-8")
+    old = ("                    io.github.nanomuse.ui.muse.MuseRow(\n"
+           "                        title = stringResource(R.string.nm_pc_title),\n"
+           "                        icon = Icons.Outlined.Computer,\n"
+           "                        value = if (computers == 0) stringResource(R.string.nm_pc_none_short) else computers.toString(),\n"
+           "                        onClick = onComputersClick,\n"
+           "                    )\n")
+    new = ("                    // SUFYAN: one row, two states. Signed in: their computers. Signed\n"
+           "                    // out: the machine that is already here, this phone's own terminal.\n"
+           "                    val signedInCloud = io.github.nanomuse.cloud.NanoMuseCloud.isSignedIn(context)\n"
+           "                    io.github.nanomuse.ui.muse.MuseRow(\n"
+           "                        title = stringResource(R.string.nm_pc_title),\n"
+           "                        icon = Icons.Outlined.Computer,\n"
+           "                        value = when {\n"
+           "                            signedInCloud -> if (computers == 0) stringResource(R.string.nm_pc_none_short) else computers.toString()\n"
+           "                            else -> stringResource(R.string.nm_pc_this_phone)\n"
+           "                        },\n"
+           "                        onClick = { if (signedInCloud) onComputersClick() else onTerminalClick() },\n"
+           "                    )\n")
+    if old in text:
+        plain.write(g, text.replace(old, new, 1))
+    else:
+        plain.missing.append("SettingsScreen.kt: the computer row moved")
+
+    h = plain.RES / "values" / "nm_strings.xml"
+    if not h.exists():
+        plain.missing.append("nm_strings.xml (computer row)")
+        return
+    text = h.read_text(encoding="utf-8")
+    if 'name="nm_pc_this_phone"' not in text:
+        plain.write(h, text.replace("</resources>",
+            '    <string name="nm_pc_this_phone">\u0647\u0627\u062f \u0627\u0644\u062a\u064a\u0644\u064a\u0641\u0648\u0646</string>\n</resources>', 1))
+
+
 def main() -> int:
     relay = load("sufyan_plain_relay", "sufyan-plain-relay.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -274,6 +371,7 @@ def main() -> int:
     relay.seed_six(plain)
     three_doors(plain)
     reachable(plain)
+    hands_dialog_and_computer(plain)
 
     # he asked for no invite step: the line and its field go, the rest of the sign-in stays
     f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "cloud" / "CloudSignInScreen.kt"
