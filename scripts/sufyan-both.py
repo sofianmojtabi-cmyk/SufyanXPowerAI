@@ -144,6 +144,119 @@ def three_doors(plain) -> None:
         plain.write(h, t)
 
 
+# ------------------------------------------- every service reachable, and hands that speak
+# He cannot read a log or hunt through menus: the browser's settings, the voices and the
+# hands are one tap from Settings, and a hands refusal says its one sentence out loud.
+def reachable(plain) -> None:
+    f = plain.JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "SettingsScreen.kt"
+    if not f.exists():
+        plain.missing.append("SettingsScreen.kt (reachable)")
+        return
+    text = f.read_text(encoding="utf-8")
+    t = text
+
+    old = "import androidx.compose.material.icons.outlined.AutoAwesome\n"
+    if old in t:
+        t = t.replace(old, old +
+            "import androidx.compose.material.icons.outlined.GraphicEq // SUFYAN: the voices row\n"
+            "import androidx.compose.material.icons.outlined.Public // SUFYAN: the browser row\n", 1)
+    else:
+        plain.missing.append("SettingsScreen.kt: the icon imports moved")
+
+    old = "    var showFeedbackSheet by remember { mutableStateOf(false) }\n"
+    if old in t:
+        t = t.replace(old, old +
+            "    // SUFYAN: the voice picker and the browser's own settings, both one tap from here.\n"
+            "    var showSufyanVoices by remember { mutableStateOf(false) }\n"
+            "    var showBrowserSettings by remember { mutableStateOf(false) }\n"
+            "    val browserSettingsPool = remember { com.openminis.app.browser.BrowserTabPool(context) }\n", 1)
+    else:
+        plain.missing.append("SettingsScreen.kt: the sheet state moved")
+
+    old = "                io.github.nanomuse.ui.settings.VersionRow()\n"
+    if old in t:
+        t = t.replace(old,
+            "                // SUFYAN: the build number lives in About. Here: the voices and the browser.\n"
+            "                io.github.nanomuse.ui.muse.MuseRow(\n"
+            "                    title = stringResource(R.string.nm_voices_title),\n"
+            "                    icon = Icons.Outlined.GraphicEq,\n"
+            "                    value = io.github.nanomuse.sufyan.SufyanVoices.currentLabel(context),\n"
+            "                    onClick = { showSufyanVoices = true },\n"
+            "                )\n"
+            "                io.github.nanomuse.ui.muse.MuseRowDivider()\n"
+            "                io.github.nanomuse.ui.muse.MuseRow(\n"
+            "                    title = stringResource(R.string.nm_browser_title),\n"
+            "                    icon = Icons.Outlined.Public,\n"
+            "                    onClick = { showBrowserSettings = true },\n"
+            "                )\n", 1)
+    else:
+        plain.missing.append("SettingsScreen.kt: the version row moved")
+
+    old = "    if (showFeedbackSheet) {\n"
+    if old in t:
+        t = t.replace(old,
+            "    // SUFYAN: the two sheets this page opens.\n"
+            "    io.github.nanomuse.sufyan.SufyanVoicesSheet(\n"
+            "        visible = showSufyanVoices,\n"
+            "        onDismiss = { showSufyanVoices = false },\n"
+            "    )\n"
+            "    if (showBrowserSettings) {\n"
+            "        com.openminis.app.ui.browser.BrowserSettingsSheet(\n"
+            "            tabPool = browserSettingsPool,\n"
+            "            onDismiss = { showBrowserSettings = false },\n"
+            "        )\n"
+            "    }\n\n" + old, 1)
+    else:
+        plain.missing.append("SettingsScreen.kt: the feedback sheet moved")
+
+    if t != text:
+        plain.write(f, t)
+
+    # the refusal speaks, once, in his language, and says where the switch is
+    g = plain.JAVA / "io" / "github" / "nanomuse" / "hands" / "HandsOffloadHandler.kt"
+    if not g.exists():
+        plain.missing.append("HandsOffloadHandler.kt")
+    else:
+        text = g.read_text(encoding="utf-8")
+        old = '        if (!Hands.enabled(context)) return refused("off", "Operating the screen is switched off in Settings \u2192 Hands.")\n'
+        new = ('        if (!Hands.enabled(context)) {\n'
+               '            // SUFYAN: a refusal he cannot hear is a wall. One sentence, spoken, and\n'
+               '            // the switch is one tap away in Settings.\n'
+               '            runCatching {\n'
+               '                android.os.Handler(android.os.Looper.getMainLooper()).post {\n'
+               '                    android.widget.Toast.makeText(\n'
+               '                        context,\n'
+               '                        "\u0628\u0627\u0634 \u0646\u0642\u062f\u0631 \u0646\u0644\u0645\u0633 \u0627\u0644\u0634\u0627\u0634\u0629 \u062f\u064a\u0627\u0644\u0643\u060c \u062e\u0627\u0635\u0643 \u062a\u0634\u0639\u0644 \u00ab\u0627\u0644\u064a\u062f\u064a\u0646\u00bb \u0641 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a\u060c \u0648\u062a\u0639\u0637\u064a \u0625\u0630\u0646 \u0627\u0644\u0648\u0635\u0648\u0644 \u0648\u0625\u0630\u0646 \u0627\u0644\u0631\u0633\u0645 \u0641\u0648\u0642 \u0627\u0644\u062a\u0637\u0628\u064a\u0642\u0627\u062a.",\n'
+               '                        android.widget.Toast.LENGTH_LONG,\n'
+               '                    ).show()\n'
+               '                }\n'
+               '            }\n'
+               '            return refused("off", "\u0627\u0644\u064a\u062f\u064a\u0646 \u0645\u0637\u0641\u064a\u064a\u0646. \u0642\u0648\u0644 \u0644\u0644\u0645\u0633\u062a\u0639\u0645\u0644 \u064a\u0634\u0639\u0644\u0647\u0645 \u0645\u0646 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u2190 \u0627\u0644\u064a\u062f\u064a\u0646\u060c \u0648\u064a\u0639\u0637\u064a \u0625\u0630\u0646 \u062e\u062f\u0645\u0629 \u0627\u0644\u0648\u0635\u0648\u0644 \u0648\u0625\u0630\u0646 \u0627\u0644\u0631\u0633\u0645 \u0641\u0648\u0642 \u0627\u0644\u062a\u0637\u0628\u064a\u0642\u0627\u062a.")\n'
+               '        }\n')
+        if old in text:
+            plain.write(g, text.replace(old, new, 1))
+        else:
+            plain.missing.append("HandsOffloadHandler.kt: the off refusal moved")
+
+    # the two row titles
+    h = plain.RES / "values" / "nm_strings.xml"
+    if not h.exists():
+        plain.missing.append("nm_strings.xml (reachable)")
+        return
+    text = h.read_text(encoding="utf-8")
+    t = text
+    for key, value in (
+        ("nm_voices_title", "\u0627\u0644\u0623\u0635\u0648\u0627\u062a"),
+        ("nm_browser_title", "\u0627\u0644\u0645\u062a\u0635\u0641\u062d"),
+    ):
+        if ('name="' + key + '"') in t:
+            continue
+        t = t.replace("</resources>",
+                      '    <string name="' + key + '">' + value + "</string>\n</resources>", 1)
+    if t != text:
+        plain.write(h, t)
+
+
 def main() -> int:
     relay = load("sufyan_plain_relay", "sufyan-plain-relay.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -160,6 +273,7 @@ def main() -> int:
     base.seed()
     relay.seed_six(plain)
     three_doors(plain)
+    reachable(plain)
 
     # he asked for no invite step: the line and its field go, the rest of the sign-in stays
     f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "cloud" / "CloudSignInScreen.kt"
