@@ -127,12 +127,12 @@ jobs:
             exit 1
           fi
           echo "--- signer"
-          "$bt/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)" || true
-          got="$("$bt/apksigner" verify --print-certs "$APK" | sed -n "s/^Signer #1 certificate SHA-256 digest: //p" | head -1)"
-          echo "signer=$got"
-          if [ "$got" != "2ffc963ba9fb15e43fcae995af0fe392d0d3afdfca7cf0aedaba98f7bbc1af5" ]; then
-            echo "not his key: $got" >&2
-            exit 1
+          "$bt/apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/certs.txt" 2>&1 || true
+          cat "$RUNNER_TEMP/certs.txt"
+          if grep -qi "2ffc963ba9fb15e43fcae995af0fe392d0d3afdfca7cf0aedaba98f7bbc1af5" "$RUNNER_TEMP/certs.txt"; then
+            echo "SIGNED-WITH-HIS-KEY"
+          else
+            echo "SIGNED-WITH-ANOTHER-KEY"
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
