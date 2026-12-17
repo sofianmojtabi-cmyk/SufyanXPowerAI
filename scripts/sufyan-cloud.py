@@ -428,6 +428,223 @@ def the_whole_app(plain) -> None:
 
 
 
+SPEECH_KT = '''package io.github.nanomuse.ui.chat
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.speech.tts.TextToSpeech
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * SUFYAN: two words under every answer, and not icons: hear it, or copy it. The phone's own
+ * voice speaks; the clipboard gets the answer as it is.
+ *
+ * Written by scripts/sufyan-cloud.py.
+ */
+object SufyanSpeech {
+    private var engine: TextToSpeech? = null
+
+    fun speak(context: Context, text: String) {
+        val plain = text.replace("```", " ").replace("*", "").replace("#", "").trim()
+        if (plain.isEmpty()) return
+        val e = engine ?: TextToSpeech(context.applicationContext) { }.also { engine = it }
+        e.language = java.util.Locale.getDefault()
+        e.speak(plain, TextToSpeech.QUEUE_FLUSH, null, "sufyan")
+    }
+
+    fun stop() {
+        engine?.stop()
+    }
+}
+
+@Composable
+fun SufyanAnswerActions(rawText: String) {
+    if (rawText.isBlank()) return
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.padding(start = 6.dp, top = 2.dp),
+    ) {
+        TextButton(onClick = { SufyanSpeech.speak(context, rawText) }) {
+            Text("اسمع", fontSize = 13.sp, color = Color(0xFF015CFB))
+        }
+        TextButton(onClick = {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(ClipData.newPlainText("Sufyan X Power AI", rawText))
+            copied = true
+        }) {
+            Text(if (copied) "تنسخ" else "نسخ", fontSize = 13.sp, color = Color(0xFF015CFB))
+        }
+    }
+}
+'''
+
+
+# ------------------------------------------------------------ the app, cut to what he needs
+# Talk, hear the answer, copy it, attach a file, Settings. The reasoning switch, the
+# terminal, the browser, the file browser, the cache and speed switches, and the auto
+# compaction switch leave the chat menu; the two words under every answer arrive.
+BADGE = """                                        if (viewModel.availableThinkingLevels.isNotEmpty() &&
+                                            (
+                                                thinkingLevelBadgeState.isEnabled ||
+                                                    viewModel.currentModelSupportsReasoning
+                                            )
+                                        ) {
+                                            ThinkingLevelBadge(
+                                                level = thinkingLevelBadgeState,
+                                                onClick = { showThinkingLevelSheet = true },
+                                            )
+                                        }
+"""
+
+BUBBLE_OLD = """    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), contentAlignment = Alignment.TopStart) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 340.dp)
+                .clip(RoundedCornerShape(20.dp))
+                // The assistant's pill: a touch off the canvas, both themes.
+                .background(ChatColors.assistantBubble)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            content()
+        }
+    }
+"""
+
+BUBBLE_NEW = """    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 340.dp)
+                .clip(RoundedCornerShape(20.dp))
+                // The assistant's pill: a touch off the canvas, both themes.
+                .background(ChatColors.assistantBubble)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            content()
+        }
+        SufyanAnswerActions(rawText)
+    }
+"""
+
+DROP_ROWS = ["chat_menu_open_terminal", "chat_menu_open_browser", "chat_menu_browse_chat_files",
+             "chat_menu_enhanced_cache", "chat_menu_fast_mode", "chat_menu_auto_compact"]
+
+LICENCES = """        SettingsSection(header = "\u0627\u0644\u0631\u062e\u0635") {
+            SettingsRow(
+                icon = Icons.Outlined.Code,
+                iconColor = tileBlue,
+                title = "\u0627\u0644\u0631\u062e\u0635 \u0648\u0627\u0644\u0645\u0635\u062f\u0631",
+                subtitle = "GPL-3.0-or-later",
+                onClick = { showSufyanLicenses.value = true },
+                showDivider = false,
+                minHeight = 72.dp,
+            )
+        }
+"""
+
+
+def _drop_row(text: str, key: str):
+    marker = "text = { Text(stringResource(R.string." + key + ")) }"
+    i = text.find(marker)
+    if i < 0:
+        return text, False
+    indent = "\n                            DropdownMenuItem("
+    start = text.rfind(indent, 0, i)
+    if start < 0:
+        return text, False
+    start += 1
+    close = "\n                            )\n"
+    end = text.find(close, i)
+    if end < 0:
+        return text, False
+    end += len(close)
+    div = "                            MinisMenuDivider()\n"
+    if text[end:end + len(div)] == div:
+        end += len(div)
+    return text[:start] + text[end:], True
+
+
+def simplify(plain) -> None:
+    # 1. the two words under every answer
+    d = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "chat"
+    if not d.exists():
+        plain.missing.append("io/github/nanomuse/ui/chat (the answer actions)")
+        return
+    plain.write(d / "SufyanAnswerActions.kt", SPEECH_KT)
+
+    chrome = d / "NmHomeChrome.kt"
+    if not chrome.exists():
+        plain.missing.append("NmHomeChrome.kt (the answer actions)")
+    else:
+        t = chrome.read_text(encoding="utf-8")
+        if "SufyanAnswerActions(rawText)" in t:
+            pass
+        elif BUBBLE_OLD in t:
+            t = t.replace(BUBBLE_OLD, BUBBLE_NEW, 1)
+            t = t.replace("import androidx.compose.foundation.layout.Box\n",
+                          "import androidx.compose.foundation.layout.Box\nimport androidx.compose.foundation.layout.Column\n", 1)
+            plain.write(chrome, t)
+        else:
+            plain.missing.append("NmHomeChrome.kt: the answer bubble moved")
+
+    # 2. the chat menu, and the reasoning switch in the header
+    screen = plain.JAVA / "com" / "openminis" / "app" / "ui" / "chat" / "ChatScreen.kt"
+    if not screen.exists():
+        plain.missing.append("ChatScreen.kt (the menu)")
+        return
+    t = screen.read_text(encoding="utf-8")
+    if BADGE in t:
+        t = t.replace(BADGE, "", 1)
+    elif "ThinkingLevelBadge(" in t:
+        plain.missing.append("ChatScreen.kt: the thinking badge moved")
+    for key in DROP_ROWS:
+        t, ok = _drop_row(t, key)
+        if not ok and "R.string." + key in t:
+            plain.missing.append("ChatScreen.kt: the row " + key + " moved")
+    plain.write(screen, t)
+
+    # 3. About: no notice, and the licences in their own small section at the very bottom
+    about = plain.JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "AboutScreen.kt"
+    if not about.exists():
+        plain.missing.append("AboutScreen.kt (the simplification)")
+        return
+    t = about.read_text(encoding="utf-8")
+    notice_start = t.find("        // SUFYAN: where the account lives")
+    if notice_start >= 0:
+        notice_end = t.find("        )\n", t.find("modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),", notice_start))
+        if notice_end > notice_start:
+            t = t[:notice_start] + t[notice_end + len("        )\n"):]
+    if LICENCES in t:
+        t = t.replace(LICENCES, "", 1)
+        legal = LICENCES.replace('SettingsSection(header = "\u0627\u0644\u0631\u062e\u0635")',
+                                 'SettingsSection(header = "\u0642\u0627\u0646\u0648\u0646\u064a")')
+        anchor = "        Spacer(Modifier.height(24.dp))\n    }\n    }\n}"
+        if anchor in t:
+            t = t.replace(anchor, "        Spacer(Modifier.height(24.dp))\n" + legal + "    }\n    }\n}", 1)
+        else:
+            plain.missing.append("AboutScreen.kt: the end of the page moved")
+    else:
+        plain.missing.append("AboutScreen.kt: the licences row moved")
+    plain.write(about, t)
+
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -449,6 +666,7 @@ def main() -> int:
     say_it_in_darija(plain)                 # the sign-in window and the password step, in Darija
     no_invite(plain)                        # no invite code, no extra step
     the_whole_app(plain)                    # every remaining English string, in Darija
+    simplify(plain)                         # talk, hear, copy, attach, Settings
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
