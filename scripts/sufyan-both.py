@@ -375,6 +375,30 @@ def identity(plain) -> None:
         plain.write(f, t)
 
 
+# ------------------------------------------- a missing tool is installed, not reported
+def install_rule(plain) -> None:
+    f = plain.JAVA / "com" / "openminis" / "app" / "ui" / "chat" / "ChatViewModel.kt"
+    if not f.exists():
+        plain.missing.append("ChatViewModel.kt (install rule)")
+        return
+    text = f.read_text(encoding="utf-8")
+    anchor = "- file_read: Read file contents (faster than cat).\n"
+    if anchor not in text:
+        plain.missing.append("ChatViewModel.kt: the tool list moved")
+        return
+    rule = (
+        "- SUFYAN: a tool that is not in the image is installed, not reported. When a command needs\n"
+        "  something that is missing (git, python3, ffmpeg, curl, a compiler), do not stop and do not\n"
+        "  ask: run `apk add --no-cache <package>` in the same turn, then run the command. Before it,\n"
+        "  say one short line in Darija naming what you are installing and that it needs internet, for\n"
+        "  example: \u00ab\u063a\u0627\u062f\u064a \u0646\u0646\u0635\u0628 git\u060c \u0647\u0627\u062f\u0634\u064a \u0643\u064a\u062d\u062a\u0627\u062c \u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a \u0634\u0648\u064a\u0629.\u00bb If the install fails because there is no network, say\n"
+        "  that in one line and carry on with whatever still works offline.\n"
+    )
+    if "SUFYAN: a tool that is not in the image is installed" in text:
+        return
+    plain.write(f, text.replace(anchor, rule + anchor, 1))
+
+
 def main() -> int:
     relay = load("sufyan_plain_relay", "sufyan-plain-relay.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -394,6 +418,7 @@ def main() -> int:
     reachable(plain)
     hands_dialog_and_computer(plain)
     identity(plain)
+    install_rule(plain)
 
     # he asked for no invite step: the line and its field go, the rest of the sign-in stays
     f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "cloud" / "CloudSignInScreen.kt"
