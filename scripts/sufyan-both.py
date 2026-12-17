@@ -371,6 +371,31 @@ def identity(plain) -> None:
             t = t.replace(old, new, 1)
         else:
             plain.missing.append("build.gradle.kts: " + old.strip() + " moved")
+
+    # The debug variant signs with the key handed in from the repository secret. The
+    # Android tool reads its debug keystore from the SDK home on a runner, not from the
+    # home directory the old workflow copied it into, which is why every earlier build
+    # carried a throwaway certificate and no build could upgrade the last one.
+    marker = "    defaultConfig {\n"
+    block = ("    signingConfigs {\n"
+             "        // SUFYAN: one key for every build, handed in at build time, never in the repo.\n"
+             "        val sufyanKey = System.getenv(\"SUFYAN_KEYSTORE_FILE\")\n"
+             "        if (!sufyanKey.isNullOrBlank()) {\n"
+             "            getByName(\"debug\") {\n"
+             "                storeFile = file(sufyanKey)\n"
+             "                storePassword = System.getenv(\"SUFYAN_KEYSTORE_PASSWORD\") ?: \"android\"\n"
+             "                keyAlias = System.getenv(\"SUFYAN_KEY_ALIAS\") ?: \"androiddebugkey\"\n"
+             "                keyPassword = System.getenv(\"SUFYAN_KEYSTORE_PASSWORD\") ?: \"android\"\n"
+             "            }\n"
+             "        }\n"
+             "    }\n\n")
+    if "SUFYAN: one key for every build" in t:
+        pass
+    elif marker in t:
+        t = t.replace(marker, block + marker, 1)
+    else:
+        plain.missing.append("build.gradle.kts: defaultConfig moved")
+
     if t != text:
         plain.write(f, t)
 
