@@ -17,6 +17,7 @@ over it.
 Run it from the repository root: python3 scripts/sufyan-plain.py
 """
 import importlib.util
+import os
 import re
 import sys
 from pathlib import Path
@@ -482,6 +483,112 @@ def brand_line() -> None:
     write(about, text.replace(old, new, 1))
 
 
+# ---------------------------------------------------------------- licences and source
+# GPLv3 asks for the notices where the interface can show them, and for the exact
+# corresponding source to be reachable by whoever gets the binary. One entry in About,
+# one navigation deep, in Arabic, with the English names kept as they are. Nothing on
+# the chat screen, nothing on the first screen.
+REPO = "https://github.com/sofianmojtabi-cmyk/SufyanXPowerAI"
+
+LICENSES_SCREEN = """
+
+// SUFYAN: the licences and the exact source of this build, for the people who get the APK.
+// One entry in About, one navigation deep, and nothing anywhere else.
+private const val SUFYAN_UPSTREAM = "nanoMuse"
+private const val SUFYAN_SOURCE = "%(source)s"
+private const val SUFYAN_UPSTREAM_SOURCE = "https://github.com/nano-muse/nanoMuse"
+
+@Composable
+fun SufyanLicensesScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    SettingsScaffold(title = "الرخص", onBack = onBack) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .androidx.compose.foundation.verticalScroll(androidx.compose.foundation.rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                "هاد التطبيق نسخة معدّلة من " + SUFYAN_UPSTREAM +
+                    "، مشروع حر تحت رخصة GNU General Public License.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                "الرخصة: GNU General Public License, version 3 or later (GPL-3.0-or-later).",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                "المشروع الأصلي: " + SUFYAN_UPSTREAM + " ، " + SUFYAN_UPSTREAM_SOURCE,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                "مصدر هاد البناء بالضبط: " + SUFYAN_SOURCE,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            androidx.compose.material3.TextButton(onClick = { openExternalUrl(context, SUFYAN_SOURCE) }) {
+                Text("حل رابط المصدر", color = MaterialTheme.colorScheme.primary)
+            }
+            Text(
+                "الإشعارات ديال الأطراف الأخرى كاينة ف الملفات داخل التطبيق: LICENSE، NOTICE، THIRD_PARTY_NOTICES.md.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
+"""
+
+
+def licences() -> None:
+    about = JAVA / "com/openminis/app/ui/settings/AboutScreen.kt"
+    if not about.exists():
+        missing.append("AboutScreen.kt (licences)")
+        return
+    text = about.read_text(encoding="utf-8")
+    if "SufyanLicensesScreen" in text:
+        return
+    sha = (os.environ.get("GITHUB_SHA") or "main").strip()
+    source = REPO + "/tree/" + sha
+
+    old_state = "    val tileBlue = Color(0xFF015CFB)\n"
+    new_state = (old_state +
+                 "    // SUFYAN: the licences screen, one navigation from here and nowhere else.\n"
+                 "    var showSufyanLicenses by remember { mutableStateOf(false) }\n"
+                 "    if (showSufyanLicenses) {\n"
+                 "        SufyanLicensesScreen(onBack = { showSufyanLicenses = false })\n"
+                 "        return\n"
+                 "    }\n")
+    if old_state in text:
+        text = text.replace(old_state, new_state, 1)
+    else:
+        missing.append("AboutScreen.kt: the About body moved")
+
+    anchor = "        // T122: surface the existing UpdateChecker entry on the About screen."
+    section = ('        SettingsSection(header = "الرخص") {\n'
+               '            SettingsRow(\n'
+               '                icon = Icons.Outlined.Code,\n'
+               '                iconColor = tileBlue,\n'
+               '                title = "الرخص والمصدر",\n'
+               '                subtitle = "GPL-3.0-or-later",\n'
+               '                onClick = { showSufyanLicenses = true },\n'
+               '                showDivider = false,\n'
+               '                minHeight = 72.dp,\n'
+               '            )\n'
+               '        }\n\n')
+    if anchor in text:
+        text = text.replace(anchor, section + anchor, 1)
+    else:
+        missing.append("AboutScreen.kt: the update comment moved")
+
+    text = text.rstrip("\n") + "\n" + (LICENSES_SCREEN % {"source": source})
+    write(about, text)
+
+
 def main() -> int:
     if not (APP / "build.gradle.kts").exists():
         print("run me from the repository root (app/build.gradle.kts not found)", file=sys.stderr)
@@ -521,6 +628,7 @@ def main() -> int:
     no_source_words()
     pictures_folder()
     brand_line()
+    licences()
 
     for path in base.changed:
         changed.append(path)
