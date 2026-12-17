@@ -1173,6 +1173,118 @@ def output_guard(plain) -> None:
 
 
 
+
+# ------------------------------------------------------------- the hands page, complete
+HANDS_OLD = """        PermissionRow(
+            icon = Icons.Outlined.Accessibility,
+            title = stringResource(R.string.nm_hands_need_a11y),
+            subtitle = stringResource(R.string.nm_hands_need_a11y_fix),
+            ok = readiness.serviceOn,
+            okLabel = stringResource(R.string.nm_hands_need_on),
+            onFix = { openAccessibilitySettings(context) },
+        )
+        Spacer(Modifier.height(10.dp))
+        PermissionRow(
+            icon = Icons.Outlined.Layers,
+            title = stringResource(R.string.nm_hands_need_overlay),
+            subtitle = stringResource(R.string.nm_hands_need_overlay_fix),
+            ok = readiness.overlayOk,
+            okLabel = stringResource(R.string.nm_hands_need_granted),
+            onFix = { openOverlaySettings(context) },
+        )
+"""
+
+HANDS_NEW = """        HandsPermissionRow(
+            title = stringResource(R.string.nm_hands_need_a11y),
+            what = "\u0643\u062a\u062e\u0644\u064a \u0627\u0644\u0645\u0633\u0627\u0639\u062f \u064a\u0634\u0648\u0641 \u0627\u0644\u0634\u0627\u0634\u0629 \u0648\u064a\u0644\u0645\u0633 \u0627\u0644\u0623\u0632\u0631\u0627\u0631 \u0648\u064a\u062d\u0628\u0633. \u0645\u0627 \u0643\u062a\u0634\u0648\u0641\u0634 \u0643\u0644\u0645\u0627\u062a \u0627\u0644\u0633\u0631 \u0648\u0644\u0627 \u0627\u0644\u0623\u0643\u0648\u0627\u062f \u0627\u0644\u0644\u064a \u0643\u062a\u0643\u062a\u0628.",
+            granted = readiness.serviceOn,
+            onOpen = { openAccessibilitySettings(context) },
+        )
+        Spacer(Modifier.height(10.dp))
+        HandsPermissionRow(
+            title = stringResource(R.string.nm_hands_need_overlay),
+            what = "\u0643\u062a\u062e\u0644\u064a \u0643\u0628\u0633\u0648\u0644\u0629 \u0641\u064a\u0647\u0627 \u00ab\u0648\u0642\u0651\u0641\u00bb \u062a\u0628\u0627\u0646 \u0641\u0648\u0642 \u0627\u0644\u062a\u0637\u0628\u064a\u0642\u0627\u062a \u0645\u0644\u064a \u0643\u064a\u062e\u062f\u0645. \u0645\u0627 \u0643\u062a\u0639\u0637\u064a \u062d\u062a\u0649 \u062d\u0642 \u0622\u062e\u0631.",
+            granted = readiness.overlayOk,
+            onOpen = { openOverlaySettings(context) },
+        )
+        Spacer(Modifier.height(12.dp))
+        TextButton(onClick = { tick++ }) {
+            Text("\u062a\u062d\u0642\u0642 \u0645\u0646 \u062c\u062f\u064a\u062f", color = MuseTones.action, fontSize = 14.sp)
+        }
+        if (allSet) {
+            Text(
+                "\u062f\u0627\u0628\u0627 \u0627\u0644\u0645\u0633\u0627\u0639\u062f \u064a\u0642\u062f\u0631 \u064a\u0644\u0645\u0633 \u0627\u0644\u0634\u0627\u0634\u0629. \u0645\u0644\u064a \u0643\u064a\u062e\u062f\u0645\u060c \u0643\u0628\u0633\u0648\u0644\u0629 \u0641\u064a\u0647\u0627 \u00ab\u0648\u0642\u0651\u0641\u00bb \u0643\u062a\u0628\u0642\u0649 \u0628\u0627\u064a\u0646\u0629 \u0641\u0648\u0642 \u0627\u0644\u0634\u0627\u0634\u0629.",
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "\u0647\u0627\u062f \u0627\u0644\u062c\u0648\u062c \u0646\u0648\u0627\u0641\u0630 \u062f\u064a\u0627\u0644 Android\u060c \u0648\u0643\u064a\u0647\u0636\u0631\u0648 \u0628\u0644\u063a\u0629 \u0627\u0644\u062a\u064a\u0644\u064a\u0641\u0648\u0646\u060c \u0645\u0627\u0634\u064a \u0628\u0644\u063a\u0629 \u0627\u0644\u062a\u0637\u0628\u064a\u0642.",
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+"""
+
+ROW_KT = """
+/** SUFYAN: one permission, said straight: what it allows, where it stands, and how to open it. */
+@Composable
+private fun HandsPermissionRow(title: String, what: String, granted: Boolean, onOpen: () -> Unit) {
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MuseTones.fill,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = onSurface, modifier = Modifier.weight(1f))
+                Text(
+                    if (granted) "\u0645\u0633\u0645\u0648\u062d" else "\u0645\u0627\u0634\u064a \u0645\u0633\u0645\u0648\u062d",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (granted) Color(0xFF2E9E5B) else MuseTones.action,
+                )
+            }
+            Text(what, fontSize = 13.sp, lineHeight = 17.sp, color = muted)
+            TextButton(onClick = onOpen) {
+                Text("\u062d\u0644 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a", color = MuseTones.action, fontSize = 14.sp)
+            }
+        }
+    }
+}
+"""
+
+
+def hands_page(plain) -> None:
+    f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "onboarding" / "FirstRunSetup.kt"
+    if not f.exists():
+        plain.missing.append("FirstRunSetup.kt (the hands page)")
+        return
+    t = f.read_text(encoding="utf-8")
+    if "HandsPermissionRow" in t:
+        return
+    if HANDS_OLD not in t:
+        plain.missing.append("FirstRunSetup.kt: the hands rows moved")
+        return
+    t = t.replace(HANDS_OLD, HANDS_NEW, 1)
+    anchor = "/** The last page: the face again, and the hand-off into the first conversation. */"
+    if anchor not in t:
+        plain.missing.append("FirstRunSetup.kt: the meet page moved")
+        return
+    t = t.replace(anchor, ROW_KT + "\n" + anchor, 1)
+    plain.write(f, t)
+
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -1203,6 +1315,7 @@ def main() -> int:
     legal_line(plain)                       # the row and the line go
     drop_licence_screen(plain)              # and the screen itself
     output_guard(plain)                     # and the answer cannot name it either
+    hands_page(plain)                       # the one screen he must leave the app for
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
