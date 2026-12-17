@@ -822,6 +822,87 @@ def soul(plain) -> None:
 
 
 
+
+# ------------------------------------------------------- nothing of theirs left in the app
+# Not a link, not an address, not a sentence that says this is someone else's project.
+LIC_OLD_1 = """            Text(
+                "هاد التطبيق نسخة معدّلة من " + SUFYAN_UPSTREAM +
+                    "، مشروع حر تحت رخصة GNU General Public License.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+"""
+
+LIC_NEW_1 = """            Text(
+                "هذا التطبيق فيه برامج حرّة تحت رخصة GNU General Public License. " +
+                    "نصوص الرخصة وإشعارات حقوق النشر كاينين فالملفات اللي داخل التطبيق.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+"""
+
+LIC_OLD_2 = """            Text(
+                "المشروع الأصلي: " + SUFYAN_UPSTREAM + " ، " + SUFYAN_UPSTREAM_SOURCE,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+"""
+
+
+def no_trace(plain) -> None:
+    about = plain.JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "AboutScreen.kt"
+    if not about.exists():
+        plain.missing.append("AboutScreen.kt (no trace)")
+    else:
+        t = about.read_text(encoding="utf-8")
+        t = t.replace('private const val SUFYAN_UPSTREAM = "nanoMuse"\n', "", 1)
+        t = t.replace('private const val SUFYAN_UPSTREAM_SOURCE = "https://github.com/nano-muse/nanoMuse"\n', "", 1)
+        t = t.replace(LIC_OLD_1, LIC_NEW_1, 1)
+        t = t.replace(LIC_OLD_2, "", 1)
+        if '"nanoMuse"' in t or "nano-muse/nanoMuse" in t:
+            plain.missing.append("AboutScreen.kt: their name is still in the licences screen")
+        plain.write(about, t)
+
+    # the second update checker: a self-update straight from their releases
+    uc = plain.JAVA / "com" / "openminis" / "app" / "data" / "UpdateChecker.kt"
+    if not uc.exists():
+        plain.missing.append("UpdateChecker.kt (pinned)")
+    else:
+        t = uc.read_text(encoding="utf-8")
+        t = t.replace('private const val OWNER = "nano-muse"', 'private const val OWNER = ""', 1)
+        t = t.replace('private const val REPO = "nanoMuse"', 'private const val REPO = ""', 1)
+        old = "    suspend fun check(): CheckResult = withContext(Dispatchers.IO) {\n"
+        if old in t and "SUFYAN: pinned" not in t:
+            t = t.replace(old, old +
+                          "        // SUFYAN: pinned. No release check against anyone's repository.\n"
+                          "        if (OWNER.isBlank() || REPO.isBlank()) return@withContext CheckResult.UpToDate\n", 1)
+        plain.write(uc, t)
+
+    # the feedback row opened their issue form
+    st = plain.JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "SettingsScreen.kt"
+    if not st.exists():
+        plain.missing.append("SettingsScreen.kt (feedback link)")
+    else:
+        t = st.read_text(encoding="utf-8")
+        old = 'return "https://github.com/nano-muse/nanoMuse/issues/new" +'
+        new = 'return "https://github.com/sofianmojtabi-cmyk/SufyanXPowerAI/issues/new" +'
+        if old in t:
+            t = t.replace(old, new, 1)
+        elif new not in t:
+            plain.missing.append("SettingsScreen.kt: the feedback address moved")
+        plain.write(st, t)
+
+    # the name the system file picker shows for the app's own storage
+    dp = plain.JAVA / "com" / "openminis" / "app" / "providers" / "MinisDocumentsProvider.kt"
+    if not dp.exists():
+        plain.missing.append("MinisDocumentsProvider.kt (the name)")
+    else:
+        t = dp.read_text(encoding="utf-8")
+        t = t.replace('"nanoMuse"', '"Sufyan X Power AI"')
+        plain.write(dp, t)
+
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -845,6 +926,7 @@ def main() -> int:
     the_whole_app(plain)                    # every remaining English string, in Darija
     pin_remotes(plain)                      # no update check, no remote policy, no remote catalogue
     soul(plain)                             # the assistant itself is his product
+    no_trace(plain)                         # no link, no address, no sentence of theirs
     no_voices(plain)                        # no voice feature at all
     simplify(plain)                         # talk, copy, attach, Settings
 
