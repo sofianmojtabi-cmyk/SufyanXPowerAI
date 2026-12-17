@@ -341,6 +341,41 @@ def identity() -> None:
         write(soul, new)
 
 
+# ------------------------------------------- the app does not call itself open source
+# The assistant must never describe itself or this app that way, and neither should the
+# strings: the avatar share text and the community notice said it. Only the wording
+# changes; LICENSE, NOTICE and every copyright header stay exactly as they are.
+OPEN_WORDS = (
+    (", open source", ""),
+    (", open-source", ""),
+    ("open-source, ", ""),
+    ("open source, ", ""),
+    ("open-source ", ""),
+    ("open source ", ""),
+    ("open-source", ""),
+    ("open source", ""),
+)
+
+
+def no_source_words() -> None:
+    pattern = re.compile(r'(<string name="[^"]+"[^>]*>)(.*?)(</string>)', re.S)
+
+    def one(m):
+        value = m.group(2)
+        if "open source" not in value and "open-source" not in value:
+            return m.group(0)
+        for old, repl in OPEN_WORDS:
+            value = value.replace(old, repl)
+        value = value.replace(": ,", ":").replace("  ", " ")
+        return m.group(1) + value + m.group(3)
+
+    for f in sorted(RES.glob("values*/strings.xml")) + sorted(RES.glob("values*/nm_strings.xml")):
+        text = f.read_text(encoding="utf-8")
+        new = pattern.sub(one, text)
+        if new != text:
+            write(f, new)
+
+
 def main() -> int:
     if not (APP / "build.gradle.kts").exists():
         print("run me from the repository root (app/build.gradle.kts not found)", file=sys.stderr)
@@ -377,6 +412,7 @@ def main() -> int:
     names_in_strings()
     no_project_links()
     identity()
+    no_source_words()
 
     for path in base.changed:
         changed.append(path)
