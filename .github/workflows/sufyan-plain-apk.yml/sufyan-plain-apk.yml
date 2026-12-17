@@ -1,0 +1,119 @@
+name: Sufyan X Power AI · plain APK
+
+# The plain build: the latest upstream nanoMuse, unchanged, with only his name and
+# Arabic applied by scripts/sufyan-plain.py. No seed, no removed screens, no added
+# buttons: the project exactly as it ships, in Arabic, under his name.
+#
+# It keeps upstream's application id (io.github.nanomuse.app), so it installs beside
+# the other build instead of over it. Separate tag prefix (plain-N) and separate
+# artifact, so the two releases never collide.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/sufyan-plain.py"
+      - ".github/workflows/sufyan-plain-apk.yml"
+
+concurrency:
+  group: sufyan-plain-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: 27.2.12479018
+
+jobs:
+  apk:
+    name: build the plain APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache-dependency-path: android/deps/rclone-mobile/go.sum
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;${{ env.NDK_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Name and Arabic only
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 scripts/sufyan-plain.py
+
+      - name: Signing key, the one already pinned
+        run: |
+          mkdir -p .keys "$HOME/.android"
+          if [ ! -f .keys/sufyan-debug.keystore ]; then
+            keytool -genkeypair -keystore .keys/sufyan-debug.keystore \
+              -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Sufyan X Power, O=SufyanXPowerAI, C=MA"
+          fi
+          cp .keys/sufyan-debug.keystore "$HOME/.android/debug.keystore"
+
+      - name: Native artifacts (proot, Alpine rootfs, rclone.aar)
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
+          export PATH="$GOPATH/bin:$PATH"
+          bash scripts/android/build-natives.sh
+
+      - name: assembleDebug
+        working-directory: android/src/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:assembleDebug --console=plain --no-daemon
+
+      - name: Name the APK and check it
+        run: |
+          set -euo pipefail
+          version="$(python3 -c "import re;print(re.search(r'versionName = \"([^\"]+)\"', open('android/src/android/app/build.gradle.kts').read()).group(1))")"
+          apk="android/src/android/app/build/outputs/apk/debug/app-debug.apk"
+          out="SufyanXPowerAI-ar-${version}-arm64.apk"
+          cp "$apk" "$out"
+          sha256sum "$out" > "$out.sha256"
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/aapt" dump badging "$out" | grep -E "^package:|application-label:|native-code"
+          echo "APK=$out" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sufyan-plain-apk
+          path: |
+            SufyanXPowerAI-ar-*.apk
+            SufyanXPowerAI-ar-*.apk.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="plain-${{ github.run_number }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$APK" "$APK.sha256" --clobber
+          else
+            gh release create "$tag" "$APK" "$APK.sha256" \
+              --title "Sufyan X Power AI plain $VERSION (build ${{ github.run_number }})" \
+              --notes "The latest upstream nanoMuse, unchanged, with his name and Arabic only. Separate application id from the other build, so both can be installed side by side. Based on nanoMuse, GPL-3.0-or-later; the source of this build is this repository at commit ${{ github.sha }}."
+          fi
