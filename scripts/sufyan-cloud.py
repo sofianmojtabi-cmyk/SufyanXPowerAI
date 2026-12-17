@@ -433,10 +433,13 @@ SPEECH_KT = '''package io.github.nanomuse.ui.chat
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -449,26 +452,247 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.json.JSONObject
 
 /**
- * SUFYAN: two words under every answer, and not icons: hear it, or copy it. The phone's own
- * voice speaks; the clipboard gets the answer as it is.
+ * SUFYAN: two words under every answer, and not icons: hear it, or copy it.
+ *
+ * The voice comes from his own service first (the Moroccan voices), and the phone's engine is
+ * only the fallback. A phone with no Arabic voice is told so in words its screen reader can
+ * read, never a button that does nothing.
  *
  * Written by scripts/sufyan-cloud.py.
  */
 object SufyanSpeech {
     private var engine: TextToSpeech? = null
+    private var pending: String? = null
+    private var missing: (() -> Unit)? = null
+    private var spoken: (() -> Unit)? = null
 
-    fun speak(context: Context, text: String) {
+    private fun hasArabic(e: TextToSpeech?): Boolean = try {
+        e?.voices?.any { it.locale.language.equals("ar", true) } == true
+    } catch (t: Throwable) {
+        false
+    }
+
+    private fun tell(onMain: () -> Unit) {
+        Handler(Looper.getMainLooper()).post { onMain() }
+    }
+
+    fun speak(context: Context, text: String, onMissing: () -> Unit, onSpoken: () -> Unit = {}) {
         val plain = text.replace("```", " ").replace("*", "").replace("#", "").trim()
         if (plain.isEmpty()) return
-        val e = engine ?: TextToSpeech(context.applicationContext) { }.also { engine = it }
-        e.language = java.util.Locale.getDefault()
-        e.speak(plain, TextToSpeech.QUEUE_FLUSH, null, "sufyan")
+        val ready = engine
+        if (ready != null) {
+            if (!hasArabic(ready)) {
+                tell(onMissing)
+                return
+            }
+            ready.language = java.util.Locale("ar")
+            val r = ready.speak(plain, TextToSpeech.QUEUE_FLUSH, null, "sufyan")
+            if (r == TextToSpeech.SUCCESS) tell(onSpoken) else tell(onMissing)
+            return
+        }
+        pending = plain
+        missing = onMissing
+        spoken = onSpoken
+        engine = TextToSpeech(context.applicationContext) { status ->
+            val e = engine
+            if (status != TextToSpeech.SUCCESS || !hasArabic(e)) {
+                val m = missing
+                missing = null
+                spoken = null
+                pending = null
+                if (m != null) tell(m)
+                return@TextToSpeech
+            }
+            e?.language = java.util.Locale("ar")
+            val text = pending
+            val ok = spoken
+            pending = null
+            missing = null
+            spoken = null
+            if (text != null) {
+                val r = e?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "sufyan")
+                if (r == TextToSpeech.SUCCESS && ok != null) tell(ok)
+            }
+        }
     }
 
     fun stop() {
         engine?.stop()
+    }
+}
+
+object SufyanVoice {
+    private const val BASE = "https://ovndedgchrdtywfjsvdu.supabase.co/functions/v1/telegram"
+    private const val LIMIT = 1200
+    private const val LINE_PHONE = "الصوت ديال التطبيق ما جاوبش، كنستعمل الصوت ديال التيليفون."
+    private const val LINE_NONE = "الصوت ديال التطبيق ما جاوبش، والتيليفون ما عندوش صوت عربي مثبّت. زيد صوت عربي ف إعدادات الصوت ف التيليفون، ولا عاود جرّب من بعد."
+
+    @Volatile private var appKey: String? = null
+    private var player: android.media.MediaPlayer? = null
+    private val main = Handler(Looper.getMainLooper())
+
+    fun stop() {
+        try {
+            player?.stop()
+            player?.release()
+        } catch (t: Throwable) {
+        }
+        player = null
+    }
+
+    private fun sid(context: Context): String {
+        val p = context.getSharedPreferences("sufyan_voice", Context.MODE_PRIVATE)
+        val have = p.getString("sid", null)
+        if (have != null) return have
+        val made = java.util.UUID.randomUUID().toString()
+        p.edit().putString("sid", made).apply()
+        return made
+    }
+
+    private fun fetchKey(): String? {
+        val cached = appKey
+        if (cached != null) return cached
+        return try {
+            val c = java.net.URL(BASE + "/appkey").openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 8000
+            c.readTimeout = 8000
+            val body = try {
+                if (c.responseCode != 200) return null else c.inputStream.bufferedReader().readText()
+            } finally {
+                c.disconnect()
+            }
+            val j = JSONObject(body)
+            var v = j.optString("appkey", "")
+            if (v.isBlank()) {
+                val it = j.keys()
+                while (it.hasNext()) {
+                    val k = it.next()
+                    val s = j.optString(k, "")
+                    if (s.isNotBlank()) {
+                        v = s
+                        break
+                    }
+                }
+            }
+            if (v.isBlank()) null else v.also { appKey = it }
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    private fun part(text: String, sid: String): ByteArray? {
+        var key = fetchKey() ?: return null
+        var tries = 0
+        while (tries < 2) {
+            tries++
+            val c = try {
+                java.net.URL(BASE + "/webvoice").openConnection() as java.net.HttpURLConnection
+            } catch (t: Throwable) {
+                return null
+            }
+            try {
+                c.requestMethod = "POST"
+                c.doOutput = true
+                c.connectTimeout = 8000
+                c.readTimeout = 30000
+                c.setRequestProperty("Content-Type", "application/json")
+                val body = JSONObject().put("text", text).put("sid", sid).put("vk", key).toString()
+                c.outputStream.use { it.write(body.toByteArray()) }
+                val code = c.responseCode
+                if (code == 200) {
+                    val bytes = c.inputStream.readBytes()
+                    if (bytes.isNotEmpty()) return bytes
+                    return null
+                }
+                if (code == 401) {
+                    appKey = null
+                    key = fetchKey() ?: return null
+                    continue
+                }
+                return null
+            } catch (t: Throwable) {
+                return null
+            } finally {
+                c.disconnect()
+            }
+        }
+        return null
+    }
+
+    private fun pieces(text: String): List<String> {
+        if (text.length <= LIMIT) return listOf(text)
+        val out = ArrayList<String>()
+        var rest = text
+        while (rest.length > LIMIT) {
+            var cut = rest.lastIndexOf('.', LIMIT)
+            if (cut < LIMIT / 2) cut = rest.lastIndexOf('\n', LIMIT)
+            if (cut < LIMIT / 2) cut = rest.lastIndexOf(' ', LIMIT)
+            if (cut < LIMIT / 2) cut = LIMIT - 1
+            out.add(rest.substring(0, cut + 1).trim())
+            rest = rest.substring(cut + 1).trim()
+        }
+        if (rest.isNotEmpty()) out.add(rest)
+        return out
+    }
+
+    private fun play(files: List<java.io.File>, at: Int) {
+        if (at >= files.size) return
+        try {
+            val mp = android.media.MediaPlayer()
+            mp.setDataSource(files[at].absolutePath)
+            mp.setOnCompletionListener { play(files, at + 1) }
+            mp.setOnErrorListener { _, _, _ -> true }
+            mp.prepare()
+            mp.start()
+            player?.release()
+            player = mp
+        } catch (t: Throwable) {
+        }
+    }
+
+    fun speak(context: Context, text: String, onMessage: (String) -> Unit) {
+        val plain = text.replace("```", " ").replace("*", "").replace("#", "").trim()
+        if (plain.isEmpty()) return
+        stop()
+        SufyanSpeech.stop()
+        val app = context.applicationContext
+        val sid = sid(context)
+        Thread {
+            val clips = ArrayList<ByteArray>()
+            for (p in pieces(plain)) {
+                val b = part(p, sid) ?: break
+                clips.add(b)
+            }
+            if (clips.isEmpty()) {
+                main.post {
+                    SufyanSpeech.speak(
+                        app, plain,
+                        onMissing = { onMessage(LINE_NONE) },
+                        onSpoken = { onMessage(LINE_PHONE) },
+                    )
+                }
+                return@Thread
+            }
+            val files = ArrayList<java.io.File>()
+            clips.forEachIndexed { i, b ->
+                try {
+                    val f = java.io.File(app.cacheDir, "sufyan-voice-" + i + ".bin")
+                    f.writeBytes(b)
+                    files.add(f)
+                } catch (t: Throwable) {
+                }
+            }
+            if (files.isEmpty()) {
+                main.post {
+                    SufyanSpeech.speak(app, plain, onMissing = { onMessage(LINE_NONE) }, onSpoken = { onMessage(LINE_PHONE) })
+                }
+                return@Thread
+            }
+            main.post { play(files, 0) }
+        }.start()
     }
 }
 
@@ -477,11 +701,24 @@ fun SufyanAnswerActions(rawText: String) {
     if (rawText.isBlank()) return
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    message?.let { line ->
+        AlertDialog(
+            onDismissRequest = { message = null },
+            confirmButton = {
+                TextButton(onClick = { message = null }) { Text("سالا") }
+            },
+            title = { Text("اسمع") },
+            text = { Text(line) },
+        )
+    }
+
     Row(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         modifier = Modifier.padding(start = 6.dp, top = 2.dp),
     ) {
-        TextButton(onClick = { SufyanSpeech.speak(context, rawText) }) {
+        TextButton(onClick = { SufyanVoice.speak(context, rawText) { message = it } }) {
             Text("اسمع", fontSize = 13.sp, color = Color(0xFF015CFB))
         }
         TextButton(onClick = {
