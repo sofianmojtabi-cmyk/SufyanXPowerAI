@@ -1,3 +1,28 @@
+ENTERS_SEND_OLD = """    /**
+     * Whether Enter in the focused field amounts to sending: the app is a messenger, or the
+     * field's own hint says message / send / reply. A search box's Enter is just a search.
+     */
+    fun entersSend(packageName: String?, fieldHint: String?): Boolean =
+        (packageName != null && packageName in chatApps) || (!fieldHint.isNullOrBlank() && sendField.containsMatchIn(fieldHint))
+"""
+
+ENTERS_SEND_NEW = """    /** A search or filter box: Enter in it looks something up, it does not send. */
+    private val searchField = Regex(
+        "\\\\bsearch\\\\b|\\\\bfind\\\\b|\\\\bfilter\\\\b|\\\\bquery\\\\b|بحث|ابحث|搜索|查找|筛选|过滤",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * Whether Enter in the focused field amounts to sending: the app is a messenger, or the
+     * field's own hint says message / send / reply. A search box's Enter is just a search, in a messenger too.
+     */
+    fun entersSend(packageName: String?, fieldHint: String?): Boolean {
+        val hint = fieldHint.orEmpty()
+        if (hint.isNotBlank() && searchField.containsMatchIn(hint)) return false
+        return (packageName != null && packageName in chatApps) || (hint.isNotBlank() && sendField.containsMatchIn(hint))
+    }
+"""
+
 #!/usr/bin/env python3
 """The other half: the original app, his branding, THEIR server. No relay of his anywhere.
 
@@ -1317,6 +1342,26 @@ def hands_auto(plain) -> None:
 
 
 
+def hands_no_ask(plain) -> None:
+    """Enter in a search or filter box is an ordinary key, in a messenger too.
+
+    The send question stays where it protects him: a label that says send, post,
+    publish, submit, reply, share, delete, remove, pay, buy, order or confirm, and
+    Enter in a field that is a message composer. Nothing else on the screen asks.
+    """
+    f = plain.JAVA / "io" / "github" / "nanomuse" / "guard" / "TapWords.kt"
+    if not f.exists():
+        plain.missing.append("TapWords.kt (the send question)")
+        return
+    t = f.read_text(encoding="utf-8")
+    if "searchField" in t:
+        return
+    if ENTERS_SEND_OLD in t:
+        plain.write(f, t.replace(ENTERS_SEND_OLD, ENTERS_SEND_NEW, 1))
+    else:
+        plain.missing.append("TapWords.kt: entersSend moved")
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -1349,6 +1394,7 @@ def main() -> int:
     output_guard(plain)                     # and the answer cannot name it either
     hands_page(plain)                       # the one screen he must leave the app for
     hands_auto(plain)                       # and the switch flips itself on
+    hands_no_ask(plain)                     # and Enter in a search box is just a search
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
