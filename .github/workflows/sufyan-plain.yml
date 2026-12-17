@@ -1,7 +1,7 @@
 name: Sufyan X Power AI · plain APK
 
 # The plain build: the latest upstream nanoMuse, unchanged, with only his name and
-# Arabic applied by scripts/sufyan-plain.py. No seed, no removed screens, no added
+# Arabic applied by scripts/sufyan-plain-build.py. No seed, no removed screens, no added
 # buttons: the project exactly as it ships, in Arabic, under his name.
 #
 # It keeps upstream's application id (io.github.nanomuse.app), so it installs beside
@@ -13,7 +13,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "scripts/sufyan-plain.py"
+      - "scripts/sufyan-plain-build.py"
       - ".github/workflows/sufyan-plain.yml"
 
 concurrency:
@@ -55,7 +55,7 @@ jobs:
       - name: Name and Arabic only
         run: |
           python3 -m pip install --quiet pillow
-          python3 scripts/sufyan-plain.py
+          python3 scripts/sufyan-plain-build.py
 
       - name: Signing key, the one already pinned
         run: |
