@@ -2412,6 +2412,63 @@ def no_their_ads(plain) -> None:
 """, "", "GoalsTab: the star card")
 
 
+def no_upstream_handles(plain) -> None:
+    """The last names of theirs that a user could still reach inside the APK.
+
+    Three of them: the deep links the app writes and answers still used their scheme while
+    the manifest already answered his, so a link in a reply opened nothing; the debug-server
+    client the debug build carries was generated with their client name, their token header
+    and their package; and the server read their header spelling.
+    """
+    app = plain.JAVA.parents[2]
+    root = plain.JAVA.parents[6]
+
+    # 1. every deep link the app writes is the scheme the manifest answers, including the
+    #    extensionless helpers in default_mount that hand a link back to the app
+    for f in (app / "src/main").rglob("*"):
+        if not f.is_file() or f.stat().st_size > 4_000_000:
+            continue
+        try:
+            raw = f.read_bytes()
+        except Exception:
+            continue
+        if b"minis://" not in raw:
+            continue
+        try:
+            t = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        plain.write(f, t.replace("minis://", "sufyan://"))
+
+    # 2. the debug client the debug build serves carries his name, his token, his package
+    gen = root / "android" / "scripts" / "gen_debug_skill_android.sh"
+    if not gen.is_file():
+        plain.missing.append("gen_debug_skill_android.sh (the debug client)")
+    else:
+        t = gen.read_text(encoding="utf-8")
+        for a, b in (
+            ("minis_rpc_android.py", "sx_rpc_android.py"),
+            ("Minis ANDROID debug server client", "SX Power AI debug server client"),
+            ("X-Minis-Token", "X-SX-Token"),
+            ("MINIS_DEBUG_TOKEN", "SX_DEBUG_TOKEN"),
+            ("com.openminis.app", "com.sufyanxpower.agent.cloud"),
+        ):
+            t = t.replace(a, b)
+        plain.write(gen, t)
+
+    # 3. and the header the server reads is the one the client sends
+    srv = None
+    for f in (app / "src/main/java").rglob("DebugServer.kt"):
+        srv = f
+        break
+    if srv is None:
+        plain.missing.append("DebugServer.kt (the token header)")
+    else:
+        t = srv.read_text(encoding="utf-8")
+        t = t.replace("x-minis-token:", "x-sx-token:").replace("X-Sufyan-Token", "X-SX-Token")
+        plain.write(srv, t)
+
+
 def rename_packages(plain) -> None:
     """The last upstream trace: the Java package paths themselves.
 
@@ -2769,6 +2826,7 @@ def main() -> int:
     no_their_channels(plain)                # and their feedback channels leave too
     licences_in_apk(plain)                  # and the licence and notice files travel inside
     no_their_ads(plain)                     # and their announcements and star nudge leave
+    no_upstream_handles(plain)              # and the deep links, the debug client and the token
     rename_packages(plain)                  # and the package paths stop naming them
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
