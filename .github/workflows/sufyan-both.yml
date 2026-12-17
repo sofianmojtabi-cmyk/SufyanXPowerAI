@@ -70,10 +70,13 @@ jobs:
             echo "SUFYAN_KEYSTORE_B64 is empty: no key, no build. Nothing is signed with a public key." >&2
             exit 1
           fi
-          mkdir -p "$HOME/.android"
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey > /dev/null
+          ks="$RUNNER_TEMP/sufyan.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$ks"
+          chmod 600 "$ks"
+          keytool -list -keystore "$ks" -storepass android -alias androiddebugkey | tail -2
+          echo "SUFYAN_KEYSTORE_FILE=$ks" >> "$GITHUB_ENV"
+          echo "SUFYAN_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
+          echo "SUFYAN_KEY_ALIAS=androiddebugkey" >> "$GITHUB_ENV"
           echo "the private key is in place for this run only; nothing was written into the repository"
 
       - name: Native artifacts (proot, Alpine rootfs, rclone.aar)
@@ -116,7 +119,13 @@ jobs:
             exit 1
           fi
           echo "--- signer"
-          "$bt/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)" || echo "apksigner printed no signer line"
+          "$bt/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)" || true
+          got="$("$bt/apksigner" verify --print-certs "$APK" | sed -n "s/^Signer #1 certificate SHA-256 digest: //p" | head -1)"
+          echo "signer=$got"
+          if [ "$got" != "2ffc963ba9fb15e43fcae995af0fe392d0d3afdfca7cf0aedaba98f7bbc1af5" ]; then
+            echo "not his key: $got" >&2
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
