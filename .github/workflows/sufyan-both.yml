@@ -94,13 +94,21 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:assembleDebug --console=plain --no-daemon
 
-      - name: Name the APK and check it
+      - name: Name the APK, sign it with his key, and check it
         run: |
           set -euo pipefail
           version="$(python3 -c "import re;print(re.search(r'versionName = \"([^\"]+)\"', open('android/src/android/app/build.gradle.kts').read()).group(1))")"
           apk="android/src/android/app/build/outputs/apk/debug/app-debug.apk"
           out="SufyanXPowerAI-both-${version}-arm64.apk"
-          cp "$apk" "$out"
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          # Signed here, with his key, whatever Gradle did: the signature on the file he
+          # installs is the one this step put there.
+          "$bt/zipalign" -f -p 4 "$apk" "$apk.aligned"
+          "$bt/apksigner" sign \
+            --ks "$SUFYAN_KEYSTORE_FILE" --ks-pass pass:"$SUFYAN_KEYSTORE_PASSWORD" \
+            --key-pass pass:"$SUFYAN_KEYSTORE_PASSWORD" --ks-key-alias "$SUFYAN_KEY_ALIAS" \
+            --out "$out" "$apk.aligned"
+          rm -f "$apk.aligned"
           sha256sum "$out" > "$out.sha256"
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$bt/aapt" dump badging "$out" | grep -E "^package:|application-label:|native-code"
