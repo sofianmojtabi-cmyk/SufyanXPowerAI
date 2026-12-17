@@ -18,6 +18,7 @@ per resource name, so a missing translation shows up in that file instead of bei
 buried in this one.
 """
 import importlib.util
+import io
 import sys
 from pathlib import Path
 
@@ -903,6 +904,69 @@ def no_trace(plain) -> None:
 
 
 
+
+# ----------------------------------------------------- their name leaves every file name too
+# The six resource files and the assets folder. What stays is what the licence needs and what
+# a package name carries: those are code, not the app's face, and they are reported as such.
+RENAMES = [
+    ("ic_stat_nanomuse", "ic_stat_sufyanxpower"),
+    ("nanomuse_backup_rules", "sufyanxpower_backup_rules"),
+    ("nanomuse_data_extraction_rules", "sufyanxpower_data_extraction_rules"),
+    ("minis_accessibility_service", "sufyanxpower_accessibility_service"),
+    ("assets/nanomuse", "assets/sufyanxpower"),
+]
+
+
+def rename_their_files(plain) -> None:
+    import os
+    moved = 0
+    for root in (plain.RES, plain.MAIN / "assets"):
+        if not root.exists():
+            continue
+        for dirpath, dirnames, filenames in os.walk(str(root)):
+            for name in list(filenames):
+                low = name.lower()
+                if "nanomuse" not in low and not (name == "minis_accessibility_service.xml"):
+                    continue
+                new = name
+                for old, rep in RENAMES:
+                    if old in new:
+                        new = new.replace(old, rep)
+                if new != name:
+                    src = os.path.join(dirpath, name)
+                    dst = os.path.join(dirpath, new)
+                    os.replace(src, dst)
+                    moved += 1
+            for name in list(dirnames):
+                if name.lower() == "nanomuse":
+                    src = os.path.join(dirpath, name)
+                    dst = os.path.join(dirpath, "sufyanxpower")
+                    os.replace(src, dst)
+                    moved += 1
+    if moved == 0:
+        plain.missing.append("the resources: no file carried their name to rename")
+
+    # every reference, in the code, the manifest and the xml
+    roots = [plain.JAVA, plain.MAIN]
+    for base in roots:
+        for dirpath, dirnames, filenames in os.walk(str(base)):
+            for name in filenames:
+                if not (name.endswith(".kt") or name.endswith(".xml")):
+                    continue
+                f = os.path.join(dirpath, name)
+                try:
+                    t = io.open(f, encoding="utf-8").read()
+                except Exception:
+                    continue
+                n = t
+                for old, rep in RENAMES:
+                    n = n.replace(old, rep)
+                if n != t:
+                    io.open(f, "w", encoding="utf-8").write(n)
+    plain.changed.append("renamed %d files that carried their name" % moved)
+
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -927,6 +991,7 @@ def main() -> int:
     pin_remotes(plain)                      # no update check, no remote policy, no remote catalogue
     soul(plain)                             # the assistant itself is his product
     no_trace(plain)                         # no link, no address, no sentence of theirs
+    rename_their_files(plain)               # and no file name either
     no_voices(plain)                        # no voice feature at all
     simplify(plain)                         # talk, copy, attach, Settings
 
