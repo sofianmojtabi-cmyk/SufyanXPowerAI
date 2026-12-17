@@ -1285,6 +1285,38 @@ def hands_page(plain) -> None:
 
 
 
+
+# ------------------------------------------------ the hands are live the moment they can be
+HANDS_AUTO_OLD = """    val readiness = remember(tick) { Hands.readiness(context) }
+    val allSet = readiness.serviceOn && readiness.overlayOk
+"""
+
+HANDS_AUTO_NEW = """    val readiness = remember(tick) { Hands.readiness(context) }
+    val allSet = readiness.serviceOn && readiness.overlayOk
+
+    // SUFYAN: no second switch. The moment both permissions are in place, the hands are on,
+    // and they stay on until he stops them from the capsule or turns the permission off.
+    androidx.compose.runtime.LaunchedEffect(allSet) {
+        if (allSet && !Hands.enabled(context)) Hands.setEnabled(context, true)
+    }
+"""
+
+
+def hands_auto(plain) -> None:
+    f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "onboarding" / "FirstRunSetup.kt"
+    if not f.exists():
+        plain.missing.append("FirstRunSetup.kt (the hands switch)")
+        return
+    t = f.read_text(encoding="utf-8")
+    if "LaunchedEffect(allSet)" in t:
+        return
+    if HANDS_AUTO_OLD in t:
+        plain.write(f, t.replace(HANDS_AUTO_OLD, HANDS_AUTO_NEW, 1))
+    else:
+        plain.missing.append("FirstRunSetup.kt: the readiness line moved")
+
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -1316,6 +1348,7 @@ def main() -> int:
     drop_licence_screen(plain)              # and the screen itself
     output_guard(plain)                     # and the answer cannot name it either
     hands_page(plain)                       # the one screen he must leave the app for
+    hands_auto(plain)                       # and the switch flips itself on
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
