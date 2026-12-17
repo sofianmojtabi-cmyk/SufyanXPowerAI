@@ -150,6 +150,49 @@ def identity(plain) -> None:
         plain.write(f, t)
 
 
+# ------------------------------------------- his labels on their models, not their names
+def model_labels(plain) -> None:
+    f = plain.JAVA / "io" / "github" / "nanomuse" / "cloud" / "NanoMuseCloud.kt"
+    if not f.exists():
+        plain.missing.append("NanoMuseCloud.kt (labels)")
+        return
+    text = f.read_text(encoding="utf-8")
+    old = '            displayName = item.optString("name").ifBlank { id },\n'
+    if old not in text:
+        plain.missing.append("NanoMuseCloud.kt: the model name line moved")
+        return
+    new = '            displayName = sufyanLabel(id, item),\n'
+    text = text.replace(old, new, 1)
+
+    anchor = "    private fun saveAccount(context: Context, reply: JSONObject) {\n"
+    helper = (
+        "    /**\n"
+        "     * SUFYAN: one scheme of his own for every model this build serves. Their catalogue\n"
+        "     * names are not shown; the provider id stays in the technical field.\n"
+        "     */\n"
+        "    private fun sufyanLabel(id: String, item: JSONObject): String {\n"
+        "        val out = item.optJSONObject(\"architecture\")?.optJSONArray(\"output_modalities\")\n"
+        "        val outs = (0 until (out?.length() ?: 0)).map { out!!.optString(it) }\n"
+        "        if (\"image\" in outs) return \"SX Power Image\"\n"
+        "        if (\"video\" in outs) return \"SX Power Vision\"\n"
+        "        val lower = id.lowercase()\n"
+        "        if (id == DEFAULT_CHAT_MODEL) return \"SX Power Pro\"\n"
+        "        val fast = listOf(\"flash\", \"lite\", \"fast\", \"speed\", \"turbo\", \"mini\", \"nano\")\n"
+        "        if (fast.any { lower.contains(it) }) return \"SX Power Fast\"\n"
+        "        val sees = listOf(\"vl\", \"vision\", \"omni\")\n"
+        "        if (sees.any { lower.contains(it) }) return \"SX Power Vision\"\n"
+        "        return \"SX Power Pro\"\n"
+        "    }\n\n"
+    )
+    if "SUFYAN: one scheme of his own for every model" in text:
+        plain.write(f, text)
+        return
+    if anchor not in text:
+        plain.missing.append("NanoMuseCloud.kt: saveAccount moved")
+        return
+    plain.write(f, text.replace(anchor, helper + anchor, 1))
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -165,6 +208,7 @@ def main() -> int:
     both.install_rule(plain)                # a missing tool is installed, not reported
     no_relay(plain)                         # his server, his voices and his sync leave
     identity(plain)                         # its own package id, its own version
+    model_labels(plain)                     # his labels on their models
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
