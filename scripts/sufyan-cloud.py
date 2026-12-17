@@ -693,6 +693,50 @@ def no_voices(plain) -> None:
 
 
 
+
+# ------------------------------------------------------ nothing upstream can reach him later
+# Three places in the app asked a server we do not control what to do next: GitHub for a newer
+# release, the relay for the prompt policy, and models.dev for a model catalogue. All three are
+# pinned: the app reads what it shipped with and asks nobody.
+def pin_remotes(plain) -> None:
+    uc = plain.JAVA / "io" / "github" / "nanomuse" / "community" / "UpdateCheck.kt"
+    if not uc.exists():
+        plain.missing.append("UpdateCheck.kt (pinned)")
+    else:
+        t = uc.read_text(encoding="utf-8")
+        old = 'const val GITHUB_LATEST_URL = "https://api.github.com/repos/nano-muse/nanoMuse/releases/latest"'
+        if old in t:
+            t = t.replace(old, 'const val GITHUB_LATEST_URL = ""', 1)
+        if "internal fun fetchLatest(): String? {" in t and "SUFYAN: pinned" not in t:
+            t = t.replace("internal fun fetchLatest(): String? {",
+                          "internal fun fetchLatest(): String? {\n        // SUFYAN: pinned. No release check, from anywhere.\n        if (INDEX_URL.isBlank() && GITHUB_LATEST_URL.isBlank()) return null", 1)
+        plain.write(uc, t)
+
+    nud = plain.JAVA / "io" / "github" / "nanomuse" / "community" / "Nudges.kt"
+    if not nud.exists():
+        plain.missing.append("Nudges.kt (pinned)")
+    else:
+        t = nud.read_text(encoding="utf-8")
+        old = "    fun refreshIfStale(context: Context) {\n"
+        if old in t and "SUFYAN: pinned" not in t:
+            t = t.replace(old, old + "        // SUFYAN: pinned. The policy is the one in the app.\n        if (true) return\n", 1)
+        plain.write(nud, t)
+
+    md = plain.JAVA / "com" / "openminis" / "app" / "provider" / "ModelsDevApi.kt"
+    if not md.exists():
+        plain.missing.append("ModelsDevApi.kt (pinned)")
+    else:
+        t = md.read_text(encoding="utf-8")
+        old = 'private const val SOURCE_URL = "https://models.dev/api.json"'
+        if old in t:
+            t = t.replace(old, 'private const val SOURCE_URL = ""', 1)
+        old = "    private fun refreshFromNetwork() {\n"
+        if old in t and "SUFYAN: pinned" not in t:
+            t = t.replace(old, old + "        // SUFYAN: pinned. The catalogue is the one in the app.\n        if (SOURCE_URL.isBlank()) return\n", 1)
+        plain.write(md, t)
+
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -714,6 +758,7 @@ def main() -> int:
     say_it_in_darija(plain)                 # the sign-in window and the password step, in Darija
     no_invite(plain)                        # no invite code, no extra step
     the_whole_app(plain)                    # every remaining English string, in Darija
+    pin_remotes(plain)                      # no update check, no remote policy, no remote catalogue
     no_voices(plain)                        # no voice feature at all
     simplify(plain)                         # talk, copy, attach, Settings
 
