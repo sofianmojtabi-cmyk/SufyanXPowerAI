@@ -2408,6 +2408,7 @@ def rename_packages(plain) -> None:
     gradle namespace follows. Directories move, every source and resource file is rewritten,
     and the licence files are left exactly as they are.
     """
+    import re as _re
     import shutil
     app = plain.JAVA.parents[2]
     src = app / "src"
@@ -2448,6 +2449,10 @@ def rename_packages(plain) -> None:
         ("minis-open", "sx-open"),
         ("minis.sh", "sx.sh"),
         ("minis_rpc_android", "sx_rpc_android"),
+        ("NanoMuse", "Sufyan"),
+        ("nanomuse", "sufyan"),
+        ("Reported as openminis/openminis#7.", ""),
+        ("openminis", "sufyanxpower"),
     )
     suffixes = (".kt", ".java", ".aidl", ".xml", ".kts", ".gradle", ".pro", ".c", ".cpp", ".h",
                 ".py", ".sh", ".js", ".json", ".md", ".txt", ".cmake", ".properties")
@@ -2460,6 +2465,8 @@ def rename_packages(plain) -> None:
         out = t
         for old, new in pairs:
             out = out.replace(old, new)
+        # the UI class names carry their word too; the model named Ministral keeps its name
+        out = _re.sub(r"Minis(?!tral)", "Sufyan", out)
         if out != t:
             path.write_text(out, encoding="utf-8")
 
@@ -2468,7 +2475,7 @@ def rename_packages(plain) -> None:
             continue
         if any(str(path).startswith(str(d)) for d in skip_dirs):
             continue
-        in_assets = "assets" in path.parts
+        in_assets = "assets" in path.parts or "resources" in path.parts
         if in_assets or path.suffix.lower() in suffixes or path.name == "CMakeLists.txt":
             rewrite(path)
     for name in ("build.gradle.kts", "proguard-rules.pro", "consumer-rules.pro"):
@@ -2476,7 +2483,14 @@ def rename_packages(plain) -> None:
         if f.exists():
             rewrite(f)
 
-    # the files themselves: nothing inside the APK keeps a name of theirs
+    # the files themselves: nothing inside the APK or the sources keeps a name of theirs
+    for path in sorted((src / "main/java").rglob("*"), key=lambda p: len(p.parts), reverse=True):
+        if not path.is_file():
+            continue
+        name = path.name
+        fixed = _re.sub(r"Minis(?!tral)", "Sufyan", name.replace("NanoMuse", "Sufyan"))
+        if fixed != name:
+            path.rename(path.with_name(fixed))
     assets = app / "src/main/assets"
     for path in sorted(assets.rglob("*"), reverse=True):
         if not path.is_file():
@@ -2520,6 +2534,37 @@ def chat_header(plain) -> None:
         plain.missing.append("nm_strings.xml: the drawer label moved")
 
 
+def composer_only_attach(plain) -> None:
+    """Beside the composer: the field, the attach control, send. Nothing else.
+
+    The attach menu held a fourth entry that had nothing to do with files — «أوامر» (the slash
+    commands). It is gone, and so is the "/" button that sat beside the field in the wide
+    layout: typing "/" still opens the same commands inline.
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+    chat = None
+    for path in (app / "src/main/java").rglob("ChatScreen.kt"):
+        chat = path
+        break
+    if chat is None:
+        plain.missing.append("ChatScreen.kt (the composer)")
+        return
+    t = chat.read_text(encoding="utf-8")
+    out, n1 = _re.subn(
+        r"\n                                // nanoMuse: the \"/\" button has no seat in the pill,.*?\n                                \}\n",
+        "\n", t, count=1, flags=_re.S,
+    )
+    out, n2 = _re.subn(
+        r"\n                        // Left: \"/\" slash command button \(iOS: italic /, bold\)\n                        InputCircleButton\(onClick = \{.*?\n                        \}\n",
+        "\n", out, count=1, flags=_re.S,
+    )
+    if n1 + n2 < 2:
+        plain.missing.append("ChatScreen.kt: the composer buttons moved")
+        return
+    plain.write(chat, out)
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -2556,6 +2601,7 @@ def main() -> int:
     hands_persist(plain)                    # and the hands stay on, said to the model
     hands_no_ask(plain)                     # and Enter in a search box is just a search
     chat_header(plain)                      # and the row on the chat reads «قائمة والخيارات»
+    composer_only_attach(plain)             # and beside the composer: field, attach, send
     no_shizuku(plain)                       # and Shizuku leaves the app
     no_their_channels(plain)                # and their feedback channels leave too
     licences_in_apk(plain)                  # and the licence and notice files travel inside
