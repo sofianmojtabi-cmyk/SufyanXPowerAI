@@ -1,3 +1,21 @@
+# Sufyan X Power AI — a modified nanoMuse
+
+**This repository is a fork of [nanoMuse](https://github.com/nano-muse/nanoMuse), modified by
+Sufyan X Power.** It is not the original project and is not endorsed by its authors.
+
+- The app in this repository is a modified version of nanoMuse, distributed under the
+  **GNU General Public License, version 3 or later (GPL-3.0-or-later)**, the same licence
+  as the original.
+- The **exact corresponding source** of every build published here is this repository at
+  the commit the build was made from: the release notes name that commit and link to it,
+  and the app's About → Licences screen shows the same link.
+- The original `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and every copyright header
+  are kept exactly as the nanoMuse contributors wrote them. Nothing in them was removed
+  or altered.
+- Upstream project: https://github.com/nano-muse/nanoMuse
+
+---
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/nano-muse/nanoMuse/main/assets/brand/nanomuse-cover.png" alt="nanoMuse: an open-source personal agent for every device you own">
 </p>
