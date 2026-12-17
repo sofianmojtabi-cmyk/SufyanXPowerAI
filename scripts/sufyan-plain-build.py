@@ -362,17 +362,42 @@ def no_source_words() -> None:
 
     def one(m):
         value = m.group(2)
-        if "open source" not in value and "open-source" not in value:
+        if ("open source" not in value and "open-source" not in value
+                and "\u0645\u0641\u062a\u0648\u062d \u0627\u0644\u0645\u0635\u062f\u0631" not in value):
             return m.group(0)
         for old, repl in OPEN_WORDS:
             value = value.replace(old, repl)
         value = value.replace(": ,", ":").replace("  ", " ")
+        # the Arabic star sentence, in case anything ever shows it again
+        value = value.replace("\u0648\u0645\u0641\u062a\u0648\u062d \u0627\u0644\u0645\u0635\u062f\u0631", "")
+        value = value.replace("\u0645\u0641\u062a\u0648\u062d \u0627\u0644\u0645\u0635\u062f\u0631", "")
+        value = value.replace(" :", ":")
         return m.group(1) + value + m.group(3)
 
     for f in sorted(RES.glob("values*/strings.xml")) + sorted(RES.glob("values*/nm_strings.xml")):
         text = f.read_text(encoding="utf-8")
         new = pattern.sub(one, text)
         if new != text:
+            write(f, new)
+
+
+# ------------------------------------------------------- the folder the app saves into
+# Pictures went into a folder named after the old project. It is only a path for new
+# files; what is already saved stays where it is.
+def pictures_folder() -> None:
+    for rel in ("com/openminis/app/ui/components/FullscreenImageViewer.kt",
+                "com/openminis/app/ui/sandbox/FilePreviewScreen.kt"):
+        f = JAVA / rel
+        if not f.exists():
+            missing.append(rel + " (pictures folder)")
+            continue
+        text = f.read_text(encoding="utf-8")
+        new = text.replace('Environment.DIRECTORY_PICTURES + "/nanoMuse"',
+                           'Environment.DIRECTORY_PICTURES + "/SufyanXPower"')
+        new = new.replace('File(dir, "nanoMuse")', 'File(dir, "SufyanXPower")')
+        if new == text:
+            missing.append(rel + ": the pictures folder moved")
+        else:
             write(f, new)
 
 
@@ -413,6 +438,7 @@ def main() -> int:
     no_project_links()
     identity()
     no_source_words()
+    pictures_folder()
 
     for path in base.changed:
         changed.append(path)
