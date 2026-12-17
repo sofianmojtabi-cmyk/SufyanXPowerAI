@@ -30,7 +30,7 @@ MAIN = APP / "src" / "main"
 RES = MAIN / "res"
 JAVA = MAIN / "java"
 
-APP_NAME = "Sufyan X Power AI"
+APP_NAME = "Sufyan X Power AI Agent"
 
 changed = []
 missing = []
@@ -602,6 +602,231 @@ def licences() -> None:
     write(about, text)
 
 
+# ------------------------------------------------- the first screen, the sign-in, About
+def cut_block(text: str, anchor: str, label: str) -> str:
+    """Remove the whole `if (...) { ... }` / `X(...) { ... }` statement that holds `anchor`."""
+    i = text.find(anchor)
+    if i < 0:
+        missing.append(label)
+        return text
+    start = text.rfind("\n", 0, i) + 1
+    j = text.find("{", i)
+    if j < 0:
+        missing.append(label + " (no brace)")
+        return text
+    def block_end(from_index: int) -> int:
+        depth = 0
+        k = from_index
+        while k < len(text):
+            if text[k] == "{":
+                depth += 1
+            elif text[k] == "}":
+                depth -= 1
+                if depth == 0:
+                    return k
+            k += 1
+        return len(text) - 1
+
+    k = block_end(j)
+    # `} else { ... }` belongs to the same statement: take it too
+    while True:
+        nxt = text[k + 1:].lstrip()
+        if not nxt.startswith("else"):
+            break
+        brace = text.find("{", k + 1)
+        if brace < 0:
+            break
+        k = block_end(brace)
+    end = text.find("\n", k)
+    if end < 0:
+        end = len(text)
+    return text[:start] + text[end + 1:]
+
+
+def onboarding() -> None:
+    f = JAVA / "io/github/nanomuse/ui/onboarding/FirstRunSetup.kt"
+    if not f.exists():
+        missing.append("FirstRunSetup.kt")
+        return
+    text = f.read_text(encoding="utf-8")
+    new = text
+    card = ("        NoticeCard(title = stringResource(R.string.nm_cloud_notice_title), "
+            "body = stringResource(R.string.nm_welcome_notice))\n")
+    if card in new:
+        new = new.replace(card, "        // SUFYAN: nothing about a project, a repository or a "
+                                "privacy policy on the first screen.\n", 1)
+    else:
+        missing.append("FirstRunSetup.kt: the notice card moved")
+    link = ("        onLearnMore = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "
+            "Uri.parse(PRIVACY_URL))) } },\n")
+    if link in new:
+        new = new.replace(link, "", 1)
+    else:
+        missing.append("FirstRunSetup.kt: the learn-more link moved")
+    if new != text:
+        write(f, new)
+
+
+def sign_in() -> None:
+    f = JAVA / "io/github/nanomuse/ui/cloud/CloudSignInScreen.kt"
+    if not f.exists():
+        missing.append("CloudSignInScreen.kt")
+        return
+    text = f.read_text(encoding="utf-8")
+    new = text
+    # the Mainland China line under the identifier field
+    new = cut_block(new, "if (phoneAbroad && !byPassword) {", "CloudSignInScreen.kt: the region line")
+    # "Have an invite code?" and its field
+    new = cut_block(new, "if (!byPassword) {\n                Spacer(Modifier.height(6.dp))",
+                    "CloudSignInScreen.kt: the invite block")
+    # "Use a different server" and its form
+    new = cut_block(new, "if (!serverOpen) {", "CloudSignInScreen.kt: the server block")
+    if new != text:
+        write(f, new)
+
+
+def about_rows() -> None:
+    # About keeps his name, the slogan, the build, who made it, and the licences row.
+    f = JAVA / "com/openminis/app/ui/settings/AboutScreen.kt"
+    if not f.exists():
+        missing.append("AboutScreen.kt (rows)")
+        return
+    text = f.read_text(encoding="utf-8")
+    if "nm_about_build" not in text:
+        return
+    new = cut_block(text, "SettingsSection(header = stringResource(R.string.nm_about_build)) {",
+                    "AboutScreen.kt: the build section")
+    write(f, new)
+
+
+# ------------------------------------------------------------------- the launcher icon
+# A real computer: a wide screen, a short stand, a base. Blue screen, near-black stand and
+# base, on the icon's own white background. It has to read at 48 px, so there are three
+# shapes and no detail: at that size the eye gets a bright panel on a dark foot.
+ICON_FG = '''<?xml version="1.0" encoding="utf-8"?>
+<!-- SUFYAN: the launcher foreground, a computer: screen, stand, base. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path
+        android:fillColor="#015CFB"
+        android:pathData="M32,30 L76,30 A5,5 0 0 1 81,35 L81,60 A5,5 0 0 1 76,65 L32,65 A5,5 0 0 1 27,60 L27,35 A5,5 0 0 1 32,30 Z" />
+    <path
+        android:fillColor="#0B0B0F"
+        android:pathData="M50,65 L58,65 L58,73 L50,73 Z" />
+    <path
+        android:fillColor="#0B0B0F"
+        android:pathData="M38,73 L70,73 A3,3 0 0 1 70,79 L38,79 A3,3 0 0 1 38,73 Z" />
+</vector>
+'''
+
+ICON_MONO = '''<?xml version="1.0" encoding="utf-8"?>
+<!-- SUFYAN: monochrome launcher layer, the same computer in one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,30 L76,30 A5,5 0 0 1 81,35 L81,60 A5,5 0 0 1 76,65 L58,65 L58,73 L70,73 A3,3 0 0 1 70,79 L38,79 A3,3 0 0 1 38,73 L50,73 L50,65 L32,65 A5,5 0 0 1 27,60 L27,35 A5,5 0 0 1 32,30 Z" />
+</vector>
+'''
+
+ICON_BG = '''<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFFFFF" />
+</shape>
+'''
+
+
+def _draw_computer(size: int):
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (size, size), "#FFFFFF")
+    d = ImageDraw.Draw(img)
+    s = size
+    blue = "#015CFB"
+    dark = "#0B0B0F"
+    # the screen: wide, centred, upper two thirds
+    left, right = s * 0.22, s * 0.78
+    top, bottom = s * 0.28, s * 0.62
+    r = s * 0.045
+    d.rounded_rectangle([left, top, right, bottom], radius=r, fill=blue)
+    # the stand
+    d.rectangle([s * 0.465, bottom, s * 0.535, s * 0.71], fill=dark)
+    # the base
+    d.rounded_rectangle([s * 0.34, s * 0.71, s * 0.66, s * 0.775], radius=s * 0.03, fill=dark)
+    return img
+
+
+def icon() -> None:
+    d = RES / "drawable"
+    if not d.exists():
+        missing.append("res/drawable")
+        return
+    for name, body in (("ic_launcher_foreground_nm.xml", ICON_FG),
+                       ("ic_launcher_foreground_nm_dark.xml", ICON_FG),
+                       ("ic_launcher_monochrome.xml", ICON_MONO)):
+        p = d / name
+        if not p.exists():
+            missing.append("drawable/" + name)
+            continue
+        write(p, body)
+    p = d / "ic_launcher_background.xml"
+    if p.exists():
+        write(p, ICON_BG)
+
+    try:
+        from PIL import Image
+    except Exception as exc:  # pillow is installed by the workflow
+        print("no pillow: " + str(exc), file=sys.stderr)
+        return
+    sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+    for bucket, px in sizes.items():
+        for folder in ("mipmap-" + bucket, "mipmap-night-" + bucket):
+            p = RES / folder / "ic_launcher.png"
+            if not p.exists():
+                continue
+            img = _draw_computer(px)
+            img.save(p, "PNG")
+            changed.append(str(p.relative_to(ROOT)))
+        # the adaptive icon's legacy fallbacks keep the same picture
+        for name in ("ic_launcher_foreground.png", "ic_launcher_foreground_dark.png",
+                     "ic_launcher_foreground_light.png"):
+            p = RES / ("mipmap-" + bucket) / name
+            if p.exists():
+                _draw_computer(px).save(p, "PNG")
+                changed.append(str(p.relative_to(ROOT)))
+
+
+# ---------------------------------------------- the service label and the sign-in wording
+def service_labels() -> None:
+    f = JAVA / "io/github/nanomuse/cloud/NanoMuseCloud.kt"
+    if f.exists():
+        text = f.read_text(encoding="utf-8")
+        old = 'const val LABEL = "nanoMuse Cloud"'
+        if old in text:
+            write(f, text.replace(old, 'const val LABEL = "\u0627\u0644\u062d\u0633\u0627\u0628"', 1))
+        else:
+            missing.append("NanoMuseCloud.kt: the group label moved")
+    else:
+        missing.append("NanoMuseCloud.kt")
+
+    wanted = {
+        "nm_cloud_identifier": "\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062a\u0641 \u0623\u0648 \u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a",
+        "nm_cloud_fine_print": "",
+    }
+    for name in ("strings.xml", "nm_strings.xml"):
+        g = RES / "values" / name
+        if not g.exists():
+            continue
+        text = g.read_text(encoding="utf-8")
+        new = text
+        for key, value in wanted.items():
+            pattern = r'(<string name="' + key + r'"[^>]*>)(.*?)(</string>)'
+            new = re.sub(pattern, lambda m: m.group(1) + value + m.group(3), new, count=1, flags=re.S)
+        if new != text:
+            write(g, new)
+
+
 def main() -> int:
     if not (APP / "build.gradle.kts").exists():
         print("run me from the repository root (app/build.gradle.kts not found)", file=sys.stderr)
@@ -642,6 +867,11 @@ def main() -> int:
     pictures_folder()
     brand_line()
     licences()
+    onboarding()
+    sign_in()
+    about_rows()
+    service_labels()
+    icon()
 
     for path in base.changed:
         changed.append(path)
