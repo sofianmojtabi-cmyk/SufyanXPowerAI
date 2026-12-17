@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""The other half: the original app, his branding, THEIR server. No relay of his anywhere.
+
+Everything the plain build does (his name, the slogan, the Arabic, the licences row, the
+computer icon, no links to the project, no update check), plus the same shared work the
+other build carries - the hands dialog, the browser and voices rows, «هاد التيليفون», and
+the rule that a missing tool is installed with apk add - and their cloud left exactly as
+upstream ships it: the sign-in present and working, the account row in Settings.
+
+Nothing of his relay: no seed, no key bootstrap, no model sync.
+
+Its own package id (com.sufyanxpower.agent.cloud) so it installs beside the other one.
+
+Run it from the repository root: python3 scripts/sufyan-cloud.py
+"""
+import importlib.util
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def load(name: str, filename: str):
+    spec = importlib.util.spec_from_file_location(name, HERE / filename)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+SEED_PHONE_KT = '''package io.github.nanomuse.sufyan
+
+/**
+ * SUFYAN: Arabic from the first screen, and nothing else. This build carries no provider
+ * of his own: their cloud is the service, exactly as upstream ships it.
+ *
+ * Written by scripts/sufyan-cloud.py.
+ */
+object SufyanSeed {
+    fun applyLanguage(ctx: android.content.Context) {
+        val prefs = ctx.getSharedPreferences(
+            com.openminis.app.ui.settings.PREF_APPEARANCE,
+            android.content.Context.MODE_PRIVATE,
+        )
+        val current = prefs.getString(com.openminis.app.ui.settings.KEY_LANGUAGE, "").orEmpty()
+        if (current.isNotEmpty()) return
+        prefs.edit().putString(com.openminis.app.ui.settings.KEY_LANGUAGE, "ar").apply()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            val lm = ctx.getSystemService(android.app.LocaleManager::class.java)
+            lm?.applicationLocales = android.os.LocaleList.forLanguageTags("ar")
+        }
+    }
+}
+'''
+
+VOICES_PHONE_KT = '''package io.github.nanomuse.sufyan
+
+import android.content.Context
+
+/**
+ * SUFYAN: the phone's own voice, and nothing from his server. This build has no relay, so
+ * there is no voice list to fetch and no audio route to call: the row says «صوت التيليفون»
+ * and the phone speaks. Kept in the same shape the sheet and the Settings row expect.
+ *
+ * Written by scripts/sufyan-cloud.py.
+ */
+object SufyanVoices {
+
+    data class Voice(
+        val id: String,
+        val name: String,
+        val gender: String?,
+        val lang: String?,
+        val groupLabel: String,
+    )
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences("sufyan_voices", Context.MODE_PRIVATE)
+
+    fun selectedId(context: Context): String? =
+        prefs(context).getString("voice_id", null)?.takeIf { it.isNotBlank() }
+
+    fun selectedName(context: Context): String? =
+        prefs(context).getString("voice_name", null)?.takeIf { it.isNotBlank() }
+
+    fun currentLabel(context: Context): String = selectedName(context) ?: "صوت التيليفون"
+
+    fun select(context: Context, id: String?, name: String?) {
+        prefs(context).edit().apply {
+            if (id.isNullOrBlank()) {
+                remove("voice_id")
+                remove("voice_name")
+            } else {
+                putString("voice_id", id)
+                putString("voice_name", name ?: id)
+            }
+        }.apply()
+    }
+
+    /** Nothing to list without a server: the phone's own voice is the one. */
+    suspend fun voices(): List<Voice> = emptyList()
+}
+'''
+
+
+def no_relay(plain) -> None:
+    """Their service only: his provider, his key, his voices and his sync all leave."""
+    d = plain.JAVA / "io" / "github" / "nanomuse" / "sufyan"
+    if not d.exists():
+        plain.missing.append("sufyan package (no relay)")
+        return
+    plain.write(d / "SufyanSeed.kt", SEED_PHONE_KT)
+    plain.write(d / "SufyanVoices.kt", VOICES_PHONE_KT)
+
+    app = plain.JAVA / "com" / "openminis" / "app" / "MinisApp.kt"
+    if not app.exists():
+        plain.missing.append("MinisApp.kt (no relay)")
+        return
+    text = app.read_text(encoding="utf-8")
+    old = ("        // SUFYAN: the provider this build ships with, so the app opens ready to talk.\n"
+           "        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {\n"
+           "            io.github.nanomuse.sufyan.SufyanSeed.seed(applicationContext, providerRepository)\n"
+           "        }\n")
+    if old in text:
+        plain.write(app, text.replace(old,
+            "        // SUFYAN: no provider is shipped in this build. Their cloud is the service,\n"
+            "        // reached through the sign-in, exactly as upstream ships it.\n", 1))
+    else:
+        plain.missing.append("MinisApp.kt: the seed launch moved")
+
+
+def identity(plain) -> None:
+    """His package id for this half, and his version, set where the build reads them."""
+    f = plain.JAVA.parent.parent.parent / "build.gradle.kts"
+    if not f.exists():
+        plain.missing.append("app/build.gradle.kts")
+        return
+    text = f.read_text(encoding="utf-8")
+    t = text
+    for old, new in (
+        ('        applicationId = "io.github.nanomuse.app"',
+         '        applicationId = "com.sufyanxpower.agent.cloud"'),
+        ('        versionCode = 58', '        versionCode = 1'),
+        ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
+    ):
+        if old in t:
+            t = t.replace(old, new, 1)
+        else:
+            plain.missing.append("build.gradle.kts: " + old.strip() + " moved")
+    if t != text:
+        plain.write(f, t)
+
+
+def main() -> int:
+    both = load("sufyan_both", "sufyan-both.py")
+    plain = load("sufyan_plain_build", "sufyan-plain-build.py")
+
+    rc = plain.main()
+    if rc != 0:
+        print("== the plain build did not apply cleanly; stopping", file=sys.stderr)
+        return rc
+
+    plain.load_base().seed()                # writes the voices files and the language hook
+    both.reachable(plain)                  # the browser and voices rows, the hands refusal
+    both.hands_dialog_and_computer(plain)   # the dialog, and the computer row's two states
+    both.install_rule(plain)                # a missing tool is installed, not reported
+    no_relay(plain)                         # his server, his voices and his sync leave
+    identity(plain)                         # its own package id, its own version
+
+    print("== Sufyan X Power AI · their server, the original app with his branding")
+    if plain.missing:
+        print("== anchors that moved (fix before building):", file=sys.stderr)
+        for m in plain.missing:
+            print("  " + m, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
