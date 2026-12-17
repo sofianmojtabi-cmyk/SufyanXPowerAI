@@ -1006,13 +1006,61 @@ def legal_line(plain) -> None:
         plain.missing.append("AboutScreen.kt (the legal line)")
         return
     t = about.read_text(encoding="utf-8")
-    if LEGAL_LINE in t:
+    if LEGAL_BLOCK not in t:
         return
-    if LEGAL_BLOCK in t:
-        t = t.replace(LEGAL_BLOCK, LEGAL_LINE, 1)
-        plain.write(about, t)
+    # SUFYAN: no licence row, no licence screen, no licence line. The files inside the APK
+    # and the public repository carry the obligation.
+    t = t.replace(LEGAL_BLOCK, "", 1)
+    plain.write(about, t)
+
+
+
+
+# ---------------------------------------------- the licence screen does not exist any more
+LIC_STATE = """    // SUFYAN: the licences screen, one navigation from here and nowhere else.
+    val showSufyanLicenses = androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    if (showSufyanLicenses.value) {
+        SufyanLicensesScreen(onBack = { showSufyanLicenses.value = false })
+    }
+    if (!showSufyanLicenses.value) {
+"""
+
+LIC_TAIL = """        Spacer(Modifier.height(24.dp))
+    }
+    }
+}
+"""
+
+LIC_TAIL_NEW = """        Spacer(Modifier.height(24.dp))
+    }
+}
+"""
+
+LIC_SCREEN_AT = "// SUFYAN: the licences and the exact source of this build"
+
+
+def drop_licence_screen(plain) -> None:
+    about = plain.JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "AboutScreen.kt"
+    if not about.exists():
+        plain.missing.append("AboutScreen.kt (the licence screen)")
+        return
+    t = about.read_text(encoding="utf-8")
+    if LIC_STATE not in t and LIC_SCREEN_AT not in t:
+        return
+    if LIC_STATE in t:
+        t = t.replace(LIC_STATE, "", 1)
     else:
-        plain.missing.append("AboutScreen.kt: the legal section moved")
+        plain.missing.append("AboutScreen.kt: the licence wrapper moved")
+    if LIC_TAIL in t:
+        t = t.replace(LIC_TAIL, LIC_TAIL_NEW, 1)
+    else:
+        plain.missing.append("AboutScreen.kt: the end of the page moved")
+    i = t.find(LIC_SCREEN_AT)
+    if i >= 0:
+        t = t[:i].rstrip() + "\n"
+    plain.write(about, t)
 
 
 
@@ -1043,7 +1091,8 @@ def main() -> int:
     rename_their_files(plain)               # and no file name either
     no_voices(plain)                        # no voice feature at all
     simplify(plain)                         # talk, copy, attach, Settings
-    legal_line(plain)                       # one plain line, no row, no screen
+    legal_line(plain)                       # the row and the line go
+    drop_licence_screen(plain)              # and the screen itself
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
