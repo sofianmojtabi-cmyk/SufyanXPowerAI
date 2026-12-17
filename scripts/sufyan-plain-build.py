@@ -505,7 +505,7 @@ fun SufyanLicensesScreen(onBack: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .androidx.compose.foundation.verticalScroll(androidx.compose.foundation.rememberScrollState())
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -552,17 +552,24 @@ def licences() -> None:
     text = about.read_text(encoding="utf-8")
     if "SufyanLicensesScreen" in text:
         return
+    for imp in ("import androidx.compose.foundation.rememberScrollState",
+                "import androidx.compose.foundation.verticalScroll"):
+        if imp not in text:
+            text = text.replace("import androidx.compose.foundation.layout.Arrangement",
+                                imp + "\nimport androidx.compose.foundation.layout.Arrangement", 1)
     sha = (os.environ.get("GITHUB_SHA") or "main").strip()
     source = REPO + "/tree/" + sha
 
     old_state = "    val tileBlue = Color(0xFF015CFB)\n"
     new_state = (old_state +
                  "    // SUFYAN: the licences screen, one navigation from here and nowhere else.\n"
-                 "    var showSufyanLicenses by remember { mutableStateOf(false) }\n"
-                 "    if (showSufyanLicenses) {\n"
-                 "        SufyanLicensesScreen(onBack = { showSufyanLicenses = false })\n"
-                 "        return\n"
-                 "    }\n")
+                 "    val showSufyanLicenses = androidx.compose.runtime.remember {\n"
+                 "        androidx.compose.runtime.mutableStateOf(false)\n"
+                 "    }\n"
+                 "    if (showSufyanLicenses.value) {\n"
+                 "        SufyanLicensesScreen(onBack = { showSufyanLicenses.value = false })\n"
+                 "    }\n"
+                 "    if (!showSufyanLicenses.value) {\n")
     if old_state in text:
         text = text.replace(old_state, new_state, 1)
     else:
@@ -575,7 +582,7 @@ def licences() -> None:
                '                iconColor = tileBlue,\n'
                '                title = "الرخص والمصدر",\n'
                '                subtitle = "GPL-3.0-or-later",\n'
-               '                onClick = { showSufyanLicenses = true },\n'
+               '                onClick = { showSufyanLicenses.value = true },\n'
                '                showDivider = false,\n'
                '                minHeight = 72.dp,\n'
                '            )\n'
@@ -585,6 +592,12 @@ def licences() -> None:
     else:
         missing.append("AboutScreen.kt: the update comment moved")
 
+    # the About body now sits under the "not showing the licences screen" branch
+    marker = "\n}\n\n@Composable\nprivate fun ExternalLinkIcon()"
+    if marker in text:
+        text = text.replace(marker, "\n    }\n}\n\n@Composable\nprivate fun ExternalLinkIcon()", 1)
+    else:
+        missing.append("AboutScreen.kt: the end of About moved")
     text = text.rstrip("\n") + "\n" + (LICENSES_SCREEN % {"source": source})
     write(about, text)
 
