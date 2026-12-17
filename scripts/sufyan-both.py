@@ -424,6 +424,82 @@ def install_rule(plain) -> None:
     plain.write(f, text.replace(anchor, rule + anchor, 1))
 
 
+# ------------------------------------------------ their cloud, gone: nothing reaches it
+def no_cloud(plain) -> None:
+    # the rows and the drawer entries the earlier work already knew how to remove
+    base = plain.load_base()
+    base.no_cloud_entry()
+    base.no_cloud_drawer()
+
+    # the welcome page: two doors, no account
+    f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "onboarding" / "FirstRunSetup.kt"
+    if not f.exists():
+        plain.missing.append("FirstRunSetup.kt (no cloud)")
+    else:
+        text = f.read_text(encoding="utf-8")
+        old = ('        primaryLabel = stringResource(R.string.nm_welcome_relay),\n'
+               '        onPrimary = onRelay,\n'
+               '        secondaryLabel = stringResource(R.string.nm_welcome_email),\n'
+               '        onSecondary = onSignIn,\n'
+               '        tertiaryLabel = stringResource(R.string.nm_welcome_own_key),\n'
+               '        onTertiary = onOwnKey,\n')
+        new = ('        // SUFYAN: two doors. His server, or a key of one\'s own. There is no account\n'
+               '        // to sign in to in this build, so there is no third door.\n'
+               '        primaryLabel = stringResource(R.string.nm_welcome_relay),\n'
+               '        onPrimary = onRelay,\n'
+               '        secondaryLabel = stringResource(R.string.nm_welcome_own_key),\n'
+               '        onSecondary = onOwnKey,\n')
+        if old in text:
+            plain.write(f, text.replace(old, new, 1))
+        else:
+            plain.missing.append("FirstRunSetup.kt: the doors moved")
+
+    # the two screens that used to offer the sign-in: nothing navigates there any more
+    g = plain.JAVA / "com" / "openminis" / "app" / "ui" / "navigation" / "AppNavigation.kt"
+    if not g.exists():
+        plain.missing.append("AppNavigation.kt (no cloud)")
+    else:
+        text = g.read_text(encoding="utf-8")
+        old = "                onSignIn = { navController.safeNavigate(io.github.nanomuse.ui.cloud.ROUTE_CLOUD_SIGN_IN) },\n"
+        n = text.count(old)
+        if n:
+            text = text.replace(old, "                // SUFYAN: no sign-in to navigate to in this build.\n                onSignIn = { },\n")
+            plain.write(g, text)
+        else:
+            plain.missing.append("AppNavigation.kt: the sign-in callbacks moved")
+
+    # every address that pointed at their domain: blank, so the literals are not even in the APK
+    blanks = (
+        ("io/github/nanomuse/cloud/NanoMuseCloud.kt",
+         'const val DEFAULT_BASE = "https://cloud.nanomuse.cn"',
+         'const val DEFAULT_BASE = "" // SUFYAN: their cloud is not in this build.'),
+        ("io/github/nanomuse/media/MediaModels.kt",
+         'url.host == "cloud.nanomuse.cn"',
+         'url.host == "" // SUFYAN: their cloud is not in this build.'),
+        ("io/github/nanomuse/connectors/McpAuthDiscovery.kt",
+         'private const val CLIENT_URI = "https://nanomuse.cn"',
+         'private const val CLIENT_URI = "" // SUFYAN: no address of theirs.'),
+        ("io/github/nanomuse/community/UpdateCheck.kt",
+         'const val DOWNLOAD_URL = "https://nanomuse.cn/dl/"',
+         'const val DOWNLOAD_URL = "" // SUFYAN: no address of theirs.'),
+        ("io/github/nanomuse/community/UpdateCheck.kt",
+         'const val INDEX_URL = "https://nanomuse.cn/dl/index.json"',
+         'const val INDEX_URL = "" // SUFYAN: no address of theirs.'),
+    )
+    for rel, old, new in blanks:
+        path = plain.JAVA / rel
+        if not path.exists():
+            plain.missing.append(rel + " (missing)")
+            continue
+        text = path.read_text(encoding="utf-8")
+        if new.split(" //")[0] in text and old not in text:
+            continue
+        if old in text:
+            plain.write(path, text.replace(old, new, 1))
+        else:
+            plain.missing.append(rel + ": " + old[:40] + " moved")
+
+
 def main() -> int:
     relay = load("sufyan_plain_relay", "sufyan-plain-relay.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -444,6 +520,7 @@ def main() -> int:
     hands_dialog_and_computer(plain)
     identity(plain)
     install_rule(plain)
+    no_cloud(plain)
 
     # he asked for no invite step: the line and its field go, the rest of the sign-in stays
     f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "cloud" / "CloudSignInScreen.kt"
