@@ -71,7 +71,7 @@ def seed_six(plain) -> None:
 
     anchor = "    private suspend fun syncModels("
     if anchor in t:
-        t = t.replace(anchor, '    /** SUFYAN: measured against the relay today - none of its ids takes an image. */\n    private val SEES_IMAGES = setOf<String>()\n\n    private fun labelFor(id: String): String = id + " \\u00b7 " +\n        (if (id in SEES_IMAGES) "\\u0643\\u064a\\u0634\\u0648\\u0641 \\u0627\\u0644\\u062a\\u0635\\u0627\\u0648\\u0631"\n         else "\\u0645\\u0627 \\u0643\\u064a\\u0634\\u0648\\u0641\\u0634 \\u0627\\u0644\\u062a\\u0635\\u0627\\u0648\\u0631")\n\n' + anchor, 1)
+        t = t.replace(anchor, '    /** SUFYAN: probed with a real red square on the relay: the four Gemini ids answered Red, every other id refused and named itself text-only. */\n    private val SEES_IMAGES = setOf(\n        "gemini-3-flash-preview", "gemini-2.5-flash",\n        "gemini-3.1-flash-lite", "gemini-2.5-flash-lite",\n    )\n\n    private fun labelFor(id: String): String = id + " \\u00b7 " +\n        (if (id in SEES_IMAGES) "\\u0643\\u064a\\u0634\\u0648\\u0641 \\u0627\\u0644\\u062a\\u0635\\u0627\\u0648\\u0631"\n         else "\\u0645\\u0627 \\u0643\\u064a\\u0634\\u0648\\u0641\\u0634 \\u0627\\u0644\\u062a\\u0635\\u0627\\u0648\\u0631")\n\n' + anchor, 1)
     else:
         plain.missing.append("SufyanSeed.kt: syncModels moved")
 
