@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The final shape: one app with both backends. The relay list is read live and cached.
+"""The final shape: one app with both backends. The relay list is read live and cached. The invite line is back for both backends.
 
 Everything the plain build does (his name, the Arabic UI, the slogan, the licences row, the
 computer icon, no links to the project, no update check), plus his relay seeded as a second
