@@ -2223,12 +2223,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * empty, and no address is left anywhere to open.
  */
 object StarPrompt {
-    enum class Moment { TASKS, DAYS_USED, GOAL_DONE, NEW_LOOK, EXHAUSTED }
+    enum class Moment { TASKS, DAYS_USED, GOAL_DONE, NEW_LOOK, EXHAUSTED, SIGNED_IN }
     data class Ask(val moment: Moment)
 
     val pending: MutableStateFlow<Ask?> = MutableStateFlow(null)
 
     fun due(context: Context, ask: Ask): Boolean = false
+    fun due(context: Context, moment: Moment): Boolean = false
+    fun offer(context: Context, moment: Moment) = Unit
+    fun open(context: Context) = Unit
+    fun markStarred(context: Context) = Unit
     fun shownThisRun(ask: Ask): Boolean = false
     fun starred(context: Context): Boolean = false
     fun markShown(context: Context, ask: Ask) = Unit
@@ -2350,7 +2354,15 @@ def no_their_ads(plain) -> None:
     chat = "src/main/java/com/openminis/app/ui/chat/ChatScreen.kt"
     rx(chat,
        r"\n    // nanoMuse: after a finished task, one card under the reply asking for a star.*?\n    // \[T-android-compact-progress\] null when no compaction is running\.\n",
-       "\n    // [T-android-compact-progress] null when no compaction is running.\n",
+       "\n    // nanoMuse: after a Stop in this chat, one question under the reply — why — with Skip (TurnFeedback)\n"
+       "    val nmStopAsk by io.github.nanomuse.ui.feedback.TurnFeedback.stopAsk.collectAsState()\n"
+       "    val nmStopAskHere = nmStopAsk?.takeIf { !isStreaming && it.sessionId == viewModel.activeSessionId && it.sessionId.isNotEmpty() }\n"
+       "    LaunchedEffect(nmStopAskHere) {\n"
+       "        val ask = nmStopAskHere ?: return@LaunchedEffect\n"
+       "        kotlinx.coroutines.delay((io.github.nanomuse.ui.feedback.TurnFeedback.STOP_ASK_MS - (System.currentTimeMillis() - ask.at)).coerceAtLeast(0))\n"
+       "        io.github.nanomuse.ui.feedback.TurnFeedback.dropStopAsk(ask)\n"
+       "    }\n"
+       "    // [T-android-compact-progress] null when no compaction is running.\n",
        "ChatScreen: the star nudge state")
     rx(chat,
        r"\n                    // nanoMuse: the ask for a star under a finished task.*?\n                    items\(\n",
@@ -2455,6 +2467,7 @@ def rename_packages(plain) -> None:
         ("Reported as openminis/openminis#7.", ""),
         ("openminis", "sufyanxpower"),
         ("Shizuku UserService", "privileged service"),
+        ("com.sufyanxpower.rclone.gomobile", "com.openminis.rclone.gomobile"),
     )
     suffixes = (".kt", ".java", ".aidl", ".xml", ".kts", ".gradle", ".pro", ".c", ".cpp", ".h",
                 ".py", ".sh", ".js", ".json", ".md", ".txt", ".cmake", ".properties")
@@ -2633,7 +2646,7 @@ def signin_says_the_host(plain) -> None:
                 textAlign = TextAlign.Center,
             )'''
     new = '''            // SUFYAN: he hears the host before he types a password.
-            val nmHost = RelayAddress.display(inUse)
+            val nmHost = RelayAddress.display(SufyanCloud.baseUrl(context))
             Text(
                 text = stringResource(R.string.nm_cloud_signin_title),
                 fontSize = 22.sp,
