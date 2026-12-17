@@ -9,6 +9,7 @@ account he gets their cloud as well; without one the app still works, on his ser
 Run it from the repository root: python3 scripts/sufyan-both.py
 """
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -20,6 +21,127 @@ def load(name: str, filename: str):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+# ------------------------------------------- the three doors, and a key of one's own
+# He wants the own-key path kept and plain: his server, an account, or a key of one's own,
+# all three on the first page, and a provider added by hand never touched by the seed.
+def three_doors(plain) -> None:
+    f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "onboarding" / "FirstRunSetup.kt"
+    if not f.exists():
+        plain.missing.append("FirstRunSetup.kt (three doors)")
+        return
+    text = f.read_text(encoding="utf-8")
+    t = text
+
+    # 1. a fresh, signed-out install lands on the welcome page, whatever providers it
+    #    already carries: the seed's own provider is not a choice the person made.
+    old = "        !signedIn && !hasProviders -> Stage.WELCOME\n"
+    if old in t:
+        t = t.replace(old,
+            "        // SUFYAN: three doors — his server, an account, a key of one's own — so the\n"
+            "        // welcome page is where a fresh install starts, seeded provider or not.\n"
+            "        !signedIn && !sourceChosen -> Stage.WELCOME\n", 1)
+    else:
+        plain.missing.append("FirstRunSetup.kt: the welcome branch moved")
+
+    # 2. the welcome page takes the relay door as well
+    old = ('                    FirstRunSetup.Stage.WELCOME -> WelcomePage(\n'
+           '                        onSignIn = onSignIn,\n')
+    if old in t:
+        t = t.replace(old,
+            '                    FirstRunSetup.Stage.WELCOME -> WelcomePage(\n'
+            '                        onRelay = { FirstRunSetup.markSourceChosen(context); sourceChosen = true },\n'
+            '                        onSignIn = onSignIn,\n', 1)
+    else:
+        plain.missing.append("FirstRunSetup.kt: the welcome call moved")
+
+    old = "private fun WelcomePage(onSignIn: () -> Unit, onOwnKey: () -> Unit) {\n"
+    if old in t:
+        t = t.replace(old, "private fun WelcomePage(onRelay: () -> Unit, onSignIn: () -> Unit, onOwnKey: () -> Unit) {\n", 1)
+    else:
+        plain.missing.append("FirstRunSetup.kt: WelcomePage signature moved")
+
+    old = ('        primaryLabel = stringResource(R.string.nm_welcome_email),\n'
+           '        onPrimary = onSignIn,\n'
+           '        secondaryLabel = stringResource(R.string.nm_welcome_own_key),\n'
+           '        onSecondary = onOwnKey,\n')
+    if old in t:
+        t = t.replace(old,
+            '        primaryLabel = stringResource(R.string.nm_welcome_relay),\n'
+            '        onPrimary = onRelay,\n'
+            '        secondaryLabel = stringResource(R.string.nm_welcome_email),\n'
+            '        onSecondary = onSignIn,\n'
+            '        tertiaryLabel = stringResource(R.string.nm_welcome_own_key),\n'
+            '        onTertiary = onOwnKey,\n', 1)
+    else:
+        plain.missing.append("FirstRunSetup.kt: the welcome pills moved")
+
+    # 3. a page may carry a third door
+    old = ("    secondaryLabel: String? = null,\n"
+           "    onSecondary: () -> Unit = {},\n")
+    if old in t:
+        t = t.replace(old, old +
+            "    tertiaryLabel: String? = null,\n"
+            "    onTertiary: () -> Unit = {},\n", 1)
+    else:
+        plain.missing.append("FirstRunSetup.kt: the Page signature moved")
+
+    old = ("            if (secondaryLabel != null) {\n"
+           "                TextButton(onClick = onSecondary) { Text(secondaryLabel, color = MuseTones.action, fontSize = 14.sp) }\n"
+           "            } else {\n"
+           "                Spacer(Modifier.height(12.dp))\n"
+           "            }\n")
+    if old in t:
+        t = t.replace(old, old +
+            "            if (tertiaryLabel != null) {\n"
+            "                TextButton(onClick = onTertiary) { Text(tertiaryLabel, color = MuseTones.action, fontSize = 14.sp) }\n"
+            "            }\n", 1)
+    else:
+        plain.missing.append("FirstRunSetup.kt: the Page pills moved")
+
+    if t != text:
+        plain.write(f, t)
+
+    # 4. the setup is no longer skipped: the first page is the three doors, Start closes it
+    g = plain.JAVA / "io" / "github" / "nanomuse" / "sufyan" / "SufyanSeed.kt"
+    if not g.exists():
+        plain.missing.append("SufyanSeed.kt (setup)")
+    else:
+        text = g.read_text(encoding="utf-8")
+        old = ("        // SUFYAN: nothing stands between him and the chat. The setup pages are for a\n"
+               "        // phone with nothing to talk to; this build ships a provider and a key.\n"
+               "        io.github.nanomuse.ui.onboarding.FirstRunSetup.markDone(appContext)\n")
+        if old in text:
+            plain.write(g, text.replace(old,
+                "        // SUFYAN: the first page is the three doors now, so the setup is not marked\n"
+                "        // done here. The permission page stays answered: his phone is set up.\n", 1))
+        else:
+            plain.missing.append("SufyanSeed.kt: the setup line moved")
+
+    # 5. the three doors, in his words
+    h = plain.RES / "values" / "nm_strings.xml"
+    if not h.exists():
+        plain.missing.append("nm_strings.xml (doors)")
+        return
+    text = h.read_text(encoding="utf-8")
+    t = text
+    for key, value in (
+        ("nm_welcome_relay", "\u0627\u0628\u062f\u0627 \u0628\u0644\u0627 \u062d\u0633\u0627\u0628"),
+        ("nm_welcome_email", "\u0639\u0646\u062f\u064a \u062d\u0633\u0627\u0628 \u2014 \u062f\u062e\u0644"),
+        ("nm_welcome_own_key", "\u0639\u0646\u062f\u064a \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u062f\u064a\u0627\u0644\u064a"),
+        ("nm_welcome_fine_print", "\u0628\u0644\u0627 \u062d\u0633\u0627\u0628: \u0643\u062a\u062e\u062f\u0645 \u0639\u0644\u0649 \u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u062f\u064a\u0627\u0644 \u0633\u0641\u064a\u0627\u0646. \u0627\u0644\u062d\u0633\u0627\u0628 \u0643\u064a\u0632\u064a\u062f \u0627\u0644\u0623\u062c\u0647\u0632\u0629 \u0648\u0627\u0644\u062a\u0632\u0627\u0645\u0646. \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u062f\u064a\u0627\u0644\u0643 \u0643\u064a\u0628\u0642\u0649 \u0641 \u0627\u0644\u062a\u064a\u0644\u064a\u0641\u0648\u0646."),
+    ):
+        pattern = r'(<string name="' + key + r'"[^>]*>)(.*?)(</string>)'
+        if re.search(pattern, t, flags=re.S):
+            t = re.sub(pattern, lambda m: m.group(1) + value + m.group(3), t, flags=re.S)
+        elif key == "nm_welcome_relay":
+            t = t.replace("</resources>",
+                          '    <string name="' + key + '">' + value + "</string>\n</resources>", 1)
+        else:
+            plain.missing.append("nm_strings.xml: " + key + " moved")
+    if t != text:
+        plain.write(h, t)
 
 
 def main() -> int:
@@ -37,6 +159,7 @@ def main() -> int:
     # The cloud entry and the sign-in stay exactly as they are: both backends, one app.
     base.seed()
     relay.seed_six(plain)
+    three_doors(plain)
 
     # he asked for no invite step: the line and its field go, the rest of the sign-in stays
     f = plain.JAVA / "io" / "github" / "nanomuse" / "ui" / "cloud" / "CloudSignInScreen.kt"
