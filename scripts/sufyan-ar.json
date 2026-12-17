@@ -160,6 +160,8 @@
  "nm_cloud_invite_code": "الكود ديالك",
  "nm_cloud_invite_count": "%1$d صحاب دخلو",
  "nm_cloud_invite_earned": "¥%1$s تزادو من الدعوات",
+ "nm_cloud_invite_field": "",
+ "nm_cloud_invite_have": "",
  "nm_cloud_invite_share": "شارك الرابط",
  "nm_cloud_invite_share_text": "جرّب Sufyan X Power AI Agent معايا: وكيل شخصي بكل ما فيه. سجّل بالكود ديالي %1$s: %2$s",
  "nm_cloud_invite_title": "عيّط لصاحبك",
@@ -219,6 +221,7 @@
  "nm_continue_no": "وقّف هنا",
  "nm_continue_title": "مازال كيخدم من بعد %1$d خطوة",
  "nm_continue_yes": "كمّل",
+ "nm_data_off_confirm": "ملي تطفّيه، الحساب ديالك كيدوز من استعمال بلا حد لاستعمال محدود. تقدر ترجعو شاعل فأي وقت. تطفّيه بحال هكاك؟",
  "nm_deadline_alerts": "تنبيهات آجال الأهداف",
  "nm_deadline_cards": "وري آجال الأهداف ف الخلاصة",
  "nm_deadline_clear": "حيد التاريخ",
@@ -448,5 +451,8 @@
  "nm_wait_queued": "%1$d قبلك، %2$d ثانية حتى دابا",
  "nm_wait_relay_retrying": "النموذج مشغول، كنعاود بوحدي (%1$d ثانية)…",
  "nm_wait_retrying": "النموذج مشغول، كنعاود بوحدي (%1$d/%2$d)…",
- "nm_wait_retrying_countdown": "النموذج مشغول، كنعاود من بعد %3$d ثانية (%1$d/%2$d)…"
+ "nm_wait_retrying_countdown": "النموذج مشغول، كنعاود من بعد %3$d ثانية (%1$d/%2$d)…",
+ "nm_ways_title_paused": "الاستعمال موقّف مؤقتا ف هاد السيرفر، ماشي كمل.",
+ "nm_welcome_email": "دخل للحساب",
+ "nm_welcome_notice": "الحساب كيجي مع التطبيق. باش يجاوبك النموذج خاصك رصيد ف الحساب، ولا المفتاح ديالك. ما كايتزار والو؛ اللي كيتخزّن موضّح ف سياسة الخصوصية، والتحكم ف البيانات ف الإعدادات ديالك."
 }
