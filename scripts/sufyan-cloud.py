@@ -193,6 +193,55 @@ def model_labels(plain) -> None:
     plain.write(f, text.replace(anchor, helper + anchor, 1))
 
 
+# ------------------------------------------- no brand in the words, and where the account is
+def brand_and_notice(plain) -> None:
+    # the two strings that still named a product
+    h = plain.RES / "values" / "nm_strings.xml"
+    if not h.exists():
+        plain.missing.append("nm_strings.xml (brand)")
+        return
+    text = h.read_text(encoding="utf-8")
+    t = text
+    for key, value in (
+        ("nm_appearance_header_model_footer",
+         "\u0633\u0645\u064a\u0629 \u0627\u0644\u0646\u0645\u0648\u0630\u062c \u0648\u062d\u062f\u0647\u0627. \u0634\u0639\u0651\u0644 \u0647\u0627\u062f\u064a \u0628\u0627\u0634 \u062a\u0634\u0648\u0641 \u0645\u062c\u0645\u0648\u0639\u0629 \u0627\u0644\u0646\u0645\u0627\u0630\u062c \u0648\u0627\u0644\u0645\u0632\u0648\u0651\u062f \u062a\u062d\u062a\u0647\u0627."),
+        ("nm_avatar_style_muse", "\u0644\u0639\u0628\u0629 \u062b\u0644\u0627\u062b\u064a\u0629 \u0627\u0644\u0623\u0628\u0639\u0627\u062f"),
+    ):
+        pattern = r'(<string name="' + key + r'"[^>]*>)(.*?)(</string>)'
+        import re as _re
+        if _re.search(pattern, t, flags=_re.S):
+            t = _re.sub(pattern, lambda m: m.group(1) + value + m.group(3), t, flags=_re.S)
+        else:
+            plain.missing.append("nm_strings.xml: " + key + " moved")
+    if t != text:
+        plain.write(h, t)
+
+    # one plain sentence in About, under the licences row
+    f = plain.JAVA / "com" / "openminis" / "app" / "ui" / "settings" / "AboutScreen.kt"
+    if not f.exists():
+        plain.missing.append("AboutScreen.kt (notice)")
+        return
+    text = f.read_text(encoding="utf-8")
+    anchor = ("                onClick = { showSufyanLicenses.value = true },\n"
+              "                showDivider = false,\n"
+              "                minHeight = 72.dp,\n"
+              "            )\n"
+              "        }\n")
+    if "SUFYAN: where the account lives" in text:
+        return
+    if anchor not in text:
+        plain.missing.append("AboutScreen.kt: the licences row moved")
+        return
+    notice = ("\n        // SUFYAN: where the account lives, said plainly. No name, no link, no logo.\n"
+              "        Text(\n"
+              "            text = \"\u0627\u0644\u062e\u062f\u0645\u0629 \u0643\u062a\u062e\u062f\u0645 \u0639\u0644\u0649 \u0645\u0632\u0648\u0651\u062f \u0633\u062d\u0627\u0628\u064a \u062e\u0627\u0631\u062c\u064a\u060c \u0648\u0627\u0644\u062d\u0633\u0627\u0628 \u0648\u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u062f\u064a\u0627\u0644\u0643 \u0645\u062d\u0641\u0648\u0638\u064a\u0646 \u0639\u0646\u062f\u0648.\",\n"
+              "            style = MaterialTheme.typography.bodySmall,\n"
+              "            color = MaterialTheme.colorScheme.onSurfaceVariant,\n"
+              "            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),\n"
+              "        )\n")
+    plain.write(f, text.replace(anchor, anchor + notice, 1))
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -209,6 +258,7 @@ def main() -> int:
     no_relay(plain)                         # his server, his voices and his sync leave
     identity(plain)                         # its own package id, its own version
     model_labels(plain)                     # his labels on their models
+    brand_and_notice(plain)                 # no brand in the words, and where the account is
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
