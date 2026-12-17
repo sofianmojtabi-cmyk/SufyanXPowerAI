@@ -1,12 +1,14 @@
 name: Sufyan X Power AI · both backends
 
-# The plain build: the latest upstream nanoMuse, unchanged, with only his name and
-# Arabic applied by scripts/sufyan-both.py. No seed, no removed screens, no added
-# buttons: the project exactly as it ships, in Arabic, under his name.
+# His build: the latest upstream nanoMuse, with his name, his Arabic, his relay and his
+# own package id (com.sufyanxpower.agent), applied by scripts/sufyan-both.py.
 #
-# It keeps upstream's application id (io.github.nanomuse.app), so it installs beside
-# the other build instead of over it. Separate tag prefix (plain-N) and separate
-# artifact, so the two releases never collide.
+# Its own package id means it installs beside every earlier build and beside anything
+# from their store, and never over them.
+#
+# The signing key is NOT in this repository. It lives in the repository secret
+# SUFYAN_KEYSTORE_B64 as base64; the build decodes it, signs with it, and refuses to
+# build when the secret is missing. The old committed debug keystore was deleted.
 
 # Prepared, not delivered: nothing here is sent to him automatically. It builds when the
 # relay script or this workflow changes, and by hand.
@@ -59,16 +61,20 @@ jobs:
           python3 -m pip install --quiet pillow
           python3 scripts/sufyan-both.py
 
-      - name: Signing key, the one already pinned
+      - name: Signing key, from the repository secret
+        env:
+          KEYSTORE_B64: ${{ secrets.SUFYAN_KEYSTORE_B64 }}
         run: |
-          mkdir -p .keys "$HOME/.android"
-          if [ ! -f .keys/sufyan-debug.keystore ]; then
-            keytool -genkeypair -keystore .keys/sufyan-debug.keystore \
-              -storepass android -keypass android -alias androiddebugkey \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Sufyan X Power, O=SufyanXPowerAI, C=MA"
+          set -euo pipefail
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            echo "SUFYAN_KEYSTORE_B64 is empty: no key, no build. Nothing is signed with a public key." >&2
+            exit 1
           fi
-          cp .keys/sufyan-debug.keystore "$HOME/.android/debug.keystore"
+          mkdir -p "$HOME/.android"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey > /dev/null
+          echo "the private key is in place for this run only; nothing was written into the repository"
 
       - name: Native artifacts (proot, Alpine rootfs, rclone.aar)
         env:
@@ -98,6 +104,13 @@ jobs:
           echo "APK=$out" >> "$GITHUB_ENV"
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
+      - name: Who signed it, and under which package
+        run: |
+          set -euo pipefail
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          "$bt/aapt" dump badging "$APK" | grep -E "^package: name=" 
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sufyan-both-apk
@@ -116,6 +129,6 @@ jobs:
             gh release upload "$tag" "$APK" "$APK.sha256" --clobber
           else
             gh release create "$tag" "$APK" "$APK.sha256" \
-              --title "Sufyan X Power AI plain $VERSION (build ${{ github.run_number }})" \
-              --notes "The latest upstream nanoMuse, unchanged, with his name and Arabic only. Separate application id from the other build, so both can be installed side by side. Based on nanoMuse, GPL-3.0-or-later; the source of this build is this repository at commit ${{ github.sha }}."
+              --title "Sufyan X Power AI $VERSION (build ${{ github.run_number }})" \
+              --notes "His build: his name, his Arabic, his relay, his own package id com.sufyanxpower.agent and his own version $VERSION. Signed with his private key, which is kept in a repository secret and never in the repository. Based on nanoMuse, GPL-3.0-or-later; the source of this build is this repository at commit ${{ github.sha }}."
           fi
