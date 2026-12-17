@@ -676,9 +676,8 @@ def sign_in() -> None:
     new = text
     # the Mainland China line under the identifier field
     new = cut_block(new, "if (phoneAbroad && !byPassword) {", "CloudSignInScreen.kt: the region line")
-    # "Have an invite code?" and its field
-    new = cut_block(new, "if (!byPassword) {\n                Spacer(Modifier.height(6.dp))",
-                    "CloudSignInScreen.kt: the invite block")
+    # the invite line stays: a new account starts with no allowance, and an invite code is
+    # the only free credit the relay gives. Only its wording is ours.
     # "Use a different server" and its form
     new = cut_block(new, "if (!serverOpen) {", "CloudSignInScreen.kt: the server block")
     if new != text:
@@ -811,6 +810,8 @@ def service_labels() -> None:
         missing.append("NanoMuseCloud.kt")
 
     wanted = {
+        "nm_cloud_invite_have": "\u0639\u0646\u062f\u0643 \u0643\u0648\u062f \u062f\u0639\u0648\u0629\u061f",
+        "nm_cloud_invite_field": "\u0643\u0648\u062f \u0627\u0644\u062f\u0639\u0648\u0629",
         "nm_cloud_notice_title": "",
         "nm_cloud_notice": "",
         "nm_cloud_notice_closing": "",
