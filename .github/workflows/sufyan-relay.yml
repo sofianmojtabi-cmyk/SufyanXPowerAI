@@ -8,9 +8,15 @@ name: Sufyan X Power AI · plain APK, his relay only
 # the other build instead of over it. Separate tag prefix (plain-N) and separate
 # artifact, so the two releases never collide.
 
-# By hand only: this build is prepared, not delivered.
+# Prepared, not delivered: nothing here is sent to him automatically. It builds when the
+# relay script or this workflow changes, and by hand.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/sufyan-plain-relay.py"
+      - ".github/workflows/sufyan-relay.yml"
 
 concurrency:
   group: sufyan-relay-${{ github.ref }}
