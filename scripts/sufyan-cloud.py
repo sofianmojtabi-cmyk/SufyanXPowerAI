@@ -2450,9 +2450,11 @@ def rename_packages(plain) -> None:
         ("minis.sh", "sx.sh"),
         ("minis_rpc_android", "sx_rpc_android"),
         ("NanoMuse", "Sufyan"),
+        ("nanoMuse", "Sufyan"),
         ("nanomuse", "sufyan"),
         ("Reported as openminis/openminis#7.", ""),
         ("openminis", "sufyanxpower"),
+        ("Shizuku UserService", "privileged service"),
     )
     suffixes = (".kt", ".java", ".aidl", ".xml", ".kts", ".gradle", ".pro", ".c", ".cpp", ".h",
                 ".py", ".sh", ".js", ".json", ".md", ".txt", ".cmake", ".properties")
@@ -2478,6 +2480,16 @@ def rename_packages(plain) -> None:
         in_assets = "assets" in path.parts or "resources" in path.parts
         if in_assets or path.suffix.lower() in suffixes or path.name == "CMakeLists.txt":
             rewrite(path)
+    # their privileged backend's name does not survive even in a comment
+    for path in list(src.rglob("*.kt")) + list(src.rglob("*.aidl")):
+        try:
+            lines = path.read_text(encoding="utf-8").split("\n")
+        except (UnicodeDecodeError, OSError):
+            continue
+        kept = [l for l in lines if not ("shizuku" in l.lower() and l.strip().startswith(("//", "*", "/*", "<!--", "&lt;!--")))]
+        if len(kept) != len(lines):
+            path.write_text("\n".join(kept), encoding="utf-8")
+
     for name in ("build.gradle.kts", "proguard-rules.pro", "consumer-rules.pro"):
         f = app / name
         if f.exists():
