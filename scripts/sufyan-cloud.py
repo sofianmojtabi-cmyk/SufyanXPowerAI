@@ -521,8 +521,10 @@ BUBBLE_NEW = """    Column(modifier = Modifier.fillMaxWidth().padding(vertical =
     }
 """
 
-DROP_ROWS = ["chat_menu_open_terminal", "chat_menu_open_browser", "chat_menu_browse_chat_files",
-             "chat_menu_enhanced_cache", "chat_menu_fast_mode", "chat_menu_auto_compact"]
+# SUFYAN: the terminal and the browser stay. He named them, and a blind user cannot find a
+# hidden feature. The switches and the reasoning badge go.
+DROP_ROWS = ["chat_menu_browse_chat_files", "chat_menu_enhanced_cache", "chat_menu_fast_mode",
+             "chat_menu_auto_compact"]
 
 LICENCES = """        SettingsSection(header = "\u0627\u0644\u0631\u062e\u0635") {
             SettingsRow(
