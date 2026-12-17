@@ -115,5 +115,5 @@ jobs:
           else
             gh release create "$tag" "$APK" "$APK.sha256" \
               --title "Sufyan X Power AI plain $VERSION (build ${{ github.run_number }})" \
-              --notes "The latest upstream nanoMuse, unchanged, with his name and Arabic only. Separate application id from the other build, so both can be installed side by side. Based on nanoMuse, GPL-3.0-or-later; the source of this build is this repository at commit ${{ github.sha }}."
+              --notes "A modified version of nanoMuse, distributed under the GNU General Public License version 3 or later (GPL-3.0-or-later), the same licence as the original. This is not the original project and is not endorsed by its authors. Exact corresponding source of this build: https://github.com/sofianmojtabi-cmyk/SufyanXPowerAI/tree/${{ github.sha }} . Upstream: https://github.com/nano-muse/nanoMuse . The LICENSE, NOTICE and THIRD_PARTY_NOTICES.md inside the APK are unchanged from upstream."
           fi
