@@ -409,6 +409,79 @@ def pictures_folder() -> None:
             write(f, new)
 
 
+# ------------------------------------------------------------------- the brand line
+# The slogan, as a brand line and not a sticker: under the app name on the first screen,
+# and on About in this order - name, slogan, version, who made it. Nothing else changes.
+SLOGAN = "\u0627\u0633\u062a\u0647\u0644\u0627\u0643 \u0628\u0644\u0627 \u0645\u0627 \u062a\u0647\u0644\u0643"
+DEVELOPER_LINE = "\u0645\u0646 \u062a\u0637\u0648\u064a\u0631 Sufyan X Power"
+
+
+def brand_line() -> None:
+    f = RES / "values" / "strings.xml"
+    if not f.exists():
+        missing.append("values/strings.xml (brand line)")
+        return
+    text = f.read_text(encoding="utf-8")
+    new = text
+    if 'name="about_slogan"' not in new:
+        anchor = '    <string name="about_minis_tagline">'
+        if anchor in new:
+            new = new.replace(anchor, '    <string name="about_slogan">' + SLOGAN + "</string>\n" + anchor, 1)
+        else:
+            missing.append("strings.xml: the About tagline moved")
+    # who made it, in the slot the tagline used to fill
+    new = re.sub(r'(<string name="about_minis_tagline"[^>]*>)(.*?)(</string>)',
+                 lambda m: m.group(1) + DEVELOPER_LINE + m.group(3), new, count=1, flags=re.S)
+    if new != text:
+        write(f, new)
+
+    # the first screen: the line under the app name (its string lives in the second file)
+    for name in ("strings.xml", "nm_strings.xml"):
+        g = RES / "values" / name
+        if not g.exists():
+            continue
+        t = g.read_text(encoding="utf-8")
+        n = re.sub(r'(<string name="nm_welcome_tagline"[^>]*>)(.*?)(</string>)',
+                   lambda m: m.group(1) + SLOGAN + m.group(3), t, count=1, flags=re.S)
+        if n != t:
+            write(g, n)
+
+    about = JAVA / "com/openminis/app/ui/settings/AboutScreen.kt"
+    if not about.exists():
+        missing.append("AboutScreen.kt (brand line)")
+        return
+    text = about.read_text(encoding="utf-8")
+    old = ('            Text(\n'
+           '                stringResource(R.string.app_name),\n'
+           '                style = MaterialTheme.typography.titleLarge,\n'
+           '                fontWeight = FontWeight.Bold,\n'
+           '            )\n')
+    new = ('            Text(\n'
+           '                stringResource(R.string.app_name),\n'
+           '                style = MaterialTheme.typography.titleLarge,\n'
+           '                fontWeight = FontWeight.Bold,\n'
+           '            )\n'
+           '            // SUFYAN: the brand line, the build, then who made it.\n'
+           '            Text(\n'
+           '                stringResource(R.string.about_slogan),\n'
+           '                style = MaterialTheme.typography.titleMedium,\n'
+           '                color = MaterialTheme.colorScheme.onSurfaceVariant,\n'
+           '                textAlign = TextAlign.Center,\n'
+           '                modifier = Modifier.padding(horizontal = 24.dp),\n'
+           '            )\n'
+           '            Text(\n'
+           '                BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")",\n'
+           '                style = MaterialTheme.typography.bodyMedium,\n'
+           '                color = MaterialTheme.colorScheme.onSurfaceVariant,\n'
+           '            )\n')
+    if "SUFYAN: the brand line" in text:
+        return
+    if old not in text:
+        missing.append("AboutScreen.kt: the app name block moved")
+        return
+    write(about, text.replace(old, new, 1))
+
+
 def main() -> int:
     if not (APP / "build.gradle.kts").exists():
         print("run me from the repository root (app/build.gradle.kts not found)", file=sys.stderr)
@@ -447,6 +520,7 @@ def main() -> int:
     identity()
     no_source_words()
     pictures_folder()
+    brand_line()
 
     for path in base.changed:
         changed.append(path)
