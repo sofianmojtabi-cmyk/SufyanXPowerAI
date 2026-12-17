@@ -389,6 +389,41 @@ def no_invite(plain) -> None:
 
 
 
+# ------------------------------------------------- the rest of the words, the whole app
+# The long tail: settings, routines, the approvals, the hands steps, the account pages.
+# Kept in scripts/sufyan-ar.json so this script stays readable; the keys are the resource
+# names and the values replace the English in the default string file.
+def the_whole_app(plain) -> None:
+    import json as _json
+    import re as _re
+    src = plain.HERE / "sufyan-ar.json"
+    if not src.exists():
+        plain.missing.append("scripts/sufyan-ar.json (the Arabic words)")
+        return
+    words = _json.loads(src.read_text(encoding="utf-8"))
+    xml = plain.RES / "values" / "nm_strings.xml"
+    if not xml.exists():
+        plain.missing.append("values/nm_strings.xml (the whole app)")
+        return
+    text = xml.read_text(encoding="utf-8")
+    hit = 0
+
+    def one(m):
+        nonlocal hit
+        key = m.group(1)
+        if key in words:
+            hit += 1
+            return '<string name="' + key + '">' + words[key] + "</string>"
+        return m.group(0)
+
+    new = _re.sub(r'<string name="([^"]+)"[^>]*>.*?</string>', one, text, flags=_re.S)
+    if hit != len(words):
+        plain.missing.append("nm_strings.xml: %d of %d app words found" % (hit, len(words)))
+    if new != text:
+        plain.write(xml, new)
+
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -409,6 +444,7 @@ def main() -> int:
     scrub(plain)                            # the last strings that still said the project name
     say_it_in_darija(plain)                 # the sign-in window and the password step, in Darija
     no_invite(plain)                        # no invite code, no extra step
+    the_whole_app(plain)                    # every remaining English string, in Darija
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
