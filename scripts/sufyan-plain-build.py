@@ -827,6 +827,40 @@ def service_labels() -> None:
             write(g, new)
 
 
+# --------------------------------------------------- no update check, ever, from anyone
+# His builds reach him by link. The app never asks their release API or their download index
+# whether a newer build exists, so there is no update mechanism to inherit and no call home.
+def no_update_check() -> None:
+    f = JAVA / "io/github/nanomuse/community/UpdateCheck.kt"
+    if not f.exists():
+        missing.append("UpdateCheck.kt")
+        return
+    text = f.read_text(encoding="utf-8")
+    if "SUFYAN: no update check" in text:
+        return
+    old = ("    fun refreshIfStale(context: Context) {\n"
+           "        val s = load(context)\n")
+    new = ("    fun refreshIfStale(context: Context) {\n"
+           "        // SUFYAN: no update check: nothing here asks anyone whether a newer\n"
+           "        // build exists. Builds reach him by link.\n"
+           "        return\n"
+           "        val s = load(context)\n")
+    if old not in text:
+        missing.append("UpdateCheck.kt: refreshIfStale moved")
+        return
+    text = text.replace(old, new, 1)
+    old2 = ("    fun checkNow(context: Context) {\n"
+            "        if (!checking.compareAndSet(false, true)) return\n")
+    new2 = ("    fun checkNow(context: Context) {\n"
+            "        // SUFYAN: and no check on demand either.\n"
+            "        return\n"
+            "        if (!checking.compareAndSet(false, true)) return\n")
+    if old2 not in text:
+        missing.append("UpdateCheck.kt: checkNow moved")
+        return
+    write(f, text.replace(old2, new2, 1))
+
+
 def main() -> int:
     if not (APP / "build.gradle.kts").exists():
         print("run me from the repository root (app/build.gradle.kts not found)", file=sys.stderr)
@@ -871,6 +905,7 @@ def main() -> int:
     sign_in()
     about_rows()
     service_labels()
+    no_update_check()
     icon()
 
     for path in base.changed:
