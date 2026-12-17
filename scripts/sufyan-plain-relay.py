@@ -59,9 +59,23 @@ def seed_six(plain) -> None:
 
     old_sync = "baseModel = LLMModel(id = id, displayName = id, provider = \"openai\"),"
     if old_sync in t:
-        t = t.replace(old_sync, "baseModel = LLMModel(id = id, displayName = labelFor(id), provider = \"openai\"),", 1)
-    else:
+        t = t.replace(old_sync, "baseModel = LLMModel(id = id, displayName = labelFor(id), provider = \"openai\", inputModalities = if (id in SEES_IMAGES) listOf(\"text\", \"image\") else listOf(\"text\"), outputModalities = listOf(\"text\")),", 1)
+    elif 'inputModalities = if (id in SEES_IMAGES)' not in t:
         plain.missing.append("SufyanSeed.kt: the sync entry moved")
+
+    # A model that sees pictures has to SAY so: without the modality the hands and the
+    # picture tool never offer it, and a name with "vl" in it would be taken for sighted
+    # when the relay does not pass it an image at all.
+    old_members = "            memberIds.add(entry.uuid)\n"
+    if old_members in t:
+        t = t.replace(old_members,
+            "            val seen = if (id in SEES_IMAGES) listOf(\"text\", \"image\") else listOf(\"text\")\n"
+            "            if (entry.baseModel.inputModalities != seen) {\n"
+            "                repo.updateEntry(entry.copy(baseModel = entry.baseModel.copy(\n"
+            "                    inputModalities = seen, outputModalities = listOf(\"text\"))))\n"
+            "            }\n" + old_members, 1)
+    else:
+        plain.missing.append("SufyanSeed.kt: the member loop moved")
 
     for old, mid in (("displayName = \"SXPower Assistant\",", "MODEL_ID"),
                      ("displayName = \"SXPower Assistant Lite\",", "MODEL_ID_LITE"),
