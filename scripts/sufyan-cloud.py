@@ -1569,6 +1569,569 @@ def hands_persist(plain) -> None:
     plain.write(main, m.replace(anchor, HANDS_LOST_KT + anchor, 1))
 
 
+HANDS_DISPLAY_HOST_KT = '''package io.github.nanomuse.hands
+
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.Binder
+import android.os.Build
+import android.os.Looper
+import android.view.Display
+import android.view.Surface
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** A separate display that cannot become the destination for the user's undirected key events. */
+internal object HandsDisplayHost {
+    private val inUse = AtomicBoolean()
+
+    fun isReady() = HandsDisplayBridge.isReady()
+
+    class Handle internal constructor(val display: Display, private val service: IHandsDisplay,
+        private val authorized: () -> Boolean, private val release: () -> Unit) : AutoCloseable {
+        private val closed = AtomicBoolean()
+        fun isReady() = !closed.get() && display.isValid && service.asBinder().isBinderAlive && authorized()
+        fun launch(pkg: String) = isReady() && service.launchPackage(pkg)
+        fun tap(x: Int, y: Int) = input { service.tap(x, y) }
+        fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Int) = input { service.swipe(x1, y1, x2, y2, ms) }
+        fun back() = input { service.back() }
+        private inline fun input(block: () -> Boolean): Boolean {
+            if (!isReady()) throw HandsDisplayInputFailure(HandsDisplayInputFailure.Reason.TARGET_CHANGED)
+            return try { block() } catch (failure: IllegalStateException) {
+                throw (HandsDisplayInputFailure.fromRemote(failure) ?: failure)
+            }
+        }
+        fun rememberTask(pkg: String) = isReady() && runCatching { service.rememberTask(pkg) }.getOrDefault(false)
+        fun handOffToPhone() = isReady() && runCatching { service.handOffToPhone() }.getOrDefault(false)
+        override fun close() {
+            if (closed.compareAndSet(false, true)) release()
+        }
+    }
+
+    fun open(context: Context, surface: Surface, width: Int, height: Int, dpi: Int): Handle {
+        check(Build.VERSION.SDK_INT >= Hands.BACKGROUND_MIN_SDK && isReady()) {
+            "Android 14 or newer and an authorized background screen connection are required."
+        }
+        check(Looper.myLooper() != Looper.getMainLooper()) { "Waiting for the background display would block the main thread." }
+        check(inUse.compareAndSet(false, true)) { "A background display is already open." }
+        val local = HandsDisplayBridge.current()
+        if (local == null) {
+            inUse.set(false)
+            throw IllegalStateException("Authorize the background screen connection in Screen Operation settings.")
+        }
+        val allocated = AtomicBoolean()
+        fun releaseLocal() {
+            try { if (allocated.get()) local.close() } finally { inUse.set(false) }
+        }
+        try {
+            val display = allocate(context, local, surface, width, height, dpi, allocated)
+            return Handle(display, local, { HandsDisplayBridge.current()?.asBinder() == local.asBinder() }, ::releaseLocal)
+        } catch (failure: Throwable) {
+            runCatching { releaseLocal() }
+            throw failure
+        }
+    }
+    private fun allocate(context: Context, remote: IHandsDisplay, surface: Surface, width: Int, height: Int,
+        dpi: Int, allocated: AtomicBoolean): Display {
+        val session = remote.open(surface, width, height, dpi, Binder())
+        allocated.set(true)
+        check(session.size == 2 && session[1] >= 0 && session[0] > Display.DEFAULT_DISPLAY) {
+            "Android did not allocate a separate screen and user profile."
+        }
+        return checkNotNull(context.getSystemService(DisplayManager::class.java).getDisplay(session[0])).also {
+            check(it.isValid) { "The background display was removed." }
+        }
+    }
+
+}
+'''
+
+MAIN_ACTIVITY_OLD = '''                    if (prompt.shizukuAvailable) {
+                        b.setMessage(getString(R.string.a11y_repair_dialog_message_shizuku))
+                            .setPositiveButton(R.string.a11y_repair_action_repair) { d, _ ->
+                                d.dismiss()
+                                AccessibilityRecoveryManager.respond(
+                                    AccessibilityRecoveryManager.Decision.REPAIR
+                                )
+                            }
+                    } else {
+                        b.setMessage(getString(R.string.a11y_repair_dialog_message_manual))
+                            .setPositiveButton(R.string.a11y_repair_action_open_settings) { d, _ ->
+                                d.dismiss()
+                                try {
+                                    startActivity(
+                                        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
+                                    )
+                                } catch (_: Throwable) {
+                                    // Some OEMs hide this panel; the user can
+                                    // still reach it from Settings manually.
+                                }
+                                AccessibilityRecoveryManager.respond(
+                                    AccessibilityRecoveryManager.Decision.OPEN_SETTINGS
+                                )
+                            }
+                    }
+'''
+
+MAIN_ACTIVITY_NEW = '''                    b.setMessage(getString(R.string.a11y_repair_dialog_message_manual))
+                        .setPositiveButton(R.string.a11y_repair_action_open_settings) { d, _ ->
+                            d.dismiss()
+                            try {
+                                startActivity(
+                                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                )
+                            } catch (_: Throwable) {
+                                // Some OEMs hide this panel; the user can
+                                // still reach it from Settings manually.
+                            }
+                            AccessibilityRecoveryManager.respond(
+                                AccessibilityRecoveryManager.Decision.OPEN_SETTINGS
+                            )
+                        }
+'''
+
+SYSPERM_REPAIR_OLD = '''                        title = stringResource(
+                            if (shizukuReady) R.string.a11y_repair_row_shizuku
+                            else R.string.a11y_repair_row_manual
+                        ),
+                        subtitle = when {
+                            repairing -> stringResource(R.string.a11y_repair_in_progress)
+                            repairFailed -> stringResource(R.string.a11y_repair_failed)
+                            else -> stringResource(R.string.a11y_repair_row_sub)
+                        },
+                        onClick = {
+                            if (!shizukuReady) {
+                                openAccessibilitySettings(context)
+                                return@SettingsRow
+                            }
+                            if (repairing) return@SettingsRow
+                            repairing = true
+                            repairFailed = false
+                            scope.launch {
+                                val ok = AccessibilityRecoveryManager
+                                    .repairWithShizuku(context)
+                                repairing = false
+                                repairFailed = !ok
+                                // On success the polling loop above clears
+                                // a11yRevoked within a second and this whole
+                                // section disappears on its own.
+                            }
+                        },
+'''
+
+SYSPERM_REPAIR_NEW = '''                        title = stringResource(R.string.a11y_repair_row_manual),
+                        subtitle = stringResource(R.string.a11y_repair_row_sub),
+                        onClick = { openAccessibilitySettings(context) },
+'''
+
+SYSPERM_FOOTER_OLD = '''                    footer = stringResource(
+                        if (shizukuReady) R.string.a11y_repair_footer_shizuku
+                        else R.string.a11y_repair_footer_manual
+                    ),
+'''
+
+SYSPERM_FOOTER_NEW = '''                    footer = stringResource(R.string.a11y_repair_footer_manual),
+'''
+
+OFFLOAD_SECTION_OLD = '''        IntegrationSection(
+            iconVector = Icons.Outlined.Shield,
+            iconTint = Color(0xFFAF52DE),
+            // [T-android-privileged-backend] One section covers both Shizuku
+            // and AXManager (they share the same binder slot + protocol);
+            // toolName stays "shizuku_cli" so user authz is preserved.
+            sectionHeaderRes = R.string.perm_section_privileged_backend,
+            sectionFooterRes = R.string.perm_shizuku_section_footer,
+            toolName = "shizuku_cli",
+            descriptionRes = R.string.perm_privileged_cli_description,
+            systemReady = ShizukuManager.isReady(),
+            systemStatusTitleRes = shizukuSubtitleRes(shizukuSnap.state),
+            systemActionTitleRes = shizukuActionTitleRes(shizukuSnap.state),
+            // Open the unified Shizuku-protocol screen for setup actions.
+            onSystemAction = onOpenPrivilegedBackend,
+            // The status row itself opens the same page so users can revisit
+            // the setup walkthrough even after the manager is already ready.
+            onStatusRowClick = onOpenPrivilegedBackend,
+        )
+
+'''
+
+OFFLOAD_HELPERS_OLD = '''private fun shizukuSubtitleRes(state: ShizukuManager.State): Int = when (state) {
+    ShizukuManager.State.NOT_INSTALLED -> R.string.shizuku_state_not_installed
+    ShizukuManager.State.NOT_RUNNING -> R.string.shizuku_state_not_running
+    ShizukuManager.State.NEED_PERMISSION -> R.string.shizuku_state_need_permission
+    ShizukuManager.State.READY -> R.string.shizuku_state_ready
+}
+
+// T336: state-dependent action row title — different verbs per phase of
+// the Shizuku setup funnel.
+private fun shizukuActionTitleRes(state: ShizukuManager.State): Int = when (state) {
+    ShizukuManager.State.NOT_INSTALLED -> R.string.shizuku_install_btn
+    ShizukuManager.State.NOT_RUNNING -> R.string.shizuku_open_btn
+    ShizukuManager.State.NEED_PERMISSION -> R.string.shizuku_grant_btn
+    ShizukuManager.State.READY -> 0  // never displayed (systemReady=true)
+}
+
+private fun performShizukuAction(context: Context, state: ShizukuManager.State) {
+    when (state) {
+        ShizukuManager.State.NOT_INSTALLED -> ShizukuManager.openInstallPage(context)
+        ShizukuManager.State.NOT_RUNNING -> ShizukuManager.openShizukuApp(context)
+        ShizukuManager.State.NEED_PERMISSION -> ShizukuManager.requestPermission()
+        ShizukuManager.State.READY -> {} // no-op; row never rendered
+    }
+}
+'''
+
+ARM_PROMPT_OLD = '''    /**
+     * A pending repair prompt. Collected by MainActivity, which renders it as
+     * an AlertDialog and calls [respond].
+     *
+     * @param shizukuAvailable when true the dialog offers in-place repair;
+     *   when false it can only offer a trip to Settings.
+     */
+    data class RepairPrompt(
+        val shizukuAvailable: Boolean,
+    )
+'''
+
+ARM_PROMPT_NEW = '''    /** A pending repair prompt. Collected by MainActivity, which renders it as an AlertDialog. */
+    class RepairPrompt
+'''
+
+ARM_ENSURE_OLD = '''        val shizuku = ShizukuManager.isReady()
+        AppLogger.info(TAG, "grant revoked — prompting (shizukuReady=$shizuku)")
+        _revoked.value = true
+
+        return when (awaitDecision(RepairPrompt(shizukuAvailable = shizuku))) {
+            Decision.REPAIR -> repairWithShizuku(context)
+'''
+
+ARM_ENSURE_NEW = '''        AppLogger.info(TAG, "grant revoked — prompting")
+        _revoked.value = true
+
+        return when (awaitDecision(RepairPrompt())) {
+            Decision.REPAIR -> false
+'''
+
+RSM_CLEARED_OLD = '''    /**
+     * Set once [clearWithShizuku] has verifiably lifted the flag. Deliberately
+     * in-memory only: it is a display latch, not persisted state, and a fresh
+     * process re-derives the truth from the install source (plus, if the user
+     * has by then enabled the service, the guidance is gated off anyway).
+     */
+    @Volatile
+    private var cleared = false
+
+'''
+
+CHAT_PROMPT_OLD = 'Tools gated by Shizuku or AccessibilityService return permission_denied when not granted'
+CHAT_PROMPT_NEW = 'Tools gated by the AccessibilityService return permission_denied when not granted'
+
+CHAT_BULLET_OLD = "- android-shizuku-cli \u2014 invoke privileged Android system APIs (package management, settings, system commands) via Shizuku when granted. Curated subcommands return structured JSON; for anything not covered, fall back to `android-shizuku-cli exec <any shell command>` which runs the command via `sh -c` with Shizuku privilege (same surface as `adb shell`). Run with no args (or --help) for the subcommand list.\n"
+
+
+def no_shizuku(plain) -> None:
+    """Shizuku leaves the app: the SDK, the provider, the permission, the screens and the words.
+
+    What it held up and what happens without it: the privileged `android-shizuku-cli` shell
+    (the sandbox shell and the accessibility tool remain), the Shizuku route to the background
+    screen (the wireless-pairing route remains), and the one-tap repair of an accessibility
+    grant Android revoked (the Settings route remains).
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+
+    for rel in (
+        "src/main/java/com/openminis/app/offload/ShizukuBackend.kt",
+        "src/main/java/com/openminis/app/offload/ShizukuManager.kt",
+        "src/main/java/com/openminis/app/sandbox/offload/ShizukuOffloadHandler.kt",
+        "src/main/java/com/openminis/app/ui/settings/ShizukuPermissionScreen.kt",
+        "src/test/java/com/openminis/app/offload/ShizukuBackendStateTest.kt",
+    ):
+        f = app / rel
+        if f.exists():
+            f.unlink()
+
+    def cut(rel, old, new, label):
+        f = app / rel
+        if not f.exists():
+            plain.missing.append(label + ": the file is gone")
+            return
+        t = f.read_text(encoding="utf-8")
+        if old not in t:
+            if new and new in t:
+                return
+            plain.missing.append(label + ": the anchor moved")
+            return
+        plain.write(f, t.replace(old, new, 1))
+
+    def rx(rel, pattern, new, label):
+        f = app / rel
+        if not f.exists():
+            plain.missing.append(label + ": the file is gone")
+            return
+        t = f.read_text(encoding="utf-8")
+        out, n = _re.subn(pattern, new, t, count=1, flags=_re.S)
+        if n == 0:
+            plain.missing.append(label + ": the block moved")
+            return
+        plain.write(f, out)
+
+    # the manifest: the provider, its permission, and the two comments that explain them
+    rx("src/main/AndroidManifest.xml",
+       r"\n\s*<provider\s+android:name=\"rikka\.shizuku\.ShizukuProvider\".*?/>\n",
+       "\n", "manifest: the Shizuku provider")
+    rx("src/main/AndroidManifest.xml",
+       r"\n\s*<!-- T322: Shizuku in-process content provider\..*?-->\n",
+       "", "manifest: the provider comment")
+    rx("src/main/AndroidManifest.xml",
+       r"\n\s*<!-- \[T-android-privileged-backend\] AXManager \(Axeron\).*?-->\n",
+       "\n", "manifest: the AxManager comment")
+    rx("src/main/AndroidManifest.xml",
+       r"\n    <!-- \[T-android-privileged-backend\] AXManager only pushes.*?moe\.shizuku\.manager\.permission\.API_V23\" />\n",
+       "\n", "manifest: the Shizuku permission")
+    rx("src/main/AndroidManifest.xml",
+       r"\n\s*<!-- T322: Shizuku — package-visibility entry.*?<package android:name=\"frb\.axeron\.manager\" />\n",
+       "\n", "manifest: the Shizuku package visibility")
+
+    # the SDK itself
+    rx("build.gradle.kts",
+       r"\n    // T322: Shizuku SDK .*?implementation\(\"dev\.rikka\.shizuku:provider:13\.1\.5\"\)\n",
+       "\n", "gradle: the Shizuku SDK")
+
+    # the app: no registration, no init
+    cut("src/main/java/com/openminis/app/MinisApp.kt",
+        "import com.openminis.app.sandbox.offload.ShizukuOffloadHandler\n", "", "MinisApp: the import")
+    rx("src/main/java/com/openminis/app/MinisApp.kt",
+       r"\n        // T322: android-shizuku-cli .*?com\.openminis\.app\.offload\.ShizukuManager\.init\(this\)\n",
+       "\n", "MinisApp: the registration")
+
+    cut("src/main/java/com/openminis/app/offload/OffloadPermissionManager.kt",
+        "        ToolPermissionInfo(\"shizuku_cli\", \"android-shizuku-cli\", PermissionCategory.INTEGRATIONS, PermissionLevel.NOT_ALLOWED),\n",
+        "", "OffloadPermissionManager: the row")
+
+    # navigation: no route, no screen, no parameter
+    cut("src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt",
+        "import com.openminis.app.ui.settings.ShizukuPermissionScreen\n", "", "AppNavigation: the import")
+    cut("src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt",
+        """    /**
+     * T322 / [T-android-privileged-backend]: Shizuku-protocol manager
+     * walkthrough — handles both Shizuku and AXManager (they share the same
+     * binder protocol + client SDK).
+     */
+    const val SHIZUKU = "shizuku"
+""", "", "AppNavigation: the route")
+    cut("src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt",
+        "                onOpenShizuku = { navController.safeNavigate(Routes.SHIZUKU) }, // nanoMuse: background screen setup\n",
+        "", "AppNavigation: the hands parameter")
+    cut("src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt",
+        """                // [T-android-privileged-backend] Single Shizuku-protocol screen
+                // handles both Shizuku and AXManager managers; the old
+                // multi-backend screen was retired in favour of a single
+                // surface (the two managers share one binder slot, so a
+                // multi-backend abstraction was misleading).
+                onOpenPrivilegedBackend = { navController.safeNavigate(Routes.SHIZUKU) },
+""", "", "AppNavigation: the offload parameter")
+    rx("src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt",
+       r"\n        composable\(Routes\.SHIZUKU\) \{\n            ShizukuPermissionScreen\(\n                onBack = \{ navController\.safePopBackStack\(\) \},\n            \)\n        \}\n",
+       "\n", "AppNavigation: the screen")
+
+    # the hands screen and the wireless wizard
+    cut("src/main/java/io/github/nanomuse/ui/hands/HandsScreen.kt",
+        "import com.openminis.app.offload.ShizukuManager\n", "", "HandsScreen: the import")
+    cut("src/main/java/io/github/nanomuse/ui/hands/HandsScreen.kt",
+        "    onOpenShizuku: () -> Unit,\n", "", "HandsScreen: the parameter")
+    cut("src/main/java/io/github/nanomuse/ui/hands/HandsScreen.kt",
+        "if (showWireless) { HandsWirelessSetup(onBack = { showWireless = false }, onOpenShizuku = onOpenShizuku); return }",
+        "if (showWireless) { HandsWirelessSetup(onBack = { showWireless = false }); return }",
+        "HandsScreen: the wizard call")
+    cut("src/main/java/io/github/nanomuse/ui/hands/HandsScreen.kt",
+        "    val shizuku by ShizukuManager.snapshot.collectAsState()\n", "", "HandsScreen: the state")
+    cut("src/main/java/io/github/nanomuse/ui/hands/HandsScreen.kt",
+        "    val readiness = remember(tick, config, shizuku, localBridge) { Hands.readiness(context) }",
+        "    val readiness = remember(tick, config, localBridge) { Hands.readiness(context) }",
+        "HandsScreen: the readiness key")
+
+    cut("src/main/java/io/github/nanomuse/ui/hands/HandsWirelessSetup.kt",
+        "import com.openminis.app.offload.ShizukuManager\n", "", "HandsWirelessSetup: the import")
+    cut("src/main/java/io/github/nanomuse/ui/hands/HandsWirelessSetup.kt",
+        "    onOpenShizuku: () -> Unit,\n", "", "HandsWirelessSetup: the parameter")
+    cut("src/main/java/io/github/nanomuse/ui/hands/HandsWirelessSetup.kt",
+        "    val shizuku by ShizukuManager.snapshot.collectAsState()\n", "", "HandsWirelessSetup: the state")
+    cut("src/main/java/io/github/nanomuse/ui/hands/HandsWirelessSetup.kt",
+        "        optionalShizuku = onOpenShizuku.takeIf { shizuku.state != ShizukuManager.State.NOT_INSTALLED },\n",
+        "", "HandsWirelessSetup: the argument")
+    cut("src/main/java/io/github/nanomuse/ui/hands/HandsWirelessSetup.kt",
+        "    optionalShizuku: (() -> Unit)? = null,\n", "", "HandsWirelessSetup: the composable parameter")
+    rx("src/main/java/io/github/nanomuse/ui/hands/HandsWirelessSetup.kt",
+       r"\n                optionalShizuku\?\.let \{ openShizuku ->.*?\n                \}\n",
+       "\n", "HandsWirelessSetup: the row")
+
+    # the readiness model and the display host
+    cut("src/main/java/io/github/nanomuse/hands/Hands.kt",
+        "import com.openminis.app.offload.ShizukuManager\n", "", "Hands: the import")
+    cut("src/main/java/io/github/nanomuse/hands/Hands.kt",
+        "    const val BACKGROUND_MIN_SHIZUKU = 13\n", "", "Hands: the version")
+    cut("src/main/java/io/github/nanomuse/hands/Hands.kt",
+        "        val shizukuReady: Boolean,\n", "", "Hands: the field")
+    cut("src/main/java/io/github/nanomuse/hands/Hands.kt",
+        "        val backgroundBridgeReady: Boolean = shizukuReady,",
+        "        val backgroundBridgeReady: Boolean = false,", "Hands: the default")
+    cut("src/main/java/io/github/nanomuse/hands/Hands.kt",
+        "        shizukuReady = ShizukuManager.snapshot.value.let { it.state == ShizukuManager.State.READY && it.version >= BACKGROUND_MIN_SHIZUKU },\n",
+        "", "Hands: the assignment")
+    cut("src/main/java/io/github/nanomuse/hands/HandsOffloadHandler.kt",
+        "            .put(\"shizuku_ready\", r.shizukuReady)\n", "", "HandsOffloadHandler: the field")
+    f = app / "src/main/java/io/github/nanomuse/hands/HandsDisplayHost.kt"
+    if f.exists():
+        plain.write(f, HANDS_DISPLAY_HOST_KT)
+
+    # the two permission screens
+    cut("src/main/java/com/openminis/app/ui/settings/SystemPermissionsScreen.kt",
+        "import com.openminis.app.offload.ShizukuManager\n", "", "SystemPermissionsScreen: the import")
+    cut("src/main/java/com/openminis/app/ui/settings/SystemPermissionsScreen.kt",
+        "    var shizukuReady by remember { mutableStateOf(false) }\n", "", "SystemPermissionsScreen: the state")
+    cut("src/main/java/com/openminis/app/ui/settings/SystemPermissionsScreen.kt",
+        "            shizukuReady = ShizukuManager.isReady()\n", "", "SystemPermissionsScreen: the probe")
+    rx("src/main/java/com/openminis/app/ui/settings/SystemPermissionsScreen.kt",
+       r"\n                    if \(shizukuReady\) \{\n                        SettingsRow\(.*?\n                    \}\n",
+       "\n", "SystemPermissionsScreen: the unrestricted row")
+    cut("src/main/java/com/openminis/app/ui/settings/SystemPermissionsScreen.kt",
+        SYSPERM_FOOTER_OLD, SYSPERM_FOOTER_NEW, "SystemPermissionsScreen: the footer")
+    cut("src/main/java/com/openminis/app/ui/settings/SystemPermissionsScreen.kt",
+        SYSPERM_REPAIR_OLD, SYSPERM_REPAIR_NEW, "SystemPermissionsScreen: the repair row")
+
+    cut("src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt",
+        "import com.openminis.app.offload.ShizukuManager\n", "", "OffloadPermissionScreen: the import")
+    cut("src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt",
+        """    // [T-android-privileged-backend] Navigate to the multi-backend
+    // (Shizuku + AXManager) screen from the privileged-backend integration row.
+    onOpenPrivilegedBackend: () -> Unit = {},
+""", "", "OffloadPermissionScreen: the parameter")
+    cut("src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt",
+        "    val shizukuSnap by ShizukuManager.snapshot.collectAsState()\n", "", "OffloadPermissionScreen: the state")
+    rx("src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt",
+       r"\n                if \(shizukuSnap\.state == ShizukuManager\.State\.READY\) \{\n                    SettingsRow\(.*?\n                \}\n",
+       "\n", "OffloadPermissionScreen: the unrestricted row")
+    cut("src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt",
+        OFFLOAD_SECTION_OLD, "", "OffloadPermissionScreen: the section")
+    cut("src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt",
+        "    \"shizuku_cli\" -> R.string.perm_tool_shizuku_cli\n", "", "OffloadPermissionScreen: the label")
+    cut("src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt",
+        OFFLOAD_HELPERS_OLD, "", "OffloadPermissionScreen: the helpers")
+
+    # the repair dialog, the recovery manager, the restricted-settings probe
+    cut("src/main/java/com/openminis/app/MainActivity.kt",
+        MAIN_ACTIVITY_OLD, MAIN_ACTIVITY_NEW, "MainActivity: the repair dialog")
+    cut("src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt",
+        "import com.openminis.app.offload.ShizukuManager\n", "", "AccessibilityRecoveryManager: the import")
+    cut("src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt",
+        ARM_PROMPT_OLD, ARM_PROMPT_NEW, "AccessibilityRecoveryManager: the prompt")
+    cut("src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt",
+        ARM_ENSURE_OLD, ARM_ENSURE_NEW, "AccessibilityRecoveryManager: the entry point")
+    rx("src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt",
+       r"\n    /\*\*\n     \* Repair the grant with Shizuku shell privilege\..*?\n        return true\n    \}\n",
+       "\n", "AccessibilityRecoveryManager: the repair")
+    cut("src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt",
+        "import com.openminis.app.offload.ShizukuManager\n", "", "RestrictedSettingsManager: the import")
+    cut("src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt",
+        RSM_CLEARED_OLD, "", "RestrictedSettingsManager: the latch")
+    cut("src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt",
+        "        if (cleared) return false\n", "", "RestrictedSettingsManager: the latch check")
+    rx("src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt",
+       r"\n    /\*\*\n     \* Clear the flag via Shizuku.*?\n        return ok\n    \}\n",
+       "\n", "RestrictedSettingsManager: the clear")
+
+    # debug-only surfaces
+    rx("src/main/java/com/openminis/app/debug/DebugRPCHandler.kt",
+       r"\n            // Debug-only: direct CLI / offload-handler invocation \(T344\)\.\n            // Registered solely on DEBUG builds so release APKs cannot expose it\.\n            \"debug\.shizuku\.exec\" -> \{\n.*?\n            \}\n",
+       "\n", "DebugRPCHandler: the branch")
+    rx("src/main/java/com/openminis/app/debug/DebugRPCHandler.kt",
+       r"\n    /\*\*\n     \* T344: Direct invocation of \[com\.openminis\.app\.sandbox\.offload\.ShizukuOffloadHandler\].*?\n        \}\n    \}\n",
+       "\n", "DebugRPCHandler: the handler")
+    rx("src/main/java/com/openminis/app/debug/DebugMethodRegistry.kt",
+       r"\n        MethodSpec\(\n            name = \"debug\.shizuku\.exec\",.*?\n        \),\n",
+       "\n", "DebugMethodRegistry: the method")
+    cut("src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt",
+        "            \"shizuku\" -> RpcCall(\"debug.shizuku.exec\", buildExecForwarder(rest, args))\n", "",
+        "DebugOffloadHandler: the verb")
+    cut("src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt",
+        "  shizuku <argv...>                  Invoke android-shizuku-cli (debug.shizuku.exec)\n", "",
+        "DebugOffloadHandler: the help line")
+
+    # the messages the accessibility tool hands back, which named a tool that no longer exists
+    cut("src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt",
+        """                            "settings, then enable nanoMuse under Settings → Accessibility. " +
+                            "Settings → Permissions → System Permissions has a one-tap fix " +
+                            "when Shizuku is available."
+""",
+        """                            "settings, then enable it under Settings → Accessibility. " +
+                            "Settings → Permissions → System Permissions shows the exact steps."
+""", "AccessibilityOffloadHandler: the restricted message")
+    cut("src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt",
+        """                        "Accessibility permission was revoked (this happens after a force-stop). " +
+                            "Re-enable nanoMuse under Settings → Accessibility, or use Settings → " +
+                            "Permissions → Integrations to repair it with Shizuku."
+""",
+        """                        "Accessibility permission was revoked (this happens after a force-stop). " +
+                            "Re-enable it under Settings → Accessibility."
+""", "AccessibilityOffloadHandler: the revoked message")
+
+    # a debug method's description that named the removed method
+    f = app / "src/main/java/com/openminis/app/debug/DebugMethodRegistry.kt"
+    if f.exists():
+        t2 = f.read_text(encoding="utf-8")
+        t2 = t2.replace("Parallels debug.shizuku.exec — lets harnesses", "Same shape as the other debug exec methods — lets harnesses")
+        plain.write(f, t2)
+
+    # the messages the accessibility tool hands back named a tool that no longer exists
+    f = app / "src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt"
+    if f.exists():
+        t = f.read_text(encoding="utf-8")
+        t = t.replace("for ENTER/DPAD use shizuku-cli `input keyevent`", "for ENTER/DPAD type into the field instead")
+        t = t.replace("use `android-shizuku-cli exec screencap` instead", "use the hands screen capture instead")
+        plain.write(f, t)
+
+    # the model's own instructions
+    cut("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt",
+        CHAT_PROMPT_OLD, CHAT_PROMPT_NEW, "ChatViewModel: the sentence")
+    cut("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt",
+        CHAT_BULLET_OLD, "", "ChatViewModel: the bullet")
+
+    # and the words themselves, in every language we ship. A string the code still uses
+    # is never deleted: its Shizuku mention is rewritten to the honest sentence instead.
+    repair_footer = (
+        '<string name="a11y_repair_footer_manual">'
+        "Android كيحيّد إذن الوصولية ملي كيتوقف التطبيق بالقوة، وما كيرجعش بوحدو. "
+        "رجعو من الإعدادات ← الوصولية.</string>"
+    )
+    keep = {"a11y_repair_footer_manual"}
+    by_name = r'[ \t]*<string name="[^"]*[Ss]hizuku[^"]*"[^>]*>(?:(?!</string>).)*?</string>[^\n]*\n'
+    by_value = r'[ \t]*<string name="([^"]+)"[^>]*>(?:(?!</string>).)*?[Ss]hizuku(?:(?!</string>).)*?</string>[^\n]*\n'
+    for strings in sorted((app / "src/main/res").glob("values*/strings.xml")) + sorted(
+        (app / "src/main/res").glob("values*/nm_strings.xml")
+    ):
+        t = strings.read_text(encoding="utf-8")
+        is_default = strings.parent.name == "values"
+
+        def keep_or_drop(match):
+            if is_default:
+                return "    " + repair_footer + "\n"
+            return ""
+
+        out = _re.subn(by_name, "", t, flags=_re.S)[0]
+        out = _re.subn(
+            by_value,
+            lambda m: keep_or_drop(m) if m.group(1) in keep else "",
+            out, flags=_re.S,
+        )[0]
+        out = _re.subn(r'[ \t]*<!--(?:(?!-->).)*[Ss]hizuku(?:(?!-->).)*-->\n', "", out, flags=_re.S)[0]
+        if out != t:
+            plain.write(strings, out)
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -1603,6 +2166,7 @@ def main() -> int:
     hands_auto(plain)                       # and the switch flips itself on
     restricted_note(plain)                  # and where Android hides the switch
     hands_persist(plain)                    # and the hands stay on, said to the model
+    no_shizuku(plain)                       # and Shizuku leaves the app
     hands_no_ask(plain)                     # and Enter in a search box is just a search
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
