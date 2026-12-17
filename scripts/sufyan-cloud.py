@@ -242,6 +242,67 @@ def brand_and_notice(plain) -> None:
     plain.write(f, text.replace(anchor, anchor + notice, 1))
 
 
+# ------------------------------------------------------------ no brand left in the words
+def scrub(plain) -> None:
+    """Every string that still says the project's name becomes his, and their links go."""
+    edits = [
+        ("com/openminis/app/provider/openrouter/OpenRouterModelsApi.kt",
+         '"X-Title", "nanoMuse App"', '"X-Title", "Sufyan X Power AI"'),
+        ("com/openminis/app/provider/ProviderFactory.kt",
+         '"X-Title" to "nanoMuse App"', '"X-Title" to "Sufyan X Power AI"'),
+        ("com/openminis/app/auth/OpenRouterOAuthManager.kt",
+         '.header("X-Title", "nanoMuse App")', '.header("X-Title", "Sufyan X Power AI")'),
+        ("io/github/nanomuse/hands/HandsDisplayUserService.kt",
+         'createVirtualDisplay("nanoMuse Hands"', 'createVirtualDisplay("Sufyan X Power AI"'),
+        ("io/github/nanomuse/hands/HandsDisplayBridgeMain.kt",
+         '"nanoMuse Hands")', '"Sufyan X Power AI")'),
+        ("io/github/nanomuse/hands/HandsDisplayBridge.kt",
+         'The installed nanoMuse package could not be identified.',
+         'The installed Sufyan X Power AI package could not be identified.'),
+        ("io/github/nanomuse/hands/Hands.kt",
+         'nanoMuse may not draw over other apps', 'Sufyan X Power AI may not draw over other apps'),
+        ("io/github/nanomuse/hands/Hands.kt",
+         '## Apps without an API \u2014 the ladder (nanoMuse)', '## Apps without an API \u2014 the ladder (Sufyan X Power AI)'),
+        ("io/github/nanomuse/hands/HandsDisplayInput.kt",
+         'private const val PREFIX = "nanoMuse background input: "',
+         'private const val PREFIX = "Sufyan X Power AI background input: "'),
+        ("io/github/nanomuse/community/UpdateCheck.kt",
+         'const val DOWNLOAD_URL = "https://nanomuse.cn/dl/"', 'const val DOWNLOAD_URL = ""'),
+        ("io/github/nanomuse/community/UpdateCheck.kt",
+         'const val INDEX_URL = "https://nanomuse.cn/dl/index.json"', 'const val INDEX_URL = ""'),
+        ("com/openminis/app/ui/settings/MinisSkillsBrowserScreen.kt",
+         '"https://github.com/OpenMinis/MinisSkills"', '""'),
+        ("com/openminis/app/ui/settings/SettingsScreen.kt",
+         '| nanoMuse Version |', '| Sufyan X Power AI Version |'),
+        ("com/openminis/app/ui/components/QuickTestSheet.kt",
+         'This is nanoMuse testing text to speech.', 'This is Sufyan X Power AI testing text to speech.'),
+        ("com/openminis/app/offload/AlarmOffloadManager.kt",
+         'scheduled by the nanoMuse agent', 'scheduled by the Sufyan X Power AI agent'),
+    ]
+    for rel, old, new in edits:
+        f = plain.JAVA / rel
+        if not f.exists():
+            plain.missing.append(rel + " (scrub)")
+            continue
+        text = f.read_text(encoding="utf-8")
+        if old in text:
+            plain.write(f, text.replace(old, new))
+        elif new not in text:
+            plain.missing.append(rel + ": " + old[:50] + " moved")
+
+    # the one string in every language that still says what it is built on
+    import re as _re
+    for d in (plain.RES,):
+        for xml in d.glob("values*/nm_strings.xml"):
+            text = xml.read_text(encoding="utf-8")
+            if "OpenMinis" not in text:
+                continue
+            t = _re.sub(r'(<string name="nm_about_upstream"[^>]*>)(.*?)(</string>)',
+                        lambda m: m.group(1) + "Sufyan X Power AI" + m.group(3), text, flags=_re.S)
+            if t != text:
+                plain.write(xml, t)
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -259,6 +320,7 @@ def main() -> int:
     identity(plain)                         # its own package id, its own version
     model_labels(plain)                     # his labels on their models
     brand_and_notice(plain)                 # no brand in the words, and where the account is
+    scrub(plain)                            # the last strings that still said the project name
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
