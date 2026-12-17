@@ -1854,6 +1854,8 @@ def no_shizuku(plain) -> None:
         if f.exists():
             f.unlink()
 
+    (app / "src/main/java/io/github/nanomuse/community/StarPrompt.kt").write_text(STARPROMPT_STUB, encoding="utf-8")
+
     def cut(rel, old, new, label):
         f = app / rel
         if not f.exists():
@@ -2206,6 +2208,198 @@ def licences_in_apk(plain) -> None:
         (dest / name).write_bytes(src.read_bytes())
 
 
+STARPROMPT_STUB = '''package io.github.nanomuse.community
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * SUFYAN: nothing in this app asks him to visit a repository.
+ *
+ * The card that used to appear under a finished task, on the seventh day and when a goal was
+ * reached is gone, and so is the policy behind it: every gate here says "not now", the text is
+ * empty, and no address is left anywhere to open.
+ */
+object StarPrompt {
+    enum class Moment { TASKS, DAYS_USED, GOAL_DONE, NEW_LOOK, EXHAUSTED }
+    data class Ask(val moment: Moment)
+
+    val pending: MutableStateFlow<Ask?> = MutableStateFlow(null)
+
+    fun due(context: Context, ask: Ask): Boolean = false
+    fun shownThisRun(ask: Ask): Boolean = false
+    fun starred(context: Context): Boolean = false
+    fun markShown(context: Context, ask: Ask) = Unit
+    fun markShown(context: Context, moment: Moment) = Unit
+    fun clearPending(ask: Ask) = Unit
+    fun taskAsk(context: Context, count: Int): Ask? = null
+    fun countTask(context: Context): Int = 0
+    fun text(context: Context, ask: Ask): String = ""
+    fun dayOpened(context: Context) = Unit
+
+    object Gate {
+        fun countsAsTask(personStarted: Boolean, firstConversationOver: Boolean): Boolean =
+            personStarted && firstConversationOver
+    }
+}
+
+/** SUFYAN: the card itself draws nothing. */
+@Composable
+fun StarNudgeCard(text: String, modifier: Modifier = Modifier, onDone: () -> Unit) = Unit
+'''
+
+
+def no_their_ads(plain) -> None:
+    """Their announcements, their star nudge and their nudges policy leave the app.
+
+    What he saw next to About was «الإعلانات»: their announcement feed, fetched from their
+    cloud and opening their links. The other thing of theirs that could appear on top of a
+    reply was the card asking him to star their repository. Both go, with the client code
+    behind them, so no upstream address stays in the app.
+
+    And the app now opens into the chat itself: the options row on the chat screen, no list
+    page to pass through first. The chats list is still one tap away, in the drawer.
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+
+    for rel in (
+        "src/main/java/io/github/nanomuse/ui/community/AnnouncementsScreen.kt",
+        "src/main/java/io/github/nanomuse/community/Announcement.kt",
+        "src/main/java/io/github/nanomuse/community/AnnouncementFetch.kt",
+        "src/main/java/io/github/nanomuse/community/Announcements.kt",
+        "src/main/java/io/github/nanomuse/community/Nudges.kt",
+    ):
+        f = app / rel
+        if f.exists():
+            f.unlink()
+
+    def cut(rel, old, new, label):
+        f = app / rel
+        if not f.exists():
+            plain.missing.append(label + ": the file is gone")
+            return
+        t = f.read_text(encoding="utf-8")
+        if old not in t:
+            if new and new in t:
+                return
+            plain.missing.append(label + ": the anchor moved")
+            return
+        plain.write(f, t.replace(old, new, 1))
+
+    def rx(rel, pattern, new, label):
+        f = app / rel
+        if not f.exists():
+            plain.missing.append(label + ": the file is gone")
+            return
+        t = f.read_text(encoding="utf-8")
+        out, n = _re.subn(pattern, new, t, count=1, flags=_re.S)
+        if n == 0:
+            plain.missing.append(label + ": the block moved")
+            return
+        plain.write(f, out)
+
+    settings = "src/main/java/com/openminis/app/ui/settings/SettingsScreen.kt"
+    cut(settings,
+        "    onAnnouncementsClick: () -> Unit = {}, // nanoMuse: reopen official service notices.\n",
+        "", "SettingsScreen: the announcements parameter")
+    cut(settings,
+        "                io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.nm_announcements_title), icon = Icons.Outlined.Info, onClick = onAnnouncementsClick)\n",
+        "", "SettingsScreen: the announcements row")
+
+    nav = "src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt"
+    cut(nav,
+        "                onAnnouncementsClick = { navController.safeNavigate(io.github.nanomuse.ui.community.ROUTE_ANNOUNCEMENTS) }, // nanoMuse: official notices.\n",
+        "", "AppNavigation: the announcements wiring")
+    rx(nav,
+       r"\n        composable\(io\.github\.nanomuse\.ui\.community\.ROUTE_ANNOUNCEMENTS\) \{\n            io\.github\.nanomuse\.ui\.community\.AnnouncementsScreen\(onBack = \{ navController\.safePopBackStack\(\) \}\)\n        \}\n",
+       "\n", "AppNavigation: the announcements route")
+    cut(nav,
+        "        else -> Routes.SESSION_LIST\n",
+        '        // SUFYAN: straight into the chat, the options row on the chat screen itself.\n'
+        '        // The chats list is in the drawer, one tap away, not a page to pass through.\n'
+        '        else -> Routes.chat(\n'
+        '            io.github.nanomuse.home.MainChat.persisted(context)\n'
+        '                ?: "__new__${java.util.UUID.randomUUID()}"\n'
+        '        )\n',
+        "AppNavigation: the landing page")
+
+    home = "src/main/java/io/github/nanomuse/ui/home/NanoMuseHome.kt"
+    cut(home,
+        "                io.github.nanomuse.community.Nudges.refreshIfStale(context)\n"
+        "                io.github.nanomuse.community.StarPrompt.dayOpened(context)\n",
+        "", "NanoMuseHome: the nudges refresh")
+
+    cloud = "src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt"
+    cut(cloud,
+        "        // The nudges policy rides along in /v1/me (contract C1); the sign-in reply may carry it too.\n"
+        "        io.github.nanomuse.community.Nudges.accept(context, reply.optJSONObject(\"nudges\"))\n",
+        "", "NanoMuseCloud: the nudges policy")
+
+    vm = "src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt"
+    cut(vm,
+        "        nmCountableTurn = io.github.nanomuse.community.StarPrompt.Gate.countsAsTask(\n"
+        "            personStarted = true,\n"
+        "            firstConversationOver = !fc.isBoundTo(sid) || fc.phase == io.github.nanomuse.onboarding.Phase.DONE,\n"
+        "        )\n",
+        "        nmCountableTurn = !fc.isBoundTo(sid) || fc.phase == io.github.nanomuse.onboarding.Phase.DONE\n",
+        "ChatViewModel: the star gate")
+
+    chat = "src/main/java/com/openminis/app/ui/chat/ChatScreen.kt"
+    rx(chat,
+       r"\n    // nanoMuse: after a finished task, one card under the reply asking for a star.*?\n    // \[T-android-compact-progress\] null when no compaction is running\.\n",
+       "\n    // [T-android-compact-progress] null when no compaction is running.\n",
+       "ChatScreen: the star nudge state")
+    rx(chat,
+       r"\n                    // nanoMuse: the ask for a star under a finished task.*?\n                    items\(\n",
+       "\n                    items(\n",
+       "ChatScreen: the star nudge card")
+
+    cut(chat,
+        """            // nanoMuse: official service notices stay outside conversation messages.
+            if (nmHome?.isMainChat == true && nmConversationVisible) {
+                io.github.nanomuse.ui.community.AnnouncementBanner()
+            }
+""", "", "ChatScreen: the announcement banner")
+
+    goals = "src/main/java/io/github/nanomuse/ui/goals/GoalsTab.kt"
+    cut(goals,
+        """    // The star ask a reached goal made due (GoalFlow offers it; shown and spent here).
+    var starAsk by remember { mutableStateOf<io.github.nanomuse.community.StarPrompt.Ask?>(null) }
+    val pendingAsk by io.github.nanomuse.community.StarPrompt.pending.collectAsState()
+    LaunchedEffect(pendingAsk) {
+        val ask = pendingAsk ?: return@LaunchedEffect
+        if (ask.moment != io.github.nanomuse.community.StarPrompt.Moment.GOAL_DONE) return@LaunchedEffect
+        io.github.nanomuse.community.StarPrompt.clearPending(ask)
+        if (starAsk != null || !io.github.nanomuse.community.StarPrompt.due(context, ask)) return@LaunchedEffect
+        io.github.nanomuse.community.StarPrompt.markShown(context, ask)
+        starAsk = ask
+    }
+""", "", "GoalsTab: the star ask state")
+    cut(goals,
+        """    val createIndex = 1 + 1 + maxOf(activeGoals.size, 1) + (if (starAsk != null) 1 else 0) + 1 + maxOf(visibleRoutines.size, 1) + 1
+""",
+        """    val createIndex = 1 + 1 + maxOf(activeGoals.size, 1) + 1 + maxOf(visibleRoutines.size, 1) + 1
+""",
+        "GoalsTab: the index")
+    cut(goals,
+        """        // A goal was just reached: the star ask, under the list, when the policy allows it (StarPrompt).
+        val goalStarAsk = starAsk
+        if (goalStarAsk != null) {
+            item(key = "star-goal-done") {
+                io.github.nanomuse.community.StarNudgeCard(
+                    text = remember(goalStarAsk) { io.github.nanomuse.community.StarPrompt.text(context, goalStarAsk) },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    onDone = { starAsk = null },
+                )
+            }
+        }
+
+""", "", "GoalsTab: the star card")
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -2243,6 +2437,7 @@ def main() -> int:
     no_shizuku(plain)                       # and Shizuku leaves the app
     no_their_channels(plain)                # and their feedback channels leave too
     licences_in_apk(plain)                  # and the licence and notice files travel inside
+    no_their_ads(plain)                     # and their announcements and star nudge leave
     hands_no_ask(plain)                     # and Enter in a search box is just a search
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
