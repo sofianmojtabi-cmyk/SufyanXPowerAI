@@ -2183,6 +2183,29 @@ def no_their_channels(plain) -> None:
             plain.write(strings, out)
 
 
+def licences_in_apk(plain) -> None:
+    """The licence and notice files travel inside the APK, byte for byte.
+
+    The GPL text, the NOTICE and the third-party notices sit at the root of the repository and
+    are copied into the app's assets exactly as they are: no edit, no truncation. The screens
+    that used to show them are gone, so this is the copy that keeps the distribution honest.
+    """
+    app = plain.JAVA.parents[2]
+    root = app
+    for _ in range(6):
+        if (root / "LICENSE").exists() and (root / ".git").exists():
+            break
+        root = root.parent
+    dest = app / "src/main/assets/sufyanxpower/licenses"
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"):
+        src = root / name
+        if not src.exists():
+            plain.missing.append("licences: " + name + " is not at the repository root")
+            continue
+        (dest / name).write_bytes(src.read_bytes())
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -2219,6 +2242,7 @@ def main() -> int:
     hands_persist(plain)                    # and the hands stay on, said to the model
     no_shizuku(plain)                       # and Shizuku leaves the app
     no_their_channels(plain)                # and their feedback channels leave too
+    licences_in_apk(plain)                  # and the licence and notice files travel inside
     hands_no_ask(plain)                     # and Enter in a search box is just a search
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
