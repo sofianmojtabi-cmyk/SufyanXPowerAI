@@ -12,6 +12,10 @@ Nothing of his relay: no seed, no key bootstrap, no model sync.
 Its own package id (com.sufyanxpower.agent.cloud) so it installs beside the other one.
 
 Run it from the repository root: python3 scripts/sufyan-cloud.py
+
+The Arabic words for the whole app live beside it in scripts/sufyan-ar.json, one entry
+per resource name, so a missing translation shows up in that file instead of being
+buried in this one.
 """
 import importlib.util
 import sys
