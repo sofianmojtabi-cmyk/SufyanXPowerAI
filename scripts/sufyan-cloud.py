@@ -182,45 +182,26 @@ def identity(plain) -> None:
 
 # ------------------------------------------- his labels on their models, not their names
 def model_labels(plain) -> None:
+    """Their model names are the ones on screen.
+
+    His call: the invented labels (SX Power Pro/Fast/Image/Vision) leave the app entirely, and
+    what he reads in the picker is the real name the relay serves, so the name on the row and
+    the model actually running are the same thing. The id is untouched.
+    """
+    import re as _re
     f = plain.JAVA / "io" / "github" / "nanomuse" / "cloud" / "NanoMuseCloud.kt"
     if not f.exists():
         plain.missing.append("NanoMuseCloud.kt (labels)")
         return
     text = f.read_text(encoding="utf-8")
-    old = '            displayName = item.optString("name").ifBlank { id },\n'
-    if old not in text:
-        plain.missing.append("NanoMuseCloud.kt: the model name line moved")
-        return
-    new = '            displayName = sufyanLabel(id, item),\n'
-    text = text.replace(old, new, 1)
-
-    anchor = "    private fun saveAccount(context: Context, reply: JSONObject) {\n"
-    helper = (
-        "    /**\n"
-        "     * SUFYAN: one scheme of his own for every model this build serves. Their catalogue\n"
-        "     * names are not shown; the provider id stays in the technical field.\n"
-        "     */\n"
-        "    private fun sufyanLabel(id: String, item: JSONObject): String {\n"
-        "        val out = item.optJSONObject(\"architecture\")?.optJSONArray(\"output_modalities\")\n"
-        "        val outs = (0 until (out?.length() ?: 0)).map { out!!.optString(it) }\n"
-        "        if (\"image\" in outs) return \"SX Power Image\"\n"
-        "        if (\"video\" in outs) return \"SX Power Vision\"\n"
-        "        val lower = id.lowercase()\n"
-        "        if (id == DEFAULT_CHAT_MODEL) return \"SX Power Pro\"\n"
-        "        val fast = listOf(\"flash\", \"lite\", \"fast\", \"speed\", \"turbo\", \"mini\", \"nano\")\n"
-        "        if (fast.any { lower.contains(it) }) return \"SX Power Fast\"\n"
-        "        val sees = listOf(\"vl\", \"vision\", \"omni\")\n"
-        "        if (sees.any { lower.contains(it) }) return \"SX Power Vision\"\n"
-        "        return \"SX Power Pro\"\n"
-        "    }\n\n"
+    # an earlier build's label helper, if it is still there
+    text = _re.sub(
+        r"\n    /\*\*\n     \* SUFYAN: one scheme of his own for every model.*?\n    \}\n",
+        "\n", text, count=1, flags=_re.S,
     )
-    if "SUFYAN: one scheme of his own for every model" in text:
-        plain.write(f, text)
-        return
-    if anchor not in text:
-        plain.missing.append("NanoMuseCloud.kt: saveAccount moved")
-        return
-    plain.write(f, text.replace(anchor, helper + anchor, 1))
+    text = text.replace("displayName = sufyanLabel(id, item),",
+                        'displayName = item.optString("name").ifBlank { id },')
+    plain.write(f, text)
 
 
 # ------------------------------------------- no brand in the words, and where the account is
@@ -2691,25 +2672,8 @@ def visible_name(plain) -> None:
 
 
 def models_carry_his_name(plain) -> None:
-    """His decision: the model entry reads «Assistant Power», and their names are not shown.
-
-    Only the name on screen changes. The id sent to the relay, the routing, the capability
-    flags and the catalogue itself stay exactly as they are; the picker stops printing the id
-    as a row title, which is where the original names were still being read out loud.
-    """
-    import re as _re
+    """No invented model label anywhere: the picker and the slot row show the real model."""
     app = plain.JAVA.parents[2]
-    for f in (app / "src/main/java").rglob("SufyanCloud.kt"):
-        t = f.read_text(encoding="utf-8")
-        out, n = _re.subn(
-            r'        val out = item\.optJSONObject\("architecture"\).*?        return "SX Power Pro"\n',
-            '        return "Assistant Power"\n',
-            t, count=1, flags=_re.S,
-        )
-        if n:
-            plain.write(f, out)
-        elif 'return "Assistant Power"' not in t:
-            plain.missing.append("SufyanCloud.kt: the model label helper moved")
     for f in (app / "src/main/java").rglob("SlotPickerScreen.kt"):
         t = f.read_text(encoding="utf-8")
         out = t
@@ -2717,16 +2681,13 @@ def models_carry_his_name(plain) -> None:
             out = out.replace("title = option.modelId,", "title = option.displayName ?: option.modelId,", 1)
         if out != t:
             plain.write(f, out)
-    # the row that says which model a slot uses printed the raw id too
     for f in (app / "src/main/java").rglob("ModelSlots.kt"):
         t = f.read_text(encoding="utf-8")
-        old_label = 'fun label(context: Context): String = providerLabel(context, instance) + " · " + modelId'
-        new_label = ('fun label(context: Context): String = providerLabel(context, instance) + " · " +\n'
-                     '            if (com.sufyanxpower.engine.cloud.SufyanCloud.instance(context)?.id == instance.id) "Assistant Power" else modelId')
-        if old_label in t:
-            plain.write(f, t.replace(old_label, new_label, 1))
-        elif "Assistant Power" not in t:
-            plain.missing.append("ModelSlots.kt: the slot label moved")
+        made_up = ('fun label(context: Context): String = providerLabel(context, instance) + " · " +\n'
+                   '            if (com.sufyanxpower.engine.cloud.SufyanCloud.instance(context)?.id == instance.id) "Assistant Power" else modelId')
+        original = 'fun label(context: Context): String = providerLabel(context, instance) + " · " + modelId'
+        if made_up in t:
+            plain.write(f, t.replace(made_up, original, 1))
 
 
 def rename_packages(plain) -> None:
