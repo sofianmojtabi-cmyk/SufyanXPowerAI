@@ -2690,6 +2690,45 @@ def visible_name(plain) -> None:
             plain.write(f, out)
 
 
+def models_carry_his_name(plain) -> None:
+    """His decision: the model entry reads «Assistant Power», and their names are not shown.
+
+    Only the name on screen changes. The id sent to the relay, the routing, the capability
+    flags and the catalogue itself stay exactly as they are; the picker stops printing the id
+    as a row title, which is where the original names were still being read out loud.
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+    for f in (app / "src/main/java").rglob("SufyanCloud.kt"):
+        t = f.read_text(encoding="utf-8")
+        out, n = _re.subn(
+            r'        val out = item\.optJSONObject\("architecture"\).*?        return "SX Power Pro"\n',
+            '        return "Assistant Power"\n',
+            t, count=1, flags=_re.S,
+        )
+        if n:
+            plain.write(f, out)
+        elif 'return "Assistant Power"' not in t:
+            plain.missing.append("SufyanCloud.kt: the model label helper moved")
+    for f in (app / "src/main/java").rglob("SlotPickerScreen.kt"):
+        t = f.read_text(encoding="utf-8")
+        out = t
+        if "title = option.modelId," in out:
+            out = out.replace("title = option.modelId,", "title = option.displayName ?: option.modelId,", 1)
+        if out != t:
+            plain.write(f, out)
+    # the row that says which model a slot uses printed the raw id too
+    for f in (app / "src/main/java").rglob("ModelSlots.kt"):
+        t = f.read_text(encoding="utf-8")
+        old_label = 'fun label(context: Context): String = providerLabel(context, instance) + " · " + modelId'
+        new_label = ('fun label(context: Context): String = providerLabel(context, instance) + " · " +\n'
+                     '            if (com.sufyanxpower.engine.cloud.SufyanCloud.instance(context)?.id == instance.id) "Assistant Power" else modelId')
+        if old_label in t:
+            plain.write(f, t.replace(old_label, new_label, 1))
+        elif "Assistant Power" not in t:
+            plain.missing.append("ModelSlots.kt: the slot label moved")
+
+
 def rename_packages(plain) -> None:
     """The last upstream trace: the Java package paths themselves.
 
@@ -3054,6 +3093,7 @@ def main() -> int:
     their_server_contract(plain)            # his call: the sign-in is the original connection
     arabic_leftovers(plain)                 # and the buttons and spoken labels still in English
     visible_name(plain)                     # and the name on the icon is AI Agent Power
+    models_carry_his_name(plain)            # and the model entry reads Assistant Power
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
