@@ -2766,6 +2766,23 @@ def computer_icon(plain) -> None:
         '    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n',
         encoding="utf-8",
     )
+    # the night copies still pointed at the old raster foreground; the vector is the mark now
+    night = res / "mipmap-night-anydpi-v26"
+    if night.is_dir():
+        import re as _re
+        for f in night.glob("*.xml"):
+            t2 = f.read_text(encoding="utf-8")
+            if "ic_launcher_foreground_light" in t2:
+                vec = "@drawable/ic_launcher_foreground_nm_dark"
+            elif "ic_launcher_foreground_dark" in t2:
+                vec = "@drawable/ic_launcher_foreground_nm_dark"
+            else:
+                vec = "@drawable/ic_launcher_foreground_nm"
+            out, n = _re.subn(r"<foreground>.*?</foreground>",
+                              '<foreground android:drawable="' + vec + '" />', t2, count=1, flags=_re.S)
+            if n:
+                plain.write(f, out)
+
     # the agent's face: his mark, in every mood slot the avatar reads
     nodpi = res / "drawable-nodpi"
     if nodpi.is_dir():
