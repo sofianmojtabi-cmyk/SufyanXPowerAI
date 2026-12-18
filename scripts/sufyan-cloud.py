@@ -3002,11 +3002,11 @@ def copy_is_the_only_action(plain) -> None:
         "ChatScreen.kt: the stop-ask state")
     cut("ChatScreen.kt",
         r"\n                    // Sufyan: the question after a Stop, before the star's card[^\n]*\n                    nmStopAskHere\?\.let \{ ask ->.*?\n                    \}\n",
-        "ChatScreen.kt: the stop-ask card")
+        "ChatScreen.kt: the stop-ask card", "\n")
     # and the votes that went out
     cut("ChatViewModel.kt",
         r"\n                // …and the record hears how it ended[^\n]*\n                // only a turn that ran here counts[^\n]*\n                if \(!streaming && nmWasStreaming\) com\.sufyanxpower\.engine\.ui\.feedback\.TurnFeedback\.turnEnded\([^\n]*\n",
-        "ChatViewModel.kt: the turn-ended vote")
+        "ChatViewModel.kt: the turn-ended vote", "\n")
     cut("ChatViewModel.kt",
         r"\n        if \(_isStreaming\.value\) com\.sufyanxpower\.engine\.ui\.feedback\.TurnFeedback\.stopped\([^\n]*",
         "ChatViewModel.kt: the stopped vote")
