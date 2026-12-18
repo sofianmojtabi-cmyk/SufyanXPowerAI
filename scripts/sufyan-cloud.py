@@ -2690,6 +2690,90 @@ def models_carry_his_name(plain) -> None:
             plain.write(f, t.replace(made_up, original, 1))
 
 
+COMPUTER_FOREGROUND = """<?xml version="1.0" encoding="utf-8"?>
+<!-- Sufyan: the launcher mark, a desktop computer: a monitor on its stand and the box beside it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#015CFB" android:pathData="M24.8,29.8 L70.8,29.8 L70.8,63 L24.8,63 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M29.4,34.4 L66.2,34.4 L66.2,54.7 L29.4,54.7 Z" />
+    <path android:fillColor="#111827" android:pathData="M44.1,63 L51.5,63 L51.5,68.5 L44.1,68.5 Z" />
+    <path android:fillColor="#111827" android:pathData="M36.8,68.5 L58.8,68.5 L58.8,72.2 L36.8,72.2 Z" />
+    <path android:fillColor="#111827" android:pathData="M75.4,31.7 L89.2,31.7 L89.2,72.2 L75.4,72.2 Z" />
+    <path android:fillColor="#015CFB" android:pathData="M79.1,37.2 L85.5,37.2 L85.5,41.8 L79.1,41.8 Z" />
+    <path android:fillColor="#015CFB" android:pathData="M79.1,45.5 L85.5,45.5 L85.5,50.1 L79.1,50.1 Z" />
+    <path android:fillColor="#015CFB" android:pathData="M82.3,63 m-2.3,0 a2.3,2.3 0 1,0 4.6,0 a2.3,2.3 0 1,0 -4.6,0 Z" />
+</vector>
+"""
+
+COMPUTER_MONOCHROME = """<?xml version="1.0" encoding="utf-8"?>
+<!-- Sufyan: the same computer, one colour, for Android's themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="6"
+        android:fillColor="#00000000"
+        android:pathData="M27.6,32.6 L68,32.6 L68,60.2 L27.6,60.2 Z" />
+    <path android:fillColor="#000000" android:pathData="M44.1,63 L51.5,63 L51.5,68.5 L44.1,68.5 Z" />
+    <path android:fillColor="#000000" android:pathData="M36.8,68.5 L58.8,68.5 L58.8,72.2 L36.8,72.2 Z" />
+    <path android:fillColor="#000000" android:pathData="M75.4,31.7 L89.2,31.7 L89.2,72.2 L75.4,72.2 Z" />
+</vector>
+"""
+
+COMPUTER_SMALL = """<?xml version="1.0" encoding="utf-8"?>
+<!-- Sufyan: the computer at notification size. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF" android:pathData="M3,5 L15,5 L15,15 L3,15 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M8,15 L10,15 L10,17 L8,17 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M6,17 L12,17 L12,18.5 L6,18.5 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M16.5,4 L21,4 L21,18.5 L16.5,18.5 Z" />
+</vector>
+"""
+
+AVATAR_MARK = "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"
+
+
+def computer_icon(plain) -> None:
+    """His decision: the mark is a desktop computer, and it is the agent's own face too.
+
+    A monitor on its stand with the box beside it, blue and black on white, drawn as vectors so
+    it stays crisp from the notification bar to the launcher; the same drawing becomes the
+    agent's avatar so the assistant carries his symbol, not the dragon it shipped with.
+    """
+    import base64 as _b64
+    app = plain.JAVA.parents[2]
+    res = app / "src/main/res"
+    drawable = res / "drawable"
+    if not drawable.is_dir():
+        plain.missing.append("res/drawable (the icon)")
+        return
+    (drawable / "ic_launcher_foreground_nm.xml").write_text(COMPUTER_FOREGROUND, encoding="utf-8")
+    (drawable / "ic_launcher_foreground_nm_dark.xml").write_text(COMPUTER_FOREGROUND, encoding="utf-8")
+    (drawable / "ic_launcher_monochrome.xml").write_text(COMPUTER_MONOCHROME, encoding="utf-8")
+    (drawable / "ic_stat_sufyanxpower.xml").write_text(COMPUTER_SMALL, encoding="utf-8")
+    (res / "values" / "ic_launcher_background.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+        '    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n',
+        encoding="utf-8",
+    )
+    # the agent's face: his mark, in every mood slot the avatar reads
+    nodpi = res / "drawable-nodpi"
+    if nodpi.is_dir():
+        data = _b64.b64decode(AVATAR_MARK)
+        for name in ("idle", "happy", "waiting", "working", "error"):
+            (nodpi / ("nm_avatar_%s.webp" % name)).write_bytes(data)
+
+
 def rename_packages(plain) -> None:
     """The last upstream trace: the Java package paths themselves.
 
@@ -3054,7 +3138,8 @@ def main() -> int:
     their_server_contract(plain)            # his call: the sign-in is the original connection
     arabic_leftovers(plain)                 # and the buttons and spoken labels still in English
     visible_name(plain)                     # and the name on the icon is AI Agent Power
-    models_carry_his_name(plain)            # and the model entry reads Assistant Power
+    models_carry_his_name(plain)            # and the model names are the real ones
+    computer_icon(plain)                    # and the mark is a desktop computer
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
