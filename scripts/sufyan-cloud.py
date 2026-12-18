@@ -3024,6 +3024,42 @@ def copy_is_the_only_action(plain) -> None:
             plain.write(f, out2)
 
 
+def composer_three(plain) -> None:
+    """His decision: the composer row holds the attach control, the field and send, nothing else.
+
+    The mic and the voice panel, the read-replies capsule, the language pill, the full-screen
+    expander and the edit-exit pill all leave the row, so a screen reader walks three stops.
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+    java = app / "src/main/java"
+
+    f = None
+    for path in java.rglob("ChatScreen.kt"):
+        f = path
+        break
+    if f is None:
+        plain.missing.append("ChatScreen.kt (the composer)")
+        return
+    t = f.read_text(encoding="utf-8")
+
+    t = t.replace('contentDescription = "رفّق"', 'contentDescription = "ارفع ملف"')
+
+    cuts = (
+        (r"\s*if \(nmShowExpandComposer\) \{ // Sufyan: expand button.*?\n\s*\}\n\s*\}\n", "expand"),
+        (r"\s*if \(com\.sufyanxpower\.app\.speech\.SpeechRecognitionManager\.hasMicrophoneHardware && nmVoiceToggleAllowed && !nmPillBusy\) \{.*?\n\s*\}\n", "mic"),
+    )
+    for item in cuts:
+        pattern, label = item[0], item[1]
+        keep = item[2] if len(item) > 2 else ""
+        t2, n = _re.subn(pattern, keep, t, count=1, flags=_re.S)
+        if n == 0:
+            plain.missing.append("ChatScreen.kt: the " + label + " block moved")
+            return
+        t = t2
+    plain.write(f, t)
+
+
 def rename_packages(plain) -> None:
     """The last upstream trace: the Java package paths themselves.
 
@@ -3392,6 +3428,7 @@ def main() -> int:
     computer_icon(plain)                    # and the mark is a desktop computer
     android_only(plain)                     # and nothing in it offers to pair a computer
     copy_is_the_only_action(plain)          # and under an answer there is Copy alone
+    composer_three(plain)                   # and the composer holds attach, field, send
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
