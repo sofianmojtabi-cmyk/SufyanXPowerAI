@@ -2855,7 +2855,7 @@ def android_only(plain) -> None:
     # 2. the rows and menu items that led to them
     cut("SettingsScreen.kt",
         r"\n    onComputersClick: \(\) -> Unit = \{\},[^\n]*\n    onCodingClick: \(\) -> Unit = \{\},[^\n]*\n",
-        "SettingsScreen.kt: the two params")
+        "SettingsScreen.kt: the two params", "\n")
     cut("SettingsScreen.kt",
         r"\n                // Sufyan: the account's computers, over the hub\..*?onClick = \{ if \(signedInCloud\) onComputersClick\(\) else onTerminalClick\(\) \},\n                    \)\n                \}\n                com\.sufyanxpower\.engine\.ui\.muse\.MuseRowDivider\(\)\n",
         "SettingsScreen.kt: the computers row")
@@ -2904,7 +2904,7 @@ def android_only(plain) -> None:
         "DevicesSection.kt: the web console card")
 
     # 3c. the strings only those screens used
-    dead = ("nm_pc_", "nm_coding_", "nm_welcome_feat_reach", "nm_devices_web")
+    dead = ("nm_pc_", "nm_welcome_feat_reach", "nm_devices_web_sub", "nm_devices_web_copy")
     for f in (app / "src/main/res").rglob("*.xml"):
         if "values" not in str(f.parent.name):
             continue
