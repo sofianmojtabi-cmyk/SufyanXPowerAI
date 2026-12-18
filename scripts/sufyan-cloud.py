@@ -2604,6 +2604,47 @@ def their_server_contract(plain) -> None:
             plain.write(f, out)
 
 
+def arabic_leftovers(plain) -> None:
+    """The words the first Arabic pass walked past: buttons, spoken labels, short states.
+
+    Android falls back to values/ for his phone, and a screen reader reads a button by its
+    contentDescription, so both the resource strings and the labels written straight in Kotlin
+    have to be his language, not theirs.
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+    res = {"nm_routine_edit": "بدّل", "nm_routine_run_now": "شغّلها دابا", "nm_routine_delete": "حذف", "nm_routine_paused": "مطفي", "nm_ideas_title": "أفكار", "nm_grants_revoke": "حيّد", "nm_back": "رجع", "nm_cancel": "بطّل", "nm_save": "سجّل", "nm_heartbeat_none": "والو", "nm_tool_done": "كمل", "nm_avatar_mood_idle": "مرتاح", "nm_avatar_mood_happy": "فرحان", "nm_avatar_retry": "عاود", "nm_avatar_style_flat": "مسطح", "nm_avatar_style_clay": "طين ثلاثي", "nm_avatar_style_pixel": "بيكسل", "nm_avatar_style_line": "خطوط", "nm_avatar_change": "بدّل", "nm_version_out": "%1$s خرجات", "nm_version_update": "حدّث", "nm_appearance_section_home": "الرئيسية", "nm_avatar_size_small": "صغير", "nm_avatar_size_medium": "متوسط", "nm_avatar_size_large": "كبير", "nm_avatar_size_hidden": "مخفي", "nm_avatar_options_again": "عاود", "nm_avatar_option_retry": "عاود", "nm_avatar_share_later": "من بعد", "nm_avatar_share_system": "شارك", "nm_cloud_server_row": "السيرفر", "nm_cloud_server_change": "بدّل", "nm_cloud_sign_in": "دخول للحساب", "nm_cloud_channel_email": "إيميل", "nm_cloud_of_granted": "من %1$s", "nm_cloud_used_today_open": "اليوم %1$s", "nm_cloud_row_remaining": "باقي %1$s", "nm_cloud_row_sign_in": "دخول للحساب", "nm_refusal_sign_in": "دخول للحساب", "nm_cloud_since": "من %1$s", "nm_cloud_password_set": "محدّد", "nm_cloud_password_unset": "ما محدّدش", "nm_cloud_invite_copy": "نسخ", "nm_cloud_invite_copied": "تنسخ", "nm_cap_chat": "الدردشة", "nm_cap_screen": "الشاشة", "nm_cap_clips": "مقاطع", "nm_cloud_usage_title": "الاستعمال", "nm_cloud_usage_today": "اليوم", "nm_usage_kind_chat": "الدردشة", "nm_usage_kind_video": "فيديو", "nm_usage_kind_realtime": "مكالمات", "nm_usage_kind_other": "أخرى", "nm_cloud_allowance_used": "مستعمل ¥%1$s · $%2$s", "nm_cloud_allowance_left": "باقي ¥%1$s · $%2$s", "nm_useit_use": "استعملو", "nm_useit_not_now": "ماشي دابا", "nm_font_scale_extra_small": "صغير بزاف", "nm_font_scale_small": "صغير", "nm_font_scale_medium": "متوسط", "nm_font_scale_large": "كبير", "nm_font_scale_extra_large": "كبير بزاف", "nm_fb_reason_wrong": "غلط", "nm_fb_skip": "تخطّى", "nm_access_unlock": "حلّ", "nm_lock_one_hour": "ساعة", "nm_hands_wireless_done": "كمل", "nm_hands_wireless_done_on": "شاعل", "nm_hands_wireless_done_paired": "مقترن", "nm_hands_wireless_submit": "اقترن", "nm_hands_wireless_suspect_go_back": "تحقّق من «%1$s»", "nm_announcements_back": "رجع", "nm_announcements_close": "سد", "nm_hands_capsule_expand": "وسّع", "nm_hands_capsule_collapse": "خبّي", "mcp_form_oauth_client_id": "معرّف التطبيق", "mcp_form_oauth_client_secret": "سر التطبيق", "browser_settings_user_agent": "وكيل المستخدم", "add_provider_bearer_token": "التوكن", "soul_lang_en": "الإنجليزية"}
+    files = (
+        app / "src/main/res/values/strings.xml",
+        app / "src/main/res/values/nm_strings.xml",
+        app / "src/main/res/values-ar/strings.xml",
+    )
+    for f in files:
+        if not f.is_file():
+            continue
+        t = f.read_text(encoding="utf-8")
+        for name, arabic in res.items():
+            pattern = r'(<string name="' + _re.escape(name) + r'"[^>]*>).*?(</string>)'
+            t2, n = _re.subn(pattern, lambda m: m.group(1) + arabic + m.group(2), t, count=1, flags=_re.S)
+            if n:
+                t = t2
+        plain.write(f, t)
+
+    lit = {"Close": "سد", "Stop": "وقّف", "Previous": "اللي قبل", "Next": "اللي من بعد", "Back": "رجع", "Play video": "شغّل الفيديو", "Browser screenshot": "تصويرة من المتصفح", "Screen operation preview": "معاينة العملية ف الشاشة", "Withdraw queued message": "حيّد الرسالة اللي فالصف", "Show full summary": "ورّي الملخص كامل", "Share": "شارك", "Send": "صيفط", "Selected": "مختار", "Scroll to previous message": "طلع للرسالة اللي قبل", "Scroll to bottom": "نزل للتحت", "Remove": "حيّد", "Read image": "قرا التصويرة", "New Chat": "دردشة جديدة", "More": "زيد", "Image attachment": "تصويرة مرفقة", "Edit name": "بدّل السمية", "Copy": "نسخ", "Copy code": "نسخ الكود", "Attach": "رفّق", "Math: $latex": "حساب: $latex", "math: $latex": "حساب: $latex", "Deep Thinking": "تفكير عميق", "Result": "النتيجة", "Defaults": "الأصل", "Edited": "معدّل", "Revert Compact": "رجع للنسخة المختصرة", "No open tabs": "ما كاين حتى تاب محلول", "This may affect later tool calls.": "هادشي يقدر يأثر على الأدوات من بعد.", "The current model does not support deep thinking.": "هاد الموديل ما كيدعمش التفكير العميق.", "Reversible, but worth a quick look.": "كاين رجوع، ولكن شوفو بسرعة.", "Default Models": "الموديلات الأصلية", "Default Sub": "الاحتياطي", "Default Primary": "الأساسي", "Voice Output": "الصوت الخارج", "Voice Input": "الصوت الداخل", "Thinking": "التفكير", "Revert this compact?": "رجع هاد الاختصار؟", "Plain or explicit TLS": "عادي ولا TLS صريح", "Photos permission needed": "خاصنا إذن التصاور", "Photo location needed": "خاصنا بلاصة التصويرة", "Notifications are off": "الإشعارات مطفيين", "Notification access needed": "خاصنا إذن الإشعارات", "Microphone permission needed": "خاصنا إذن الميكرو", "Location permission needed": "خاصنا إذن البلاصة", "Contacts permission needed": "خاصنا إذن جهات الاتصال", "Memory": "الذاكرة", "Name saved": "السمية تسجلات", "Invalid provider configuration file": "ملف إعداد المزوّد ماشي صحيح", "Failed to read file": "ما قدرناش نقراو الملف", "No app available to open this file.": "ما كاين حتى تطبيق يحل هاد الملف.", "Viewport set to ${w}x$h (session override)": "المقاس ولّى ${w}x$h (غير فهاد الجلسة)", "Viewport reset to default (${w}x$h)": "المقاس رجع للأصل (${w}x$h)", "Showing first 200 rows of ${item.formattedSize}": "كنوري أول 200 سطر من ${item.formattedSize}", "Opened new tab ${tab.id}": "تحل تاب جديد ${tab.id}", "No cookies set for $url": "ما كاين حتى كوكي لـ$url", "Closed tab $id": "تسد التاب $id", "Load more ($nextLines lines)": "زيد حمّل ($nextLines سطر)", "Load all (~$remainingLines)": "حمّل الكل (~$remainingLines)", "Error: ${e.message}": "خطأ: ${e.message}", "Error: $message": "خطأ: $message", "Reset: Delete everything\\n": "إعادة: حذف كلشي\\n", "Delete ${skill.name}?": "تحذف ${skill.name}؟", "Copied: $preview": "تنسخ: $preview", "Clear": "نقّي", "Compact Summary": "ملخص مختصر", "Compact": "اختصار", "Copy of ${rule.label}": "نسخة من ${rule.label}", "Crash Logs": "سجلات الأعطال", "Description": "الوصف", "Failed to read file: ${e.message}": "ما قدرناش نقراو الملف: ${e.message}", "Files": "الملفات", "Finalizing…": "كنكمل…", "Image Generation": "توليد التصاور", "Installation failed: ${e.message}": "التثبيت فشل: ${e.message}", "Installing rootfs...": "كنثبّت النظام...", "Invalid SKILL.md content": "محتوى SKILL.md ماشي صحيح", "Invalid skill archive — no SKILL.md found at the root or one directory deep": "أرشيف المهارة ماشي صحيح: ما لقيناش SKILL.md", "Media": "ميديا", "No backup available": "ما كاين حتى نسخة احتياطية", "Preparing rootfs…": "كنوجد النظام…", "Reset failed: ${e.message}": "الإعادة فشلت: ${e.message}", "Restore failed: ${e.message}": "الرجوع فشل: ${e.message}", "Restoring user data...": "كنرجع البيانات...", "Rootfs installed successfully": "النظام تثبّت بنجاح", "Session Files": "ملفات الجلسة", "User data restored successfully": "البيانات رجعت بنجاح", "Extracting rootfs… ${(state.progress * 100).toInt()}%": "كنفك النظام… ${(state.progress * 100).toInt()}%", "Most recent ${crashLogs.size} crash report(s) (Java/Kotlin + native).": "آخر ${crashLogs.size} تقرير عطل (Java/Kotlin + native).", "Choose at least one thing to include.": "ختار على الأقل حاجة وحدة تدخل.", "Choose at least one thing to restore.": "ختار على الأقل حاجة وحدة ترجع.", "Set a passphrase to encrypt this backup.": "حط كلمة سر باش تشفّر هاد النسخة.", "This backup is encrypted. Enter its passphrase to restore.": "هاد النسخة مشفّرة. كتب كلمة السر باش ترجعها.", "Starting…": "كنبدا…", "Reading backup…": "كنقرا النسخة…", "Listing…": "كنعدّد…", "Restoring…": "كنرجع…", "Saved locally, but delivery failed for: ": "تسجلت هنا، ولكن الإرسال فشل لـ: ", "Calendar permission needed": "خاصنا إذن التقويم", "Hello from Sufyan, testing speech to text.": "مرحبا من سفيان، هادي تجربة تحويل الكلام لنص.", "Hi! This is Sufyan X Power AI testing text to speech.": "أهلا! هادي Sufyan X Power AI كتجرب تحويل النص لصوت.", "Gemini API error $statusCode: $diagnostic": "خطأ ف Gemini API $statusCode: $diagnostic", "Compaction failed: ${e.message ?: e.javaClass.simpleName}": "الاختصار فشل: ${e.message ?: e.javaClass.simpleName}", "The rootfs contains the Alpine Linux filesystem used by ": "النظام فيه ملفات Alpine Linux اللي كيستعملها ", "The summary will be discarded and the messages it covered ": "الملخص غادي يتحيد والرسائل اللي كان كيغطي ", "Thinking set to ${newLevel.displayName.lowercase()}.": "التفكير ولّى ${newLevel.displayName.lowercase()}.", "Wait for the current compact to finish before sending.": "تسنى الاختصار اللي دائر يكمل قبل ما تصيفط.", "A compact is already in progress. Please wait for it to finish.": "كاين اختصار دائر دابا. تسنى يكمل.", "Connection ended before the response completed": "الاتصال تقطع قبل ما تكمل الإجابة"}
+    heads = ('contentDescription = "', 'text = "', 'label = "', 'title = "', 'message = "',
+             'subtitle = "', 'hint = "', 'placeholder = "', 'Text("', 'header = "', 'footer = "',
+             'errorText = "', 'statusText = "', 'resultMessage = "', 'statusMessage = "',
+             'rootLabel = "', 'input = "', 'spoken = "')
+    for f in (app / "src/main/java").rglob("*.kt"):
+        t = f.read_text(encoding="utf-8")
+        out = t
+        for english, arabic in lit.items():
+            for head in heads:
+                out = out.replace(head + english + '"', head + arabic + '"')
+        if out != t:
+            plain.write(f, out)
+
+
 def rename_packages(plain) -> None:
     """The last upstream trace: the Java package paths themselves.
 
@@ -2966,6 +3007,7 @@ def main() -> int:
     rename_packages(plain)                  # and the package paths stop naming them
     sandbox_prompt(plain)                   # and the prompt in the sandbox shell
     their_server_contract(plain)            # his call: the sign-in is the original connection
+    arabic_leftovers(plain)                 # and the buttons and spoken labels still in English
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
