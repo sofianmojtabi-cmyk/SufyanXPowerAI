@@ -2645,6 +2645,51 @@ def arabic_leftovers(plain) -> None:
             plain.write(f, out)
 
 
+def visible_name(plain) -> None:
+    """His decision: the name on the icon is «AI Agent Power»; the inside keeps its own name.
+
+    The launcher label is app_name in every values folder, and the same words sit in the
+    notification titles, the floating capsule and the version row. Only what a person reads
+    changes: the package id, the classes and the link scheme stay exactly as they are, and the
+    About page keeps «من تطوير Sufyan X Power».
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+    for f in (app / "src/main/res").rglob("strings.xml"):
+        if f.parent.name.startswith("values"):
+            t = f.read_text(encoding="utf-8")
+            t2, n = _re.subn(r'(<string name="app_name"[^>]*>).*?(</string>)',
+                             lambda m: m.group(1) + "AI Agent Power" + m.group(2), t, count=1, flags=_re.S)
+            if n:
+                plain.write(f, t2)
+    for f in (app / "src/main/res").rglob("nm_strings.xml"):
+        t = f.read_text(encoding="utf-8")
+        t2, n = _re.subn(r'(<string name="nm_settings_version"[^>]*>).*?(</string>)',
+                         lambda m: m.group(1) + "AI Agent Power %1$s (%2$d)" + m.group(2), t, count=1, flags=_re.S)
+        if n:
+            plain.write(f, t2)
+    # the line under the notification title, in his language
+    said = (
+        ("AI Agent Power is using Shell", "AI Agent Power كتستعمل الطيرمينال"),
+        ("AI Agent Power is reading File", "AI Agent Power كتقرا ملف"),
+        ("AI Agent Power is using Editor", "AI Agent Power كتستعمل المحرر"),
+        ("AI Agent Power is editing File", "AI Agent Power كتعدّل ملف"),
+        ("AI Agent Power is using Browser", "AI Agent Power كتستعمل المتصفح"),
+        ("AI Agent Power is reading Image", "AI Agent Power كتقرا تصويرة"),
+        ("AI Agent Power is using Memory", "AI Agent Power كتستعمل الذاكرة"),
+        ("AI Agent Power is using Search", "AI Agent Power كتستعمل البحث"),
+        ("AI Agent Power is using $toolName", "AI Agent Power كتستعمل $toolName"),
+    )
+    for f in (app / "src/main/java").rglob("*.kt"):
+        t = f.read_text(encoding="utf-8")
+        out = t.replace("Sufyan X Power AI Agent Computer", "AI Agent Power Computer")
+        out = out.replace("Sufyan X Power AI Agent", "AI Agent Power")
+        for english, arabic in said:
+            out = out.replace('"' + english + '"', '"' + arabic + '"')
+        if out != t:
+            plain.write(f, out)
+
+
 def rename_packages(plain) -> None:
     """The last upstream trace: the Java package paths themselves.
 
@@ -3008,6 +3053,7 @@ def main() -> int:
     sandbox_prompt(plain)                   # and the prompt in the sandbox shell
     their_server_contract(plain)            # his call: the sign-in is the original connection
     arabic_leftovers(plain)                 # and the buttons and spoken labels still in English
+    visible_name(plain)                     # and the name on the icon is AI Agent Power
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
