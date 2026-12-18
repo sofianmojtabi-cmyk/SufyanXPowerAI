@@ -2949,6 +2949,81 @@ def android_only(plain) -> None:
             plain.write(f, out)
 
 
+def copy_is_the_only_action(plain) -> None:
+    """His decision: under an answer there is Copy, and nothing else.
+
+    The two thumbs («جواب مزيان» / «ماشي جواب مزيان»), the reason pills behind them and the
+    question that followed a Stop all leave, with the code that sent those votes to the relay.
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+    java = app / "src/main/java"
+
+    for rel in ("com/sufyanxpower/engine/ui/feedback/FeedbackCards.kt",
+                "com/sufyanxpower/engine/ui/feedback/TurnFeedback.kt"):
+        f = java / rel
+        if f.exists():
+            f.unlink()
+
+    def cut(name, pattern, label, keep=""):
+        f = None
+        for path in java.rglob(name):
+            f = path
+            break
+        if f is None:
+            plain.missing.append(label + ": the file is gone")
+            return
+        t = f.read_text(encoding="utf-8")
+        out, n = _re.subn(pattern, keep, t, count=1, flags=_re.S)
+        if n == 0:
+            plain.missing.append(label + ": the block moved")
+            return
+        plain.write(f, out)
+
+    # the row itself
+    cut("ChatFlatItems.kt",
+        r"\n    /\*\* Sufyan: the two thumbs under a finished reply.*?contentType = \"nm_thumbs\"\n    \}\n",
+        "ChatFlatItems.kt: the thumbs item")
+    cut("ChatFlatItems.kt",
+        r"\n            is FlatChatItem\.SufyanThumbs -> item\.copy\([^\n]*",
+        "ChatFlatItems.kt: the dedupe line")
+    cut("ChatFlatItems.kt",
+        r"\n        // Sufyan: a finished reply with words in it takes the two thumbs[^\n]*\n        if \(message\.role == \"assistant\".*?\n        \}\n",
+        "ChatFlatItems.kt: the producer")
+    cut("ChatScreen.kt",
+        r"\n                            // Sufyan: the two thumbs under the newest finished reply[^\n]*\n                            is FlatChatItem\.SufyanThumbs -> com\.sufyanxpower\.engine\.ui\.feedback\.ThumbsRow\(.*?\n                            \)\n",
+        "ChatScreen.kt: the thumbs branch")
+    cut("ChatScreen.kt",
+        r"\n                    is FlatChatItem\.SufyanThumbs -> false // Sufyan",
+        "ChatScreen.kt: the grayed line")
+    # the question after a Stop
+    cut("ChatScreen.kt",
+        r"\n    // Sufyan: after a Stop in this chat, one question under the reply[^\n]*\n    val nmStopAsk by .*?\n    \}\n",
+        "ChatScreen.kt: the stop-ask state")
+    cut("ChatScreen.kt",
+        r"\n                    // Sufyan: the question after a Stop, before the star's card[^\n]*\n                    nmStopAskHere\?\.let \{ ask ->.*?\n                    \}\n",
+        "ChatScreen.kt: the stop-ask card")
+    # and the votes that went out
+    cut("ChatViewModel.kt",
+        r"\n                // …and the record hears how it ended[^\n]*\n                // only a turn that ran here counts[^\n]*\n                if \(!streaming && nmWasStreaming\) com\.sufyanxpower\.engine\.ui\.feedback\.TurnFeedback\.turnEnded\([^\n]*\n",
+        "ChatViewModel.kt: the turn-ended vote")
+    cut("ChatViewModel.kt",
+        r"\n        if \(_isStreaming\.value\) com\.sufyanxpower\.engine\.ui\.feedback\.TurnFeedback\.stopped\([^\n]*",
+        "ChatViewModel.kt: the stopped vote")
+
+    # the words behind them
+    dead = ("nm_fb_", "nm_stop_why", "nm_stop_reason_")
+    for f in (app / "src/main/res").rglob("*.xml"):
+        if "values" not in str(f.parent.name):
+            continue
+        t2 = f.read_text(encoding="utf-8")
+        out2 = t2
+        for prefix in dead:
+            out2 = _re.sub(r'\n?\s*<string name="' + prefix + r'[^"]*"[^>]*>.*?</string>', "", out2, flags=_re.S)
+        if out2 != t2:
+            plain.write(f, out2)
+
+
 def rename_packages(plain) -> None:
     """The last upstream trace: the Java package paths themselves.
 
@@ -3316,6 +3391,7 @@ def main() -> int:
     models_carry_his_name(plain)            # and the model names are the real ones
     computer_icon(plain)                    # and the mark is a desktop computer
     android_only(plain)                     # and nothing in it offers to pair a computer
+    copy_is_the_only_action(plain)          # and under an answer there is Copy alone
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
