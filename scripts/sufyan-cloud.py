@@ -2791,6 +2791,164 @@ def computer_icon(plain) -> None:
             (nodpi / ("nm_avatar_%s.webp" % name)).write_bytes(data)
 
 
+ANDROID_ONLY_STRINGS = {
+    "nm_intro_how_i_work": "شوية على كيفاش كنخدم:\\n\\n- عندي بيئة خدمة داخل التطبيق (طيرمينال ومتصفح)، داكشي علاش نقدر ننفّذ أوامر، نحل مواقع ونعمّر الفورميلارات.\\n- نقدر نقرا وننظّم الملفات والتصاور اللي كتحط ليا، ونتكلف بالتذكيرات والمهام المبرمجة.\\n- قبل أي خطوة مهمة، كنسولك الأول.\\n- كلشي كيخدم ف هاد التيليفون.",
+    "rootfs_about_description": "نظام الملفات فيه نظام التشغيل الداخلي اللي كيستعملو الصندوق الرملي. التصفير كيحيّد كل البيانات ويرجّعو لحالة المصنع.",
+    "shared_folders_info_banner": "هاد المجلدات كتبان داخل الصندوق الداخلي. المهارات والذاكرة كتديرهم أدوات الوكيل — ما تعدّلهمش بيدك.",
+    "browser_settings_ua_desktop_chrome": "كروم ديال الديسكتوب",
+    "webpreview_desktop_site": "نسخة الديسكتوب",
+    "nm_media_clips_sub": "هز الراس ف الراحة، كورة بلورية ف الانتظار، نجوم ملي يفرح، شاشة ملي كتخدم",
+    "nm_setup_password_sub": "الحساب ديالك دخل. بكلمة السر، التيليفونات الأخرى كيدخلو دغيا بلا ما يتسناو كود.",
+    "nm_devices_intro": "كل تيليفون داخل ف هاد الحساب يقدر يطلب من الآخرين حوايج، ف أي شبكة.",
+    "nm_devices_none": "ما كاين حتى جهاز آخر. من تيليفون آخر، دخل بنفس الحساب؛ كيبان هنا ف شي ثواني.",
+    "nm_devices_how": "ف الدردشة، غير سول: «وريني مجلد التنزيلات»، «بني المشروع وصيفط ليا اللوغ». الموافقات كايبانو ف هاد التيليفون.",
+    "nm_risk_desc_on_computer": "فهاد التيليفون «%1$s».",
+    "nm_risk_preview_computer": "الأمر فالتيليفون",
+    "nm_ways_computer_body": "كتب @ وسمية الجهاز ف الدردشة؛ الدور كيدوز تماك، بالمزوّدين اللي محطوطين فيه.",
+    "nm_risk_preview_scheduled": "الخطوة فالجهاز",
+    "nm_hub_err_timeout": "الجهاز ما جاوبش ف الوقت.",
+    "nm_hub_err_device_offline": "داك الجهاز ماشي متصل.",
+    "nm_hub_err_busy": "الجهاز مشغول بدورة أخرى؛ عاود من بعد شوية.",
+    "nm_hub_err_unknown_agent": "داك الوكيل ماشي فالجهاز.",
+    "nm_hub_err_no_session": "داك الجلسة ما بقاتش فالجهاز.",
+    "nm_hub_err_unknown_action": "الجهاز كيشغّل نسخة قديمة ما كتعرفش هاد العملية.",
+    "nm_hub_err_generic": "الجهاز ما قدرش يديرها.",
+    "nm_network_proxy_caption": "غير الطلبات للمزوّدين اللي زدتيهم بالمفتاح ديالك، ولخطة ChatGPT، كيدوزو منو. الحساب، والأجهزة الأخرى، والشبكة المحلية عمرهم ما كيدوزو منو. كيتخزّن ف هاد التيليفون غير.",
+    "nm_ways_local_body": "%1$s ف جهاز ف الشبكة ديالك: زيدو بالعنوان ديالو. خاص هاد التيليفون يوصل لداك الجهاز (نفس الشبكة، ولا tunnel).",
+    "nm_ways_computer_title": "جهاز ف الشبكة ديالك",
+}
+
+
+def android_only(plain) -> None:
+    """His decision: the app is an Android app, and nothing in it offers to pair a computer.
+
+    The computers screen, the coding-agents screen and every row that led to them leave; so do
+    the words that promised a Mac, Windows or Linux build, and the pairing copy. What the agent
+    needs to run — the sandbox, its terminal, its browser — stays, and stays unnamed.
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+    java = app / "src/main/java"
+
+    # 1. the two screens themselves
+    for rel in ("com/sufyanxpower/engine/ui/reach/ComputersScreen.kt",
+                "com/sufyanxpower/engine/ui/coding/CodingScreen.kt"):
+        f = java / rel
+        if f.exists():
+            f.unlink()
+
+    def cut(name, pattern, label, keep=""):
+        f = None
+        for path in java.rglob(name):
+            f = path
+            break
+        if f is None:
+            plain.missing.append(label + ": the file is gone")
+            return
+        t = f.read_text(encoding="utf-8")
+        out, n = _re.subn(pattern, keep, t, count=1, flags=_re.S)
+        if n == 0:
+            plain.missing.append(label + ": the block moved")
+            return
+        plain.write(f, out)
+
+    # 2. the rows and menu items that led to them
+    cut("SettingsScreen.kt",
+        r"\n    onComputersClick: \(\) -> Unit = \{\},[^\n]*\n    onCodingClick: \(\) -> Unit = \{\},[^\n]*\n",
+        "SettingsScreen.kt: the two params")
+    cut("SettingsScreen.kt",
+        r"\n                // Sufyan: the account's computers, over the hub\..*?onClick = \{ if \(signedInCloud\) onComputersClick\(\) else onTerminalClick\(\) \},\n                    \)\n                \}\n                com\.sufyanxpower\.engine\.ui\.muse\.MuseRowDivider\(\)\n",
+        "SettingsScreen.kt: the computers row")
+    cut("SettingsScreen.kt",
+        r"\s*// Sufyan: the coding agents on the account's computers, over the hub\..*?MuseRowDivider\(\)\n",
+        "SettingsScreen.kt: the coding row", "\n")
+    cut("AppNavigation.kt",
+        r"\n                onComputersClick = \{[^\n]*\n                onCodingClick = \{[^\n]*\n",
+        "AppNavigation.kt: the two callbacks")
+    cut("AppNavigation.kt",
+        r"\n        // Sufyan: the account's computers, and how one joins\.\n        composable\(com\.sufyanxpower\.engine\.ui\.reach\.ROUTE_COMPUTERS\).*?\n        \}\n",
+        "AppNavigation.kt: the computers route")
+    cut("AppNavigation.kt",
+        r"\n        // Sufyan: the coding agents \(Cursor, Codex, Claude Code\) on the account's computers\.\n        composable\(com\.sufyanxpower\.engine\.ui\.coding\.ROUTE_CODING\).*?\n        \}\n",
+        "AppNavigation.kt: the coding route")
+    cut("SufyanHome.kt",
+        r"\n                    onCoding = \{ closeDrawer\(\); navController\.safeNavigate\(com\.sufyanxpower\.engine\.ui\.coding\.ROUTE_CODING\) \},",
+        "SufyanHome.kt: the drawer callback")
+    cut("SufyanHome.kt",
+        r"\n                        DropdownMenuItem\(\n                            text = \{ Text\(stringResource\(R\.string\.nm_coding_title\)\) \},\n                            onClick = \{ menu = false; navController\.safeNavigate\(com\.sufyanxpower\.engine\.ui\.coding\.ROUTE_CODING\) \},\n                        \)",
+        "SufyanHome.kt: the coding menu item")
+    cut("SufyanHome.kt",
+        r"\n                    DropdownMenuItem\(\n                        text = \{ Text\(stringResource\(R\.string\.nm_pc_title\)\) \},\n                        onClick = \{ menu = false; navController\.safeNavigate\(com\.sufyanxpower\.engine\.ui\.reach\.ROUTE_COMPUTERS\) \},\n                    \)",
+        "SufyanHome.kt: the computers menu item")
+    cut("SideChatDrawer.kt",
+        r"\n    onCoding: \(\(\) -> Unit\)\? = null,",
+        "SideChatDrawer.kt: the callback")
+    cut("SideChatDrawer.kt",
+        r"\n\n        // Sufyan: Coding — the coding agents on the account's computers, shown once one is online\n        if \(onCoding != null && codingComputers > 0\) \{.*?\n        \}\n",
+        "SideChatDrawer.kt: the coding row")
+    cut("DeepLinkHandler.kt",
+        r"\n            \"computers\", \"pc\" -> [^\n]*",
+        "DeepLinkHandler.kt: the computers link")
+    cut("DeepLinkHandler.kt",
+        r"\n            \"coding\", \"agents\" -> [^\n]*",
+        "DeepLinkHandler.kt: the coding link")
+
+    # 3. the welcome screen stops promising a desktop build
+    cut("FirstRunSetup.kt",
+        r"\n        Spacer\(Modifier\.height\(10\.dp\)\)\n        FeatureRow\(Icons\.Outlined\.Computer, stringResource\(R\.string\.nm_welcome_feat_reach\), stringResource\(R\.string\.nm_welcome_feat_reach_sub\)\)",
+        "FirstRunSetup.kt: the reach row")
+
+    # 3b. the web-console card on the devices page (a browser on a computer)
+    cut("DevicesSection.kt",
+        r"\n    MuseCard \{\n        MuseRow\(\n            title = stringResource\(R\.string\.nm_devices_web\),.*?MuseCaption\(stringResource\(R\.string\.nm_devices_web_sub, consoleUrl\)\)\n",
+        "DevicesSection.kt: the web console card")
+
+    # 3c. the strings only those screens used
+    dead = ("nm_pc_", "nm_coding_", "nm_welcome_feat_reach", "nm_devices_web")
+    for f in (app / "src/main/res").rglob("*.xml"):
+        if "values" not in str(f.parent.name):
+            continue
+        t2 = f.read_text(encoding="utf-8")
+        out2 = t2
+        for prefix in dead:
+            out2 = _re.sub(r'\n?\s*<string name="' + prefix + r'[^"]*"[^>]*>.*?</string>', "", out2, flags=_re.S)
+        if out2 != t2:
+            plain.write(f, out2)
+
+    # 3d. two literals a person reads: the rootfs paragraph and the tool's own label
+    for f in java.rglob("RootfsManagementScreen.kt"):
+        t3 = f.read_text(encoding="utf-8")
+        out3 = t3.replace('"النظام فيه ملفات Alpine Linux اللي كيستعملها "',
+                          '"النظام فيه ملفات نظام التشغيل الداخلي اللي كيستعملها "')
+        if out3 != t3:
+            plain.write(f, out3)
+    for f in java.rglob("ChatToolDetailUI.kt"):
+        t3 = f.read_text(encoding="utf-8")
+        out3 = t3.replace('text = "AI Agent Power Computer"', 'text = "AI Agent Power · الشاشة"')
+        if out3 != t3:
+            plain.write(f, out3)
+
+    # 3e. the backup destination that named an OS: it is a network share
+    for f in java.rglob("RcloneBackendCatalog.kt"):
+        t4 = f.read_text(encoding="utf-8")
+        out4 = (t4.replace('title = "SMB / Windows Share"', 'title = "مشاركة الشبكة (SMB)"')
+                   .replace('subtitle = "NAS, Windows shared folder, Samba"', 'subtitle = "NAS، مجلد مشترك ف الشبكة، Samba"'))
+        if out4 != t4:
+            plain.write(f, out4)
+
+    # 4. and the words: no Linux, Windows, Mac, no pairing copy on any screen
+    for f in (app / "src/main/res").rglob("*.xml"):
+        if "values" not in str(f.parent.name):
+            continue
+        t = f.read_text(encoding="utf-8")
+        out = t
+        for name, arabic in ANDROID_ONLY_STRINGS.items():
+            pattern = r'(<string name="' + _re.escape(name) + r'"[^>]*>).*?(</string>)'
+            out = _re.sub(pattern, lambda m: m.group(1) + arabic + m.group(2), out, count=1, flags=_re.S)
+        if out != t:
+            plain.write(f, out)
+
+
 def rename_packages(plain) -> None:
     """The last upstream trace: the Java package paths themselves.
 
@@ -3157,6 +3315,7 @@ def main() -> int:
     visible_name(plain)                     # and the name on the icon is AI Agent Power
     models_carry_his_name(plain)            # and the model names are the real ones
     computer_icon(plain)                    # and the mark is a desktop computer
+    android_only(plain)                     # and nothing in it offers to pair a computer
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
