@@ -2936,6 +2936,18 @@ def android_only(plain) -> None:
         if out4 != t4:
             plain.write(f, out4)
 
+    # 3f. the coding-session status words still said computer; and no locale keeps the OS name
+    for f in (app / "src/main/res").rglob("*.xml"):
+        if "values" not in str(f.parent.name):
+            continue
+        t5 = f.read_text(encoding="utf-8")
+        out5 = (t5.replace("الحاسوب", "الجهاز").replace("الحواسيب", "الأجهزة").replace("حاسوب", "جهاز")
+                   .replace("Alpine-Linux-", "").replace("Alpine Linux ", "").replace("Alpine Linux", "")
+                   .replace("Linux", ""))
+        out5 = _re.sub(r"  +", " ", out5)
+        if out5 != t5:
+            plain.write(f, out5)
+
     # 4. and the words: no Linux, Windows, Mac, no pairing copy on any screen
     for f in (app / "src/main/res").rglob("*.xml"):
         if "values" not in str(f.parent.name):
