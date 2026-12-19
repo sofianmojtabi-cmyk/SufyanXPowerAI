@@ -169,7 +169,7 @@ def identity(plain) -> None:
     for old, new in (
         ('        applicationId = "io.github.nanomuse.app"',
          '        applicationId = "com.sufyanxpower.agent.cloud"'),
-        ('        versionCode = 58', '        versionCode = 63'),
+        ('        versionCode = 58', '        versionCode = 64'),
         ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
     ):
         if old in t:
@@ -3135,6 +3135,169 @@ def no_devices_no_invite(plain) -> None:
     s = s.replace("""onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""",
                   """onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""")
     plain.write(f, s)
+
+    # ---- and a model the provider retired heals itself at runtime -------------------------
+    heal = app / "src/main/java/com/sufyanxpower/engine/models/ModelHeal.kt"
+    heal.write_text(r"""package com.sufyanxpower.engine.models
+
+import android.content.Context
+import com.sufyanxpower.app.data.repository.ProviderRepository
+
+/**
+ * A model id the provider no longer serves. Instead of showing the 404 to the person, the
+ * live list is fetched again, a working id is chosen from it, the choice is saved, and the
+ * same request runs once more.
+ */
+object ModelHeal {
+    private val nmGone = listOf(
+        "not_found", "not found", "no longer available", "decommissioned",
+        "unknown model", "model_not_found", "does not exist",
+    )
+    private val nmPreferred = listOf("gemini-4-hydrogen", "gemini-3.5-flash-lite")
+
+    fun looksGone(detail: String): Boolean {
+        if (detail.contains("404")) return true
+        val d = detail.lowercase()
+        return nmGone.any { d.contains(it) }
+    }
+
+    /** The id the provider names as its replacement, when it names one. */
+    fun replacementIn(detail: String): String? {
+        val d = detail.lowercase()
+        var from = -1
+        val a = d.indexOf("to use ")
+        if (a >= 0) from = a + 7
+        else {
+            val b = d.indexOf("use ")
+            if (b >= 0) from = b + 4
+        }
+        if (from < 0 || from >= detail.length) return null
+        val token = detail.drop(from).takeWhile { it.isLetterOrDigit() || it in "._:/-" }
+        return token.ifBlank { null }
+    }
+
+    /** Fetches the provider's live list, picks a working id, saves it as the chat model. */
+    suspend fun healChat(context: Context, repo: ProviderRepository, failingModelId: String, detail: String): Boolean {
+        val cfg = repo.config.value
+        val entry = ModelSlots.chatEntry(context)
+            ?: cfg.modelEntries.firstOrNull { it.baseModel.id == failingModelId }
+        val instanceId = entry?.providerInstanceId ?: return false
+        val instance = cfg.instances.firstOrNull { it.id == instanceId } ?: return false
+        runCatching { repo.refreshModels(instance) }
+        val live = repo.config.value.modelEntries.filter { it.providerInstanceId == instanceId && !it.isHidden }
+        if (live.isEmpty()) return false
+        val wanted = replacementIn(detail)?.removePrefix("models/")
+        val pick = live.firstOrNull { it.baseModel.id == wanted }
+            ?: live.firstOrNull { it.baseModel.id.removePrefix("models/") == wanted }
+            ?: nmPreferred.firstNotNullOfOrNull { p -> live.firstOrNull { it.baseModel.id == p } }
+            ?: live.firstOrNull { e ->
+                val id = e.baseModel.id.lowercase()
+                !id.contains("image") && !id.contains("tts") && !id.contains("embed") && !id.contains("audio")
+            }
+            ?: live.first()
+        if (pick.baseModel.id == failingModelId) return false
+        ModelSlots.choose(context, ModelSlots.Slot.CHAT, ModelSlots.Option(instance, pick.baseModel.id))
+        return true
+    }
+}
+""", encoding="utf-8")
+
+    cv = app / "src/main/java/com/sufyanxpower/app/ui/chat/ChatViewModel.kt"
+    s = cv.read_text(encoding="utf-8")
+    s = s.replace("            var retryAttempt = 0  // per-turn auto-retry counter (resets on each new turn)",
+                  "            var retryAttempt = 0  // per-turn auto-retry counter (resets on each new turn)\n            var nmModelHealTried = false // Sufyan: one self-heal per turn", 1)
+    nm_anchor = """                    // Sufyan: one server-overflow retry is allowed only after local work"""
+    if nm_anchor in s:
+        s = s.replace(nm_anchor, """                    // Sufyan: the provider retired this model id — heal from the live list, retry once
+                    if (!nmModelHealTried && actual is com.sufyanxpower.app.data.model.LLMError.ProviderError &&
+                        com.sufyanxpower.engine.models.ModelHeal.looksGone(actual.detail)
+                    ) {
+                        nmModelHealTried = true
+                        val nmFailing = currentProvider?.model?.id ?: ""
+                        val healed = withContext(Dispatchers.IO) {
+                            runCatching {
+                                com.sufyanxpower.engine.models.ModelHeal.healChat(
+                                    context, providerRepository, nmFailing, actual.detail,
+                                )
+                            }.getOrDefault(false)
+                        }
+                        val nmGroup = providerRepository.defaultPrimaryGroupId
+                        if (healed && nmGroup != null && resolveProviderFromGroup(nmGroup)) {
+                            retryAttempt += 1
+                            withContext(Dispatchers.Main) { clearInlineError() }
+                            continue
+                        }
+                        withContext(Dispatchers.Main) {
+                            setInlineError("الموديل «" + nmFailing + "» ما بقاش كيخدم عند المزوّد. بدّل الموديل من الإعدادات ← النماذج.")
+                        }
+                    }
+""" + nm_anchor, 1)
+    cv.write_text(s, encoding="utf-8")
+
+    # ---- the model menu comes from the provider, never from a hardcoded list -------------
+    gm = app / "src/main/java/com/sufyanxpower/app/provider/gemini/GeminiModelsApi.kt"
+    s = gm.read_text(encoding="utf-8")
+    s = s.replace("if (cloudCodeFallback) return@withContext LLMModel.allGemini",
+                  "if (cloudCodeFallback) return@withContext NM_CLOUDCODE_FALLBACK", 1)
+    s = s.replace("return@withContext LLMModel.allGemini", "return@withContext emptyList()")
+    s = s.replace("NM_CLOUDCODE_FALLBACK", "LLMModel.allGemini")
+    # a models array without supportedGenerationMethods is still a list of models, not a failure
+    s = s.replace("} == true", "} != false", 1)
+    gm.write_text(s, encoding="utf-8")
+
+    for rel, pairs in (
+        ("src/main/java/com/sufyanxpower/app/provider/anthropic/AnthropicModelsApi.kt", (
+            ("return@withContext if (isCustomEndpoint) emptyList() else LLMModel.allAnthropic",
+             "return@withContext emptyList()"),
+            ("val fallback: List<LLMModel> = if (isCustomEndpoint) emptyList() else LLMModel.allAnthropic",
+             "val fallback: List<LLMModel> = emptyList()"),
+        )),
+        ("src/main/java/com/sufyanxpower/app/provider/openai/OpenAIModelsApi.kt", (
+            ("val fallback = if (isCustomBase) emptyList() else LLMModel.allOpenAI",
+             "val fallback = emptyList<LLMModel>()"),
+        )),
+    ):
+        f = app / rel
+        s = f.read_text(encoding="utf-8")
+        for old, new in pairs:
+            s = s.replace(old, new)
+        f.write_text(s, encoding="utf-8")
+
+    # no registry list either: only what the provider itself answered
+    pr = app / "src/main/java/com/sufyanxpower/app/data/repository/ProviderRepository.kt"
+    s = pr.read_text(encoding="utf-8")
+    i = s.index("        // Step 3: Fallback to models.dev by base URL.")
+    j = s.index("    /**\n     * Auto-refresh variant", i)
+    s = s[:i] + "    }\n\n" + s[j:]
+    # and the pick the chat falls back to: a live general chat model first
+    s = s.replace("""            if (models.isNotEmpty()) {
+                replaceEntries(instance.id, models)""",
+                  """            if (models.isNotEmpty()) {
+                val nmOrdered = if (instance.providerType == ProviderType.gemini) {
+                    val nmPref = listOf("gemini-4-hydrogen", "gemini-3.5-flash-lite")
+                    models.sortedBy { m -> nmPref.indexOfFirst { it == m.id }.let { if (it < 0) nmPref.size else it } }
+                } else models
+                replaceEntries(instance.id, nmOrdered)""", 1)
+    pr.write_text(s, encoding="utf-8")
+
+    # an empty menu says so, instead of sending a request that 404s
+    pd = app / "src/main/java/com/sufyanxpower/app/ui/settings/ProviderDetailScreen.kt"
+    s = pd.read_text(encoding="utf-8")
+    nm_anchor = """                showDivider = entries.isNotEmpty() || true,
+            )
+"""
+    if nm_anchor in s:
+        s = s.replace(nm_anchor, nm_anchor + """
+            if (entries.isEmpty()) {
+                Text(
+                    text = "ما جاو حتى موديل من المزوّد. تأكد من المفتاح ومن الشبكة، ومن بعد دوس على «حدّث النماذج».",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+""", 1)
+    pd.write_text(s, encoding="utf-8")
 
     # the welcome screen's gear: there is no signed-in user there, so it goes
     f = app / "src/main/java/com/sufyanxpower/engine/ui/onboarding/FirstRunSetup.kt"
