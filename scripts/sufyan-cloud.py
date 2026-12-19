@@ -169,7 +169,7 @@ def identity(plain) -> None:
     for old, new in (
         ('        applicationId = "io.github.nanomuse.app"',
          '        applicationId = "com.sufyanxpower.agent.cloud"'),
-        ('        versionCode = 58', '        versionCode = 65'),
+        ('        versionCode = 58', '        versionCode = 66'),
         ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
     ):
         if old in t:
@@ -3304,6 +3304,190 @@ object ModelHeal {
             }
 """, 1)
     pd.write_text(s, encoding="utf-8")
+
+    # ---- no markdown in the answers: he hears them, a screen reader speaks every mark ----
+    gd = app / "src/main/java/com/sufyanxpower/app/guard"
+    gd.mkdir(parents=True, exist_ok=True)
+    (gd / "SufyanPlain.kt").write_text(r"""package com.sufyanxpower.app.guard
+
+/**
+ * Sufyan: every answer is read aloud by a screen reader, and a screen reader speaks the marks
+ * that make a text look like a document: a pair of stars is "star star", a hash is "hash".
+ * This takes the words and drops the decoration, once, before the answer is shown or spoken.
+ *
+ * Code inside ``` fences keeps its characters; only the fence lines go.
+ */
+object SufyanPlain {
+
+    /** The answer with its decoration gone. A text with nothing to strip comes back as it is. */
+    fun of(text: String): String {
+        if (text.isEmpty()) return text
+        if (!decorated(text)) return text
+        val kept = StringBuilder(text.length)
+        var code = false
+        for (line in text.split("\n")) {
+            if (line.trim().startsWith("```")) {
+                code = !code
+                continue
+            }
+            if (code) {
+                kept.append(line).append('\n')
+                continue
+            }
+            var s = line
+            s = s.replace(Regex("^\\s{0,3}#{1,6}\\s*"), "")
+            s = s.replace(Regex("^\\s{0,3}>\\s?"), "")
+            s = s.replace(Regex("^\\s{0,3}[-*+]\\s+"), "")
+            s = s.replace(Regex("^\\s{0,3}\\d{1,2}[.)]\\s+"), "")
+            if (Regex("^\\s*([-*_])\\1{2,}\\s*$").matches(s)) continue
+            kept.append(s).append('\n')
+        }
+        var plain = kept.toString()
+        plain = Regex("!\\[([^\\]]*)\\]\\([^)]*\\)").replace(plain) { it.groupValues[1] }
+        plain = Regex("\\[([^\\]]*)\\]\\([^)]*\\)").replace(plain) { it.groupValues[1] }
+        plain = plain.replace("**", "").replace("__", "").replace("~~", "")
+        plain = plain.replace("*", "")
+        plain = Regex("(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])").replace(plain, "")
+        plain = plain.replace("`", "")
+        plain = Regex("\n{3,}").replace(plain, "\n\n")
+        return plain.trim()
+    }
+
+    private fun decorated(text: String): Boolean =
+        text.any { it == '*' || it == '`' || it == '#' || it == '_' || it == '~' }
+}
+""", encoding="utf-8")
+
+    gf = gd / "SufyanGuard.kt"
+    s = gf.read_text(encoding="utf-8")
+    s = s.replace("        if (hits > 0) record(context, hits)\n        return out",
+                  "        if (hits > 0) record(context, hits)\n        return SufyanPlain.of(out)", 1)
+    gf.write_text(s, encoding="utf-8")
+
+    # the Soul is told as well, so the model does not write the marks in the first place
+    cvp = app / "src/main/java/com/sufyanxpower/app/ui/chat/ChatViewModel.kt"
+    s = cvp.read_text(encoding="utf-8")
+    nm_head = '        val base = identitySection + """You should proactively use shell commands'
+    if nm_head in s:
+        s = s.replace(nm_head, '''        val base = identitySection + """Answer in plain words, with no decoration at all: no asterisks, no hash marks, no backticks, no underscores around a word, no bullet symbols, no dashes as bullets. The person hears every answer through a screen reader, and it speaks those marks out loud. Short lines, plain sentences, one idea per line.
+
+You should proactively use shell commands''', 1)
+    cvp.write_text(s, encoding="utf-8")
+
+    # and everything handed to speech is cleaned too
+    lp = app / "src/main/java/com/sufyanxpower/app/ui/chat/LazyReadAloudPlayer.kt"
+    s = lp.read_text(encoding="utf-8")
+    s = s.replace("        p.speak(text)",
+                  "        p.speak(com.sufyanxpower.app.guard.SufyanPlain.of(text))", 1)
+    lp.write_text(s, encoding="utf-8")
+
+    sh = app / "src/main/java/com/sufyanxpower/app/sandbox/offload/SpeakOffloadHandler.kt"
+    s = sh.read_text(encoding="utf-8")
+    s = s.replace("        tts.speak(text)",
+                  "        tts.speak(com.sufyanxpower.app.guard.SufyanPlain.of(text))", 1)
+    sh.write_text(s, encoding="utf-8")
+
+    qt = app / "src/main/java/com/sufyanxpower/app/ui/components/QuickTestSheet.kt"
+    s = qt.read_text(encoding="utf-8")
+    s = s.replace("""        is QuickTestState.TextReply -> Text(
+            s.text,""",
+                  """        is QuickTestState.TextReply -> Text(
+            com.sufyanxpower.app.guard.SufyanPlain.of(s.text),""", 1)
+    qt.write_text(s, encoding="utf-8")
+
+    # ---- the app picks its own model for each job, from the list the provider returned ----
+    (app / "src/main/java/com/sufyanxpower/engine/models/AutoRoute.kt").write_text(r"""package com.sufyanxpower.engine.models
+
+import android.content.Context
+import com.sufyanxpower.app.SufyanApp
+import com.sufyanxpower.app.data.model.ModelEntry
+import com.sufyanxpower.engine.cloud.SufyanCloud
+
+/**
+ * Sufyan: the app picks its own model for each job, out of the list the provider itself
+ * returned, so there is nothing for the person to choose.
+ *
+ *  - talking (a new chat): a model that answers in words;
+ *  - working (the agent loop, the tasks): the first model that can think;
+ *  - seeing (the screen, the hands): what [Hands.screenModel] answers, a model that takes pictures.
+ *
+ * Nothing here is written into the settings: these are the answers a slot gives when the
+ * person has not chosen, and every one of them is a model of the fetched list.
+ */
+object AutoRoute {
+
+    /** A model that answers in words: text out, and not one of the picture or clip makers. */
+    fun speaks(entry: ModelEntry): Boolean {
+        val m = entry.model
+        if (!m.isTextOutput) return false
+        val id = m.id.lowercase()
+        if (id.contains("image") || id.contains("imagen") || id.contains("dall-e") ||
+            id.contains("tts") || id.contains("embed") || id.contains("audio") ||
+            id.contains("whisper") || id.contains("video") || id.contains("veo")
+        ) return false
+        return true
+    }
+
+    /** A model that can carry a task: it reasons, or its name says it is the big one, or it holds a long context. */
+    private fun heavy(entry: ModelEntry): Boolean {
+        if (entry.model.supportsReasoning == true) return true
+        val id = entry.model.id.lowercase()
+        if (id.contains("pro") || id.contains("max") || id.contains("opus") ||
+            id.contains("sonnet") || id.contains("thinking")
+        ) return true
+        return (entry.model.contextWindow ?: 0) >= 200000
+    }
+
+    /** The models of the person's own providers, as the providers listed them. */
+    private fun own(context: Context): List<ModelEntry> {
+        val repo = (context.applicationContext as? SufyanApp)?.providerRepositoryOrNull ?: return emptyList()
+        val cfg = repo.config.value
+        val cloudId = SufyanCloud.instance(context)?.id
+        val on = cfg.instances.filter { it.isEnabled && it.id != cloudId }.map { it.id }.toSet()
+        if (on.isEmpty()) return emptyList()
+        return cfg.modelEntries.filter { !it.isHidden && it.providerInstanceId in on && speaks(it) }
+    }
+
+    /** The model the agent loop works with when nothing was pinned: the first that can think. */
+    fun workEntry(context: Context): ModelEntry? {
+        val live = own(context)
+        return live.firstOrNull { heavy(it) } ?: live.firstOrNull()
+    }
+
+    /** The model a new chat talks to when nothing was chosen: the first that answers in words. */
+    fun talkEntry(context: Context): ModelEntry? = own(context).firstOrNull()
+}
+""", encoding="utf-8")
+
+    # the chat slot speaks: a picture model leading the group is passed over
+    ms = app / "src/main/java/com/sufyanxpower/engine/models/ModelSlots.kt"
+    s = ms.read_text(encoding="utf-8")
+    s = s.replace("""        return group.memberEntryIds.firstNotNullOfOrNull { id -> cfg.modelEntries.firstOrNull { it.id == id && !it.isHidden } }""",
+                  """        val nmMembers = group.memberEntryIds.mapNotNull { id -> cfg.modelEntries.firstOrNull { it.id == id && !it.isHidden } }
+        // Sufyan: the chat answers in words — a picture or clip model that leads the group is passed over
+        return nmMembers.firstOrNull { AutoRoute.speaks(it) } ?: nmMembers.firstOrNull()""", 1)
+    ms.write_text(s, encoding="utf-8")
+
+    # the agent loop's first model, when nothing was pinned, is the one the app picked for the job
+    pr2 = app / "src/main/java/com/sufyanxpower/app/data/repository/ProviderRepository.kt"
+    s = pr2.read_text(encoding="utf-8")
+    nm_tail = """        return out
+    }
+
+    fun group(id: String): ModelGroup? ="""
+    if nm_tail in s:
+        s = s.replace(nm_tail, """        // Sufyan: nothing pinned — the work runs on the one model the app picked for it
+        if (config.agentLoopModelEntryIds.isEmpty()) {
+            com.sufyanxpower.engine.models.AutoRoute.workEntry(context)?.let { nmWork ->
+                out.removeAll { it.id == nmWork.id }
+                out.add(0, nmWork)
+            }
+        }
+        return out
+    }
+
+    fun group(id: String): ModelGroup? =""", 1)
+    pr2.write_text(s, encoding="utf-8")
 
     # the welcome screen's gear: there is no signed-in user there, so it goes
     f = app / "src/main/java/com/sufyanxpower/engine/ui/onboarding/FirstRunSetup.kt"
