@@ -3136,6 +3136,15 @@ def no_devices_no_invite(plain) -> None:
                   """onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""")
     plain.write(f, s)
 
+    # the settings row that quoted the balance in yuan
+    f = app / "src/main/java/com/sufyanxpower/app/ui/settings/SettingsScreen.kt"
+    s = f.read_text(encoding="utf-8")
+    s = _re.sub(r'cloudAccount\.pricesInMoney && cloudAccount\.limited -> [^\n]*\n',
+                'cloudAccount.pricesInMoney && cloudAccount.limited -> "الحساب متصل"\n', s, count=1)
+    s = _re.sub(r'cloudAccount\.pricesInMoney -> [^\n]*\n',
+                'cloudAccount.pricesInMoney -> "الحساب متصل"\n', s, count=1)
+    f.write_text(s, encoding="utf-8")
+
     # navigation: the data-controls route and its entry
     f = app / "src/main/java/com/sufyanxpower/app/ui/navigation/AppNavigation.kt"
     s = f.read_text(encoding="utf-8")
