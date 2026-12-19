@@ -2948,6 +2948,7 @@ def android_only(plain) -> None:
         if out5 != t5:
             plain.write(f, out5)
 
+
     # 4. and the words: no Linux, Windows, Mac, no pairing copy on any screen
     for f in (app / "src/main/res").rglob("*.xml"):
         if "values" not in str(f.parent.name):
@@ -3070,6 +3071,217 @@ def composer_three(plain) -> None:
             return
         t = t2
     plain.write(f, t)
+
+
+def no_devices_no_invite(plain) -> None:
+    """His decision, read off the screen reader: no devices screen, no invite, no usage, no telemetry.
+
+    The account keeps sign-in, sign-out and account deletion. What goes: the devices section and
+    every row behind it, the invite code and the share link, the usage panel, the yuan prices, the
+    data-controls switch, and the hub that let other devices ask this phone for work.
+    """
+    import re as _re
+    app = plain.JAVA.parents[2]
+
+    # ---- no devices, no invite, no usage, no telemetry -------------------------------
+    def _cut(text, marker, back_to_doc=False):
+        """Delete from `marker` to the end of the block it opens (brace matched)."""
+        i = text.index(marker)
+        if back_to_doc:
+            d = text.rfind("/**", 0, i)
+            if d != -1 and text[d:i].count("*/") == 1:
+                i = d
+        j = text.index("{", i)
+        depth = 0
+        k = j
+        while k < len(text):
+            c = text[k]
+            if c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    end = k + 1
+                    while end < len(text) and text[end] in "\r\n":
+                        end += 1
+                    return text[:i] + text[end:]
+            k += 1
+        raise SystemExit("unbalanced block at " + marker)
+
+    def _drop_lines(text, needle, keep=()):
+        out = []
+        for line in text.splitlines(True):
+            if needle in line and not any(k in line for k in keep):
+                continue
+            out.append(line)
+        return "".join(out)
+
+    # the account screen: invitations, usage, the two ways, data controls, the devices section
+    f = app / "src/main/java/com/sufyanxpower/engine/ui/cloud/CloudAccountScreen.kt"
+    s = f.read_text(encoding="utf-8")
+    s = _cut(s, "// -- invitations: the code, the link, what came of it")
+    s = _cut(s, "// -- usage by kind and by model")
+    s = _cut(s, "// -- the two ways on, when the pool is spent or nearly")
+    s = _cut(s, "// -- data controls: the switch lives under Settings; here, how it stands")
+    s = _drop_lines(s, "DevicesSection(onAsk")
+    s = _cut(s, "private fun InviteCard(a: SufyanCloud.Account)", back_to_doc=True)
+    plain.write(f, s)
+
+    # settings: the data-controls row goes with its screen
+    f = app / "src/main/java/com/sufyanxpower/app/ui/settings/SettingsScreen.kt"
+    s = f.read_text(encoding="utf-8")
+    s = _drop_lines(s, "R.string.nm_data_title")
+    s = s.replace("""                // Sufyan: data controls — the one switch over what Sufyan Cloud keeps of the chats.\n""", "")
+    s = s.replace("""onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""",
+                  """onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""")
+    plain.write(f, s)
+
+    # navigation: the data-controls route and its entry
+    f = app / "src/main/java/com/sufyanxpower/app/ui/navigation/AppNavigation.kt"
+    s = f.read_text(encoding="utf-8")
+    s = _cut(s, "// Sufyan: Settings → Data controls")
+    s = _drop_lines(s, "onDataControlsClick = {")
+    s = _drop_lines(s, "onOpenDataControls = {")
+    plain.write(f, s)
+
+    # the drawer: the devices row and the device chats list
+    f = app / "src/main/java/com/sufyanxpower/engine/ui/home/SideChatDrawer.kt"
+    s = f.read_text(encoding="utf-8")
+    i = s.index("    // Sufyan: the account's other devices, for the row under the main chat")
+    j = s.index("    // Sufyan: a chat from another device of the account is the same chat here (contract C8)")
+    s = s[:i] + '    var query by remember { mutableStateOf("") }\n' + s[j:]
+    s = _cut(s, "// Sufyan: Devices — the account's other Muses, one tap away like a chat")
+    s = _cut(s, "if (visibleDeviceChats.isNotEmpty()) {")
+    s = s.replace("if (sideChats.isEmpty() && visibleDeviceChats.isEmpty()) {", "if (sideChats.isEmpty()) {")
+    plain.write(f, s)
+
+    # the home shell: the device conversation panel and the device chat picker
+    f = app / "src/main/java/com/sufyanxpower/engine/ui/home/SufyanHome.kt"
+    s = f.read_text(encoding="utf-8")
+    s = _cut(s, "if (deviceChatId != null && phase == HomePhase.HOME) {")
+    s = _cut(s, "if (newChatPickerOpen && phase == HomePhase.HOME) {")
+    s = _drop_lines(s, "import com.sufyanxpower.engine.ui.cloud.DeviceConversationPanel")
+    s = _drop_lines(s, "import com.sufyanxpower.engine.ui.home.DeviceChatStartDialog")
+    s = _drop_lines(s, "onDevices = { closeDrawer()")
+    plain.write(f, s)
+
+    # the in-chat allowance card that offered the invite and the yuan balance
+    f = app / "src/main/java/com/sufyanxpower/app/ui/chat/ChatScreen.kt"
+    s = f.read_text(encoding="utf-8")
+    i = s.index("// Sufyan: the relay refused the turn for a spent allowance")
+    s = _cut(s, "// Sufyan: the relay refused the turn for a spent allowance")
+    line_start = s.rindex("\n", 0, i) + 1
+    indent = s[line_start:i]
+    s = s[:line_start] + indent + "is FlatChatItem.SufyanAllowance -> Unit\n" + s[line_start:]
+    f.write_text(s, encoding="utf-8")
+
+    # a file row that named the devices screen
+    f = app / "src/main/java/com/sufyanxpower/app/ui/chat/ChatScreen.kt"
+    s = f.read_text(encoding="utf-8")
+    s = s.replace("if (entry.nmDevice != null) stringResource(R.string.nm_devices_title) else entry.mountName ?: entry.scope.displayLabel, // Sufyan",
+                  "entry.mountName ?: entry.scope.displayLabel, // Sufyan")
+    plain.write(f, s)
+
+    # the daily cap line, without the ways card it belonged to
+    f = app / "src/main/java/com/sufyanxpower/app/ui/chat/ChatViewModel.kt"
+    s = f.read_text(encoding="utf-8")
+    s = s.replace("if (info.dailyCap) return context.getString(R.string.nm_ways_title_day)",
+                  "if (info.dailyCap) return \"وصلتي للحد اليومي ديال الاستعمال؛ جرّب من بعد.\"")
+    plain.write(f, s)
+
+    # the hub never joins, and its foreground service is gone with its screen
+    f = app / "src/main/java/com/sufyanxpower/engine/hub/Hub.kt"
+    s = f.read_text(encoding="utf-8")
+    s = _drop_lines(s, "HubService.start(app)")
+    s = _drop_lines(s, "HubService.stop(context.applicationContext)")
+    s = s.replace("    fun autoStart(context: Context) {", "    fun autoStart(context: Context) {\n        if (true) return // Sufyan: no cross-device hub in this app")
+    plain.write(f, s)
+
+    mf = app / "src/main/AndroidManifest.xml"
+    ms = mf.read_text(encoding="utf-8")
+    ms = _re.sub(r"\s*<!-- Sufyan: keeps the phone on the hub in the background -->\s*<service[^>]*?/>", "", ms, count=1)
+    plain.write(mf, ms)
+
+    for rel in (
+        "src/main/java/com/sufyanxpower/engine/ui/cloud/DevicesSection.kt",
+        "src/main/java/com/sufyanxpower/engine/ui/cloud/DataControlsScreen.kt",
+        "src/main/java/com/sufyanxpower/engine/ui/cloud/AllowanceWaysCard.kt",
+        "src/main/java/com/sufyanxpower/engine/ui/cloud/DeviceConversationPanel.kt",
+        "src/main/java/com/sufyanxpower/engine/ui/home/DeviceChatStartDialog.kt",
+        "src/main/java/com/sufyanxpower/engine/hub/HubService.kt",
+    ):
+        (app / rel).unlink(missing_ok=True)
+
+    # the invite sentence some chat lines appended
+    f = app / "src/main/java/com/sufyanxpower/engine/cloud/SufyanCloud.kt"
+    s = f.read_text(encoding="utf-8")
+    i = s.index("fun inviteBonusText(context: Context): String {")
+    j = s.index("\n    }", i)
+    s = s[:i] + "fun inviteBonusText(context: Context): String = \"\"" + s[j + len("\n    }"):]
+    plain.write(f, s)
+
+    # ---- and the words themselves ----------------------------------------------------
+    GONE = ("nm_devices_", "nm_device_chat", "nm_cloud_invite_", "nm_cloud_usage_", "nm_data_",
+            "nm_ways_", "nm_hub_service")
+    KEEP = {"nm_devices_forget"}
+    YUAN = {
+        "nm_media_image_footer": (" (كيرسم وكيدير الوضعيات؛ ¥0.18 للتصويرة)", " (كيرسم وكيدير الوضعيات)"),
+        "nm_media_video_footer": (" (منصوح بيه، ¥0.10 ف الثانية ف 480P)", " (منصوح بيه، 480P)"),
+        "nm_cloud_err_allowance": (None, "الرصيد سالى. زيد المفتاح ديالك ف الإعدادات ← المزوّدين؛ Alibaba Cloud Bailian هو الأسهل."),
+        "nm_cloud_err_allowance_abroad": (None, "الرصيد سالى. زيد المفتاح ديالك ف الإعدادات ← المزوّدين؛ OpenRouter هو الأسهل: حساب واحد، مفتاح واحد، وكتخلّص على قد ما كتستعمل."),
+        "nm_cloud_warn_line": (None, "الرصيد قريب يسالي. زيد المفتاح ديالك، ولا خلّص الخطة، ف الحساب."),
+        "nm_face_cost_about": (None, "%1$s: هاد الطلب كيتحاسب من رصيد الحساب."),
+        "nm_face_cost_left": (None, "رصيد الحساب كيكفي هاد الطلب."),
+        "nm_face_cost_short": (None, "هاداك أكثر من اللي باقي ف الرصيد. زيد المفتاح ديالك ف الإعدادات ← المزوّدين."),
+        "nm_cloud_spent_total": (None, "التصرف ف المجموع"),
+        "nm_cloud_allowance_used": (None, "المستعمل"),
+        "nm_cloud_allowance_of": (None, "من الرصيد، بشكل دائم"),
+        "nm_cloud_allowance_left": (None, "باقي ف الرصيد"),
+        "nm_cloud_allowance_why": (None, "الرصيد كيتزاد مع الحساب؛ ومن بعد، المفتاح ديالك كيخلي النموذج كيخدم."),
+    }
+    for f in (app / "src/main/res").rglob("nm_strings.xml"):
+        s = f.read_text(encoding="utf-8")
+        out = []
+        for line in s.splitlines(True):
+            m = _re.search(r'<(?:string|plurals) name="([A-Za-z0-9_]+)"', line)
+            if m:
+                nm = m.group(1)
+                if nm in YUAN:
+                    if YUAN[nm][0] is not None:
+                        line = line.replace(YUAN[nm][0], YUAN[nm][1])
+                    else:
+                        ind = line[: len(line) - len(line.lstrip())]
+                        tag = "plurals" if "<plurals" in line else "string"
+                        line = f'{ind}<{tag} name="{nm}">{YUAN[nm][1]}</{tag}>\n'
+                elif nm not in KEEP and any(nm.startswith(g) for g in GONE):
+                    continue
+            out.append(line)
+        s = "".join(out)
+        s = (s.replace("الأجهزة", "الحساب").replace("صحاب", "ناس")
+               .replace("شارك الرابط", "شارك").replace("عاون ف تحسين", "عاون"))
+        s = s.replace("¥", "")
+        s = _re.sub(r"[ \t]{2,}", " ", s)
+        plain.write(f, s)
+
+    # nothing may still point at a string that is gone
+    gone = set()
+    for f in (app / "src/main/res").rglob("nm_strings.xml"):
+        pass
+    keepnames = set()
+    for f in (app / "src/main/res").rglob("nm_strings.xml"):
+        keepnames |= set(_re.findall(r'<(?:string|plurals) name="([A-Za-z0-9_]+)"', f.read_text(encoding="utf-8")))
+    want = {g for g in ("nm_devices_title", "nm_devices_join", "nm_device_chats", "nm_cloud_invite_code",
+                        "nm_cloud_usage_title", "nm_data_title", "nm_data_improve", "nm_ways_invite_share",
+                        "nm_ways_title_day", "nm_hub_service_alone_short") if g not in keepnames}
+    dangling = []
+    for f in (app / "src/main/java").rglob("*.kt"):
+        s = f.read_text(encoding="utf-8")
+        for w in want:
+            if "R.string." + w in s or "R.plurals." + w in s:
+                dangling.append(f"{f.name}: {w}")
+    if dangling:
+        raise SystemExit("dangling string refs: " + "; ".join(sorted(set(dangling))))
+
 
 
 def rename_packages(plain) -> None:
@@ -3441,6 +3653,7 @@ def main() -> int:
     android_only(plain)                     # and nothing in it offers to pair a computer
     copy_is_the_only_action(plain)          # and under an answer there is Copy alone
     composer_three(plain)                   # and the composer holds attach, field, send
+    no_devices_no_invite(plain)             # and no devices, invite, usage or telemetry screen
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
