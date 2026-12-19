@@ -169,7 +169,7 @@ def identity(plain) -> None:
     for old, new in (
         ('        applicationId = "io.github.nanomuse.app"',
          '        applicationId = "com.sufyanxpower.agent.cloud"'),
-        ('        versionCode = 58', '        versionCode = 70'),
+        ('        versionCode = 58', '        versionCode = 71'),
         ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
     ):
         if old in t:
@@ -3712,6 +3712,102 @@ object RelayOnly {
 """, "", 1)
     md.write_text(s, encoding="utf-8")
 
+    # ---- 71: rows that earn their place, and a line under each one -----------------------
+    # four rows leave Settings; their pages stay in the app, just unreachable
+    stx = app / "src/main/java/com/sufyanxpower/app/ui/settings/SettingsScreen.kt"
+    s = stx.read_text(encoding="utf-8")
+    for gone in (
+        """                com.sufyanxpower.engine.ui.muse.MuseRow(title = stringResource(R.string.nm_sysfiles_title), icon = Icons.Outlined.Description, onClick = onSystemFilesClick)\n""",
+        """                com.sufyanxpower.engine.ui.muse.MuseRow(title = stringResource(R.string.settings_env_vars), icon = Icons.Outlined.Terminal, onClick = onEnvVarsClick)\n""",
+        """                com.sufyanxpower.engine.ui.muse.MuseRow(title = stringResource(R.string.settings_mount_external_folders), icon = Icons.Outlined.FolderShared, onClick = onMountedFoldersClick)\n""",
+        """                com.sufyanxpower.engine.ui.muse.MuseRow(title = stringResource(R.string.settings_section_logs), icon = Icons.Outlined.Description, onClick = onLogsClick)\n""",
+    ):
+        s = s.replace(gone, "", 1)
+    # and a plain line under every row that stays, saying what it does
+    subs = {
+        "nm_cloud_title": "الدخول، السمية، والخروج",
+        "settings_token_usage": "شحال استعمل من الرموز",
+        "settings_soul": "السمية وطريقة الهضرة",
+        "nm_avatar_title": "شكل الوكيل والوضعيات",
+        "settings_memory": "اللي كيتفكر عليك",
+        "settings_skills": "اللي زدتي من مهارات",
+        "nm_hands_title": "كيف يتحكم ف التطبيقات",
+        "settings_section_permissions": "شنو مسموح ليه",
+        "bg_section_header": "كيخدم ف الخلفية وكيعيّط عليك",
+        "settings_section_storage": "شحال من مساحة كياخد",
+        "settings_shared_folders": "الملفات اللي كيتقاسمها معاك",
+        "settings_backup_restore": "نسخة ديال المحادثات والإعدادات",
+        "settings_section_appearance": "الألوان والشكل",
+        "nm_access_settings_title": "قفل بكلمة سر ولا بصمة",
+        "settings_about_minis": "النسخة ومعلومات التطبيق",
+    }
+    out = []
+    for ln in s.splitlines(True):
+        m1 = _re.search(r'MuseRow\(title = stringResource\(R\.string\.(\w+)\),', ln)
+        if m1 and m1.group(1) in subs:
+            s_id = m1.group(1)
+            out.append(ln.replace('title = stringResource(R.string.%s),' % s_id,
+                                  'title = stringResource(R.string.%s), subtitle = "%s",' % (s_id, subs[s_id]), 1))
+            continue
+        out.append(ln)
+        m2 = _re.search(r'title = stringResource\(R\.string\.(\w+)\),', ln)
+        if m2 and m2.group(1) in subs:
+            ind = ln[: len(ln) - len(ln.lstrip())]
+            out.append('%ssubtitle = "%s",\n' % (ind, subs[m2.group(1)]))
+            continue
+        if 'title = "المشاركة ف تحسين الخدمة",' in ln:
+            ind = ln[: len(ln) - len(ln.lstrip())]
+            out.append('%ssubtitle = "واش كتشارك ولا لا",\n' % ind)
+    s = "".join(out)
+    stx.write_text(s, encoding="utf-8")
+
+    # the row component learns the second line
+    mr = app / "src/main/java/com/sufyanxpower/engine/ui/muse/MuseChrome.kt"
+    s = mr.read_text(encoding="utf-8")
+    s = s.replace("""fun MuseRow(
+    title: String,
+    onClick: () -> Unit,""", """fun MuseRow(
+    title: String,
+    onClick: () -> Unit,
+    subtitle: String? = null,""", 1)
+    s = s.replace("""        Text(
+            text = title,
+            fontSize = 16.sp,
+            lineHeight = 21.sp,
+            color = titleColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )""", """        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 16.sp,
+                lineHeight = 21.sp,
+                color = titleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }""", 1)
+    mr.write_text(s, encoding="utf-8")
+
+    # the labels that did not say what they do
+    cs = app / "src/main/java/com/sufyanxpower/app/ui/chat/ChatScreen.kt"
+    s = cs.read_text(encoding="utf-8")
+    s = s.replace('contentDescription = "زيد"', 'contentDescription = "المزيد"')
+    s = s.replace('contentDescription = "ارفع ملف"', 'contentDescription = "زيد ملف ولا تصويرة"')
+    cs.write_text(s, encoding="utf-8")
+
+
 
 
 
@@ -4451,6 +4547,19 @@ def final_words(plain) -> None:
         f.write_text(s, encoding="utf-8")
 
 
+def settings_last_lines(plain) -> None:
+    """The one Settings row whose title is a literal (the sharing switch) gets its line too."""
+    f = plain.MAIN / "java" / "com" / "sufyanxpower" / "app" / "ui" / "settings" / "SettingsScreen.kt"
+    if not f.exists():
+        plain.missing.append("SettingsScreen.kt (the sharing row)")
+        return
+    s = f.read_text(encoding="utf-8")
+    old = '                        title = "المشاركة ف تحسين الخدمة",\n'
+    if old in s and 'subtitle = "واش كتشارك ولا لا"' not in s:
+        s = s.replace(old, old + '                        subtitle = "واش كتشارك ولا لا",\n', 1)
+        f.write_text(s, encoding="utf-8")
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -4509,6 +4618,7 @@ def main() -> int:
     composer_three(plain)                   # and the composer holds attach, field, send
     no_devices_no_invite(plain)             # and no devices, invite, usage or telemetry screen
     final_words(plain)                      # and the last words about providers and keys
+    settings_last_lines(plain)             # and the sharing row's line
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
