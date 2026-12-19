@@ -169,7 +169,7 @@ def identity(plain) -> None:
     for old, new in (
         ('        applicationId = "io.github.nanomuse.app"',
          '        applicationId = "com.sufyanxpower.agent.cloud"'),
-        ('        versionCode = 58', '        versionCode = 66'),
+        ('        versionCode = 58', '        versionCode = 67'),
         ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
     ):
         if old in t:
@@ -3489,6 +3489,177 @@ object AutoRoute {
     fun group(id: String): ModelGroup? =""", 1)
     pr2.write_text(s, encoding="utf-8")
 
+    # ---- sign-in is the only door: no key, no provider, one account ---------------------
+    fr = app / "src/main/java/com/sufyanxpower/engine/ui/onboarding/FirstRunSetup.kt"
+    s = fr.read_text(encoding="utf-8")
+    s = s.replace("""        title = stringResource(R.string.nm_setup_title),
+        subtitle = stringResource(R.string.nm_welcome_tagline),""",
+                  """        title = "سجل الدخول باش تستخدم AI Agent Power",
+        subtitle = "الحساب الجديد كيبدا بالرصيد اللي كيعطيه المسؤول.",""", 1)
+    s = s.replace("""        primaryLabel = stringResource(R.string.nm_welcome_email),
+        onPrimary = onSignIn,
+        secondaryLabel = stringResource(R.string.nm_welcome_own_key),
+        onSecondary = onOwnKey,
+        finePrint = stringResource(R.string.nm_welcome_fine_print),""",
+                  """        primaryLabel = "دخل للحساب",
+        onPrimary = onSignIn,
+        secondaryLabel = null,
+        onSecondary = {},
+        finePrint = "إلا كان الرصيد خاوي، طلب من المسؤول يعمّرو ليك.",""", 1)
+    # nothing else on the first page: the two feature rows go
+    s = s.replace("""        FeatureRow(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.nm_welcome_feat_chat), stringResource(R.string.nm_welcome_feat_chat_sub))
+        Spacer(Modifier.height(10.dp))
+        FeatureRow(Icons.Outlined.TouchApp, stringResource(R.string.nm_welcome_feat_hands), stringResource(R.string.nm_welcome_feat_hands_sub))
+        Spacer(Modifier.height(18.dp))
+""", "", 1)
+    # the page that asked "the account or a key of your own" is gone with the keys
+    s = s.replace("        signedIn && !sourceChosen -> Stage.SOURCE\n", "", 1)
+    fr.write_text(s, encoding="utf-8")
+
+    # the provider row leaves Settings: no provider list, no add-provider, no key field
+    st = app / "src/main/java/com/sufyanxpower/app/ui/settings/SettingsScreen.kt"
+    s = st.read_text(encoding="utf-8")
+    s = s.replace("""                com.sufyanxpower.engine.ui.muse.MuseRow(
+                    title = stringResource(R.string.settings_manage_providers),
+                    icon = Icons.Outlined.Lock,
+                    onClick = onProvidersClick,
+                )
+                com.sufyanxpower.engine.ui.muse.MuseRowDivider()
+""", "", 1)
+    st.write_text(s, encoding="utf-8")
+
+    # a spent pool is one sentence, not a card offering a key
+    cva = app / "src/main/java/com/sufyanxpower/app/ui/chat/ChatViewModel.kt"
+    s = cva.read_text(encoding="utf-8")
+    s = s.replace("""        _messages.value = _messages.value.filterNot { it.id == nmAllowanceCardId } + ChatMessage(
+            id = nmAllowanceCardId,
+            role = "system",
+            content = "",
+            toolBlocks = listOf(AssistantBlock(id = "${nmAllowanceCardId}_block", kind = "nm_allowance", content = "")),
+        )
+""", "", 1)
+    cva.write_text(s, encoding="utf-8")
+
+    # the account page says an empty pool plainly, and where it comes from
+    ca = app / "src/main/java/com/sufyanxpower/engine/ui/cloud/CloudAccountScreen.kt"
+    s = ca.read_text(encoding="utf-8")
+    s = s.replace("""                                    color = if (a.exhausted) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {""",
+                  """                                    color = if (a.exhausted) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (a.leftCny <= 0.0) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        text = "الرصيد ديال هاد الحساب خاوي.\\nالرصيد كيجي من المسؤول. طلب منّو يعمّرو ليك.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            } else {""", 1)
+    ca.write_text(s, encoding="utf-8")
+
+    # the relay's own sentences, in his words
+    ns = app / "src/main/res/values/nm_strings.xml"
+    s = ns.read_text(encoding="utf-8")
+    for key, text in (
+        ("nm_cloud_err_allowance",
+         "الرصيد ديال هاد الحساب تسالى. طلب من المسؤول يزيد ليك الرصيد."),
+        ("nm_cloud_err_allowance_abroad",
+         "الرصيد ديال هاد الحساب تسالى. طلب من المسؤول يزيد ليك الرصيد."),
+        ("nm_cloud_err_allowance_paused",
+         "الرصيد موقّف مؤقتا ف هاد السيرفر، ماشي سالى. الدخول ديالك باقي خدام."),
+    ):
+        s = _re.sub(r'<string name="%s">[^<]*</string>' % key,
+                    '<string name="%s">%s</string>' % (key, text), s, count=1)
+    ns.write_text(s, encoding="utf-8")
+
+    # nothing of his own key survives: every provider that is not the relay is switched off
+    # and its saved key removed, at every launch
+    (app / "src/main/java/com/sufyanxpower/engine/cloud/RelayOnly.kt").write_text(r"""package com.sufyanxpower.engine.cloud
+
+import android.content.Context
+import com.sufyanxpower.app.SufyanApp
+
+/**
+ * Sufyan: the app runs on the account and on nothing else. A provider of one's own that an
+ * older build saved is switched off and its key is removed, so no API key can be used
+ * anywhere, the model list is the account's alone, and there is one door: the sign-in.
+ */
+object RelayOnly {
+
+    fun apply(context: Context) {
+        val app = context.applicationContext as? SufyanApp ?: return
+        val repo = app.providerRepositoryOrNull ?: return
+        val cloudId = SufyanCloud.instance(context)?.id
+        for (inst in repo.config.value.instances) {
+            if (inst.id == cloudId) continue
+            if (inst.isEnabled) runCatching { repo.updateInstance(inst.copy(isEnabled = false)) }
+            runCatching { repo.deleteApiKey(inst.id) }
+        }
+    }
+}
+""", encoding="utf-8")
+
+    sa = app / "src/main/java/com/sufyanxpower/app/SufyanApp.kt"
+    s = sa.read_text(encoding="utf-8")
+    s = s.replace("        providerRepository = ProviderRepository(this)",
+                  """        providerRepository = ProviderRepository(this)
+        // Sufyan: the account is the only way in — any key an older build saved is retired here
+        runCatching { com.sufyanxpower.engine.cloud.RelayOnly.apply(this) }""", 1)
+    sa.write_text(s, encoding="utf-8")
+
+    # the chat model is one the app can actually run: a member of a provider that is switched on
+    ms2 = app / "src/main/java/com/sufyanxpower/engine/models/ModelSlots.kt"
+    s = ms2.read_text(encoding="utf-8")
+    s = s.replace("""        val nmMembers = group.memberEntryIds.mapNotNull { id -> cfg.modelEntries.firstOrNull { it.id == id && !it.isHidden } }
+        // Sufyan: the chat answers in words — a picture or clip model that leads the group is passed over
+        return nmMembers.firstOrNull { AutoRoute.speaks(it) } ?: nmMembers.firstOrNull()""",
+                  """        val nmOn = cfg.instances.filter { it.isEnabled }.map { it.id }.toSet()
+        val nmMembers = group.memberEntryIds.mapNotNull { id ->
+            cfg.modelEntries.firstOrNull { it.id == id && !it.isHidden && it.providerInstanceId in nmOn }
+        }
+        // Sufyan: the chat answers in words — a picture or clip model that leads the group is passed over
+        return nmMembers.firstOrNull { AutoRoute.speaks(it) }
+            ?: nmMembers.firstOrNull()
+            ?: cfg.modelEntries.firstOrNull { !it.isHidden && it.providerInstanceId in nmOn && AutoRoute.speaks(it) }""", 1)
+    ms2.write_text(s, encoding="utf-8")
+
+    # the account page keeps no door to a provider, and no model-groups-by-provider row
+    ca2 = app / "src/main/java/com/sufyanxpower/engine/ui/cloud/CloudAccountScreen.kt"
+    s = ca2.read_text(encoding="utf-8")
+    s = s.replace("""                    MuseRowDivider(inset = 16.dp)
+                    MuseRow(
+                        title = stringResource(R.string.nm_cloud_open_provider),
+                        icon = Icons.Outlined.Tune,
+                        onClick = { SufyanCloud.instance(context)?.let { onOpenProvider(it.id) } },
+                    )
+                    MuseRowDivider()
+""", """                    MuseRowDivider(inset = 16.dp)
+""", 1)
+    ca2.write_text(s, encoding="utf-8")
+
+    # the proxy is for providers of one's own; with none, the section goes
+    nw = app / "src/main/java/com/sufyanxpower/engine/ui/net/NetworkScreen.kt"
+    s = nw.read_text(encoding="utf-8")
+    start = s.find("            MuseCaption(stringResource(R.string.nm_network_proxy_section))")
+    end_marker = """            MuseCaption(stringResource(R.string.nm_network_proxy_caption))
+            val hosts = remember { OwnProviderProxy.routedHosts().sorted() }
+            if (hosts.isNotEmpty()) {
+                MuseCaption(stringResource(R.string.nm_network_hosts_caption, hosts.joinToString(", ")))
+            }
+"""
+    end = s.find(end_marker)
+    if start >= 0 and end > start:
+        before = s[:start].count("{") - s[:start].count("}")
+        block = s[start:end + len(end_marker)]
+        bal = block.count("{") - block.count("}")
+        if bal == 0:
+            s = s[:start] + s[end + len(end_marker):]
+            nw.write_text(s, encoding="utf-8")
+
+
+
     # the welcome screen's gear: there is no signed-in user there, so it goes
     f = app / "src/main/java/com/sufyanxpower/engine/ui/onboarding/FirstRunSetup.kt"
     s = f.read_text(encoding="utf-8")
@@ -3756,21 +3927,21 @@ object AutoRoute {
     YUAN = {
         "nm_media_image_footer": (" (كيرسم وكيدير الوضعيات؛ ¥0.18 للتصويرة)", " (كيرسم وكيدير الوضعيات)"),
         "nm_media_video_footer": (" (منصوح بيه، ¥0.10 ف الثانية ف 480P)", " (منصوح بيه، 480P)"),
-        "nm_cloud_err_allowance": (None, "الرصيد سالى. زيد المفتاح ديالك ف الإعدادات ← المزوّدين؛ Alibaba Cloud Bailian هو الأسهل."),
-        "nm_cloud_err_allowance_abroad": (None, "الرصيد سالى. زيد المفتاح ديالك ف الإعدادات ← المزوّدين؛ OpenRouter هو الأسهل: حساب واحد، مفتاح واحد، وكتخلّص على قد ما كتستعمل."),
-        "nm_cloud_warn_line": (None, "الرصيد قريب يسالي. زيد المفتاح ديالك، ولا خلّص الخطة، ف الحساب."),
+        "nm_cloud_err_allowance": (None, "الرصيد ديال هاد الحساب تسالى. طلب من المسؤول يزيد ليك الرصيد."),
+        "nm_cloud_err_allowance_abroad": (None, "الرصيد ديال هاد الحساب تسالى. طلب من المسؤول يزيد ليك الرصيد."),
+        "nm_cloud_warn_line": (None, "الرصيد قريب يسالي. طلب من المسؤول يزيد ليك."),
         "nm_face_cost_about": (None, "%1$s: هاد الطلب كيتحاسب من رصيد الحساب."),
         "nm_face_cost_left": (None, "رصيد الحساب كيكفي هاد الطلب."),
-        "nm_face_cost_short": (None, "هاداك أكثر من اللي باقي ف الرصيد. زيد المفتاح ديالك ف الإعدادات ← المزوّدين."),
+        "nm_face_cost_short": (None, "هاداك أكثر من اللي باقي ف الرصيد. طلب من المسؤول يزيد ليك."),
         "nm_cloud_spent_total": (None, "التصرف ف المجموع"),
         "nm_cloud_allowance_used": (None, "المستعمل"),
         "nm_cloud_allowance_of": (None, "من الرصيد، بشكل دائم"),
         "nm_cloud_allowance_left": (None, "باقي ف الرصيد"),
-        "nm_cloud_allowance_why": (None, "الرصيد كيتزاد مع الحساب؛ ومن بعد، المفتاح ديالك كيخلي النموذج كيخدم."),
+        "nm_cloud_allowance_why": (None, "الرصيد كيتزاد من عند المسؤول."),
         "nm_own_clip_local": (None, "المقطع كيبقى ف هاد التيليفون. ما كايتصيفطش ل الحساب وما كايتزامنش."),
         "nm_hands_wireless_forget_hint": (None, "هادشي كيحيّد المفتاح المحفوظ. تقدر تاني تحيّد التطبيق من عند اللي مقرون معاه."),
         "nm_hands_wireless_repair_sub": (None, "عاود القران إلا مسح Android المفتاح المقرون ولا الإذن سالى وقتو"),
-        "nm_cloud_err_allowance_paused": (None, "الاستعمال موقّف مؤقتا ف هاد السيرفر، ماشي سالى. زيد المفتاح ديالك ولا دخل بخطة كتخلّصها، ف الإعدادات ← الحساب. الدخول ديالك واللي باقي كيبقاو كيفما هوما."),
+        "nm_cloud_err_allowance_paused": (None, "الرصيد موقّف مؤقتا ف هاد السيرفر، ماشي سالى. الدخول ديالك باقي خدام."),
         "nm_cloud_err_sync_paused": (None, "مزامنة الهضرة موقّفة مؤقتا ف هاد السيرفر؛ اللي متخزّن محفوظ، والدردشات كتكمل بوحدها."),
         "nm_cloud_err_hub_paused": (None, "مركز الحساب موقّف مؤقتا ف هاد السيرفر؛ التطبيق كيكمل بوحدو."),
         "nm_cloud_devices_signed_in": (None, "الجلسات المفتوحة"),
@@ -3780,13 +3951,13 @@ object AutoRoute {
         "nm_sync_delete_confirm": (None, "الدردشات اللي محفوظة ف الحساب كايتحيدو. الدردشات ف هاد التيليفون كتبقى كيما هي."),
         "nm_sync_side_sub": (None, "مطفي: الدردشات الجانبية كتبقى ف هاد الجهاز. شاعل: الدردشات الجانبية ديال هاد الجهاز كتمشي للحساب، واللي عند الحساب كيجيو هنا."),
         "nm_connectors_elsewhere_title": (None, "ف تطبيقات أخرى"),
-        "nm_network_proxy_caption": (None, "غير الطلبات للمزوّدين اللي زدتيهم بالمفتاح ديالك، ولخطة ChatGPT، كيدوزو منو. الحساب والشبكة المحلية عمرهم ما كيدوزو منو. كيتخزّن ف هاد التيليفون غير."),
+        "nm_network_proxy_caption": (None, "ما كاين حتى مزوّد خارجي، هاد الإعداد ما كيأثرش على الحساب."),
         "nm_psync_title": (None, "زامن مزوّدي API ف الحساب"),
         "nm_psync_delete_confirm": (None, "مزوّدو API المتزامنين والمفاتيح المشفرة كايتحيدو من الحساب. المزوّدين المضبوطين ف هاد التيليفون كيبقاو كيما هوما."),
         "nm_remote_ambiguous": (None, "كاين أكثر من جهاز كيطابق. ختار جهاز."),
-        "nm_welcome_notice": (None, "الحساب كيجي مع التطبيق. باش يجاوبك النموذج خاصك رصيد ف الحساب، ولا المفتاح ديالك. ما كايتزار والو؛ اللي كيتخزّن موضّح ف سياسة الخصوصية."),
-        "nm_cloud_not_signed_in_sub": (None, "دخل برقم تيليفون ولا بريد باش تدخل لحسابك. المزوّدين ديالك كيبقاو كيفما هوما."),
-        "nm_cloud_err_allowance_paused": (None, "الرصيد موقّف مؤقتا ف هاد السيرفر، ماشي سالى. زيد المفتاح ديالك ولا دخل بخطة كتخلّصها، ف الإعدادات ← الحساب. الدخول ديالك واللي باقي كيبقاو كيفما هوما."),
+        "nm_welcome_notice": (None, "الحساب كيجي مع التطبيق. باش يجاوبك النموذج خاصك رصيد ف الحساب، والرصيد كيعطيه المسؤول."),
+        "nm_cloud_not_signed_in_sub": (None, "دخل برقم تيليفون ولا بريد باش تدخل لحسابك."),
+        "nm_cloud_err_allowance_paused": (None, "الرصيد موقّف مؤقتا ف هاد السيرفر، ماشي سالى. الدخول ديالك باقي خدام."),
         "nm_cloud_delete_account_confirm": (None, "الحساب، الدخولات والتاريخ كيتمسحو من السيرفر، والهضرات والذاكرة والخلاصة والأهداف والوجه ديال هاد الحساب كيتحيدو من هاد التيليفون. هادشي ما كيرجعش."),
     }
     for f in (app / "src/main/res").rglob("nm_strings.xml"):
