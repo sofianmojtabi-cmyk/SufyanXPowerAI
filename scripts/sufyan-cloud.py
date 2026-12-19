@@ -169,7 +169,7 @@ def identity(plain) -> None:
     for old, new in (
         ('        applicationId = "io.github.nanomuse.app"',
          '        applicationId = "com.sufyanxpower.agent.cloud"'),
-        ('        versionCode = 58', '        versionCode = 62'),
+        ('        versionCode = 58', '        versionCode = 63'),
         ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
     ):
         if old in t:
@@ -3135,6 +3135,13 @@ def no_devices_no_invite(plain) -> None:
     s = s.replace("""onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""",
                   """onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""")
     plain.write(f, s)
+
+    # the welcome screen's gear: there is no signed-in user there, so it goes
+    f = app / "src/main/java/com/sufyanxpower/engine/ui/onboarding/FirstRunSetup.kt"
+    s = f.read_text(encoding="utf-8")
+    s = _re.sub(r"\n\s*// Muse keeps a gear at the top right[^\n]*\n\s*// where every OpenSufyan page[^\n]*\n", "\n", s, count=1)
+    s = _re.sub(r"\n\s*IconButton\(onClick = onSettings, modifier = Modifier\.align\(Alignment\.CenterEnd\)[\s\S]*?\n\s*\}\n", "\n", s, count=1)
+    f.write_text(s, encoding="utf-8")
 
     # one honest row for the account-side sharing flag, read from the server and set back on it
     f = app / "src/main/java/com/sufyanxpower/app/ui/settings/SettingsScreen.kt"
