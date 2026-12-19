@@ -169,7 +169,7 @@ def identity(plain) -> None:
     for old, new in (
         ('        applicationId = "io.github.nanomuse.app"',
          '        applicationId = "com.sufyanxpower.agent.cloud"'),
-        ('        versionCode = 58', '        versionCode = 1'),
+        ('        versionCode = 58', '        versionCode = 62'),
         ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
     ):
         if old in t:
@@ -3135,6 +3135,55 @@ def no_devices_no_invite(plain) -> None:
     s = s.replace("""onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""",
                   """onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""")
     plain.write(f, s)
+
+    # one honest row for the account-side sharing flag, read from the server and set back on it
+    f = app / "src/main/java/com/sufyanxpower/app/ui/settings/SettingsScreen.kt"
+    s = f.read_text(encoding="utf-8")
+    _anchor = "                    onClick = onCloudClick,\n                )\n"
+    if _anchor in s:
+        s = s.replace(_anchor, _anchor + """
+                if (cloudAccount != null && com.sufyanxpower.engine.cloud.SufyanCloud.isSignedIn(context)) {
+                    var shareOn by remember(cloudAccount.contribute) { mutableStateOf(cloudAccount.contribute) }
+                    var shareBusy by remember { mutableStateOf(false) }
+                    val shareScope = androidx.compose.runtime.rememberCoroutineScope()
+                    val flip: (Boolean) -> Unit = { want ->
+                        if (!shareBusy) {
+                            shareBusy = true
+                            shareScope.launch {
+                                runCatching { com.sufyanxpower.engine.cloud.SufyanCloud.setContribute(context, want) }
+                                    .onSuccess { acc ->
+                                        shareOn = acc.contribute
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            if (acc.contribute) "المشاركة ولّات شاعلة" else "المشاركة ولّات مطفية",
+                                            android.widget.Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                    .onFailure {
+                                        shareOn = cloudAccount.contribute
+                                        android.widget.Toast.makeText(context, "ما تبدلاتش؛ عاود من بعد", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                shareBusy = false
+                            }
+                        }
+                    }
+                    com.sufyanxpower.engine.ui.muse.MuseRowDivider()
+                    com.sufyanxpower.engine.ui.muse.MuseRow(
+                        title = "المشاركة ف تحسين الخدمة",
+                        icon = Icons.Outlined.Share,
+                        chevron = false,
+                        value = if (shareOn) "شاعل" else "مطفي",
+                        onClick = { flip(!shareOn) },
+                        trailing = {
+                            androidx.compose.material3.Switch(checked = shareOn, onCheckedChange = { flip(it) })
+                        },
+                    )
+                }
+""", 1)
+    s = s.replace("import androidx.compose.material.icons.outlined.Storage",
+                  "import androidx.compose.material.icons.outlined.Storage\nimport kotlinx.coroutines.launch", 1)
+    s = s.replace("icon = Icons.Outlined.Share,", "icon = Icons.Outlined.Storage,", 1)
+    f.write_text(s, encoding="utf-8")
 
     # the pill holds the library alone
     f = app / "src/main/java/com/sufyanxpower/engine/ui/home/MuseBottomBar.kt"
