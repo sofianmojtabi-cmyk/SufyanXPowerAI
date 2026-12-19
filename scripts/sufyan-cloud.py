@@ -169,7 +169,7 @@ def identity(plain) -> None:
     for old, new in (
         ('        applicationId = "io.github.nanomuse.app"',
          '        applicationId = "com.sufyanxpower.agent.cloud"'),
-        ('        versionCode = 58', '        versionCode = 67'),
+        ('        versionCode = 58', '        versionCode = 68'),
         ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
     ):
         if old in t:
@@ -4352,6 +4352,47 @@ def arabic_labels(plain) -> None:
     plain.write(f, t)
 
 
+# ------------------------------------------- the last words, after every other pass
+# A handful of strings in the plain resource file still talk about providers and keys, on
+# screens that survive: the backup page, the usage page, the model pages, the empty session
+# list, the model test. His app has neither, so they are rewritten here, last of all.
+FINAL_WORDS = {
+    "settings_token_usage_subtitle": "تتبّع الاستخدام ديال الحساب",
+    "usage_attr_removed": "ما بقاش",
+    "model_picker_configure_hint": "النماذج كيجيو من الحساب؛ حل «النماذج» وختار.",
+    "agent_loop_models_add_a_provider_and_refresh_its_model_list_first": "ما كاين حتى نموذج ف الحساب. حدّث النماذج من الإعدادات ← النماذج.",
+    "scheduled_task_run_now_failed_body": "المهمة المجدولة ما قدرتش تخدم. شوف واش الحساب داخل وواش عندو رصيد.",
+    "sessionlist_welcome_step1_title": "دخل للحساب",
+    "sessionlist_welcome_step1_subtitle": "سجل الدخول باش تستعمل AI Agent Power",
+    "quicktest_image_unsupported": "هاد النموذج ما كيدعمش توليد الصور.",
+    "quicktest_voice_unsupported": "هاد النموذج ما كيدعمش الصوت.",
+    "backup_category_providers": "الإعدادات",
+    "backup_encrypt_footer_on": "هاد كلمة السر كتشفّر النسخة كاملة، بما فيها المحادثات والملفات.",
+    "backup_encrypt_footer_off_creds": "هاد النسخة فيها المحادثات والملفات وقيم متغيرات البيئة، وماشي مشفّرة — أي واحد عندو الملف يقدر يقراهم.",
+    "backup_count_providers": "%2$s",
+    "backup_count_providers_rules": "%2$d قاعدة تفكير · %3$s",
+    "backup_creds_restored": "الإعدادات ترجعت.",
+    "backup_creds_kept": "الإعدادات اللي فهاد الجهاز بقاو كيفما هوما.",
+    "backup_creds_none": "هاد النسخة تصاوبت بلا مفاتيح.",
+    "model_entry_provider": "السيرفر",
+    "modeldetail_provider_default": "افتراضي السيرفر",
+    "modeldetail_identity_footer_builtin": "نموذج مدمج. الاسم المعروض كيبدّل الافتراضي ديال السيرفر.",
+    "modeldetail_capabilities_footer": "نافذة السياق وأقصى رموز للإخراج (بالرموز). خليهم خاويين باش تستعمل الافتراضي ديال السيرفر.",
+    "modeldetail_max_tokens_exceeds_warning": "كيفوت الحد اللي كيعلنو السيرفر (%1$d). القيمة كتتسجل ولكن يمكن تسبب أخطاء.",
+    "model_entry_restores_the_provider_reported_display_name_and_token_limits": "كيرجّع الاسم وحدود الرموز اللي كيعلنهم السيرفر، وكيورّي النموذج من جديد.",
+}
+
+
+def final_words(plain) -> None:
+    import re as _re
+    for f in list((plain.RES / "values").glob("strings.xml")) + list((plain.RES / "values").glob("nm_strings.xml")):
+        s = f.read_text(encoding="utf-8")
+        for key, text in FINAL_WORDS.items():
+            s = _re.sub(r'<string name="%s"[^>]*>.*?</string>' % key,
+                        '<string name="%s">%s</string>' % (key, text), s, count=1, flags=_re.S)
+        f.write_text(s, encoding="utf-8")
+
+
 def main() -> int:
     both = load("sufyan_both", "sufyan-both.py")
     plain = load("sufyan_plain_build", "sufyan-plain-build.py")
@@ -4409,6 +4450,7 @@ def main() -> int:
     copy_is_the_only_action(plain)          # and under an answer there is Copy alone
     composer_three(plain)                   # and the composer holds attach, field, send
     no_devices_no_invite(plain)             # and no devices, invite, usage or telemetry screen
+    final_words(plain)                      # and the last words about providers and keys
 
     print("== Sufyan X Power AI · their server, the original app with his branding")
     if plain.missing:
