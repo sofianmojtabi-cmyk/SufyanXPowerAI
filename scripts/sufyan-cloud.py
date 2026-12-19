@@ -169,7 +169,7 @@ def identity(plain) -> None:
     for old, new in (
         ('        applicationId = "io.github.nanomuse.app"',
          '        applicationId = "com.sufyanxpower.agent.cloud"'),
-        ('        versionCode = 58', '        versionCode = 64'),
+        ('        versionCode = 58', '        versionCode = 65'),
         ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
     ):
         if old in t:
@@ -3135,6 +3135,12 @@ def no_devices_no_invite(plain) -> None:
     s = s.replace("""onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""",
                   """onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""")
     plain.write(f, s)
+
+    # ---- no star beside the model the app picked ------------------------------------------
+    sp = app / "src/main/java/com/sufyanxpower/engine/ui/models/SlotPickerScreen.kt"
+    s = sp.read_text(encoding="utf-8")
+    s = s.replace("leading = if (option.recommended) ({ RecommendedMark() }) else null", "leading = null")
+    sp.write_text(s, encoding="utf-8")
 
     # ---- and a model the provider retired heals itself at runtime -------------------------
     heal = app / "src/main/java/com/sufyanxpower/engine/models/ModelHeal.kt"
