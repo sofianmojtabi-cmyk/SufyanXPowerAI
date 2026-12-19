@@ -3136,6 +3136,42 @@ def no_devices_no_invite(plain) -> None:
                   """onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""")
     plain.write(f, s)
 
+    # the chat screen's pill: «الجديد» and «أفكار» leave, «مكتبة» stays
+    f = app / "src/main/java/com/sufyanxpower/engine/ui/home/HomeTab.kt"
+    s = f.read_text(encoding="utf-8")
+    s = "".join(ln for ln in s.splitlines(True)
+                if "R.string.nm_tab_feed" not in ln and "R.string.nm_tab_ideas" not in ln)
+    f.write_text(s, encoding="utf-8")
+
+    f = app / "src/main/java/com/sufyanxpower/engine/ui/home/SufyanHome.kt"
+    s = f.read_text(encoding="utf-8")
+    s = "".join(ln for ln in s.splitlines(True)
+                if "import com.sufyanxpower.engine.ui.feed.FeedTab" not in ln
+                and "import com.sufyanxpower.engine.ui.ideas.IdeasTab" not in ln)
+    s = s.replace("if (tab == HomeTab.CHAT) HomeTab.FEED else tab", "if (tab == HomeTab.CHAT) HomeTab.LIBRARY else tab")
+    s = _cut(s, "HomeTab.FEED -> FeedTab(")
+    s = _cut(s, "HomeTab.IDEAS -> IdeasTab(")
+    # the feed's own settings button in the header, and the else it left behind
+    s = _cut(s, "if (tab == HomeTab.FEED) {")
+    s = _re.sub(r"(?m)^\s*else Row\(horizontalArrangement", "            Row(horizontalArrangement", s, count=1)
+    s = _drop_lines(s, "import com.sufyanxpower.engine.ui.feed.FeedUi")
+    f.write_text(s, encoding="utf-8")
+
+    f = app / "src/main/java/com/sufyanxpower/engine/ui/chat/SufyanBlock.kt"
+    s = f.read_text(encoding="utf-8")
+    s = s.replace("HomeBus.showTab(HomeTab.FEED)", "HomeBus.showTab(HomeTab.LIBRARY)")
+    f.write_text(s, encoding="utf-8")
+
+    f = app / "src/main/java/com/sufyanxpower/app/deeplink/DeepLinkHandler.kt"
+    s = f.read_text(encoding="utf-8")
+    s = s.replace("DeepLinkAction.OpenHomeTab(com.sufyanxpower.engine.ui.home.HomeTab.FEED)",
+                  "DeepLinkAction.OpenHomeTab(com.sufyanxpower.engine.ui.home.HomeTab.LIBRARY)")
+    f.write_text(s, encoding="utf-8")
+
+    for rel in ("src/main/java/com/sufyanxpower/engine/ui/feed/FeedTab.kt",
+                "src/main/java/com/sufyanxpower/engine/ui/ideas/IdeasTab.kt"):
+        (app / rel).unlink(missing_ok=True)
+
     # the connectors row and its screen
     f = app / "src/main/java/com/sufyanxpower/app/ui/settings/SettingsScreen.kt"
     s = f.read_text(encoding="utf-8")
@@ -3349,6 +3385,28 @@ def no_devices_no_invite(plain) -> None:
         out = s.replace("قبل الاستعمال.", "قبل ما تبدأ.")
         if out != s:
             f.write_text(out, encoding="utf-8")
+
+    # the removed screens' copy: any string of theirs no longer referenced leaves with them
+    _java = "\n".join(f.read_text(encoding="utf-8") for f in (app / "src/main/java").rglob("*.kt"))
+    _xml = "\n".join(f.read_text(encoding="utf-8") for f in (app / "src/main/res").rglob("*.xml"))
+    for f in (app / "src/main/res").rglob("nm_strings.xml"):
+        s = f.read_text(encoding="utf-8")
+        out, skip = [], False
+        for line in s.splitlines(True):
+            if skip:
+                if "</plurals>" in line:
+                    skip = False
+                continue
+            m = _re.search(r'<(?:string|plurals) name="([A-Za-z0-9_]+)"', line)
+            if m and (m.group(1).startswith(("nm_feed_", "nm_ideas_", "nm_tab_feed", "nm_tab_ideas"))):
+                nm = m.group(1)
+                if ("R.string." + nm) not in _java and ("R.plurals." + nm) not in _java \
+                        and ("@string/" + nm) not in _xml:
+                    if "<plurals" in line and "</plurals>" not in line:
+                        skip = True
+                    continue
+            out.append(line)
+        f.write_text("".join(out), encoding="utf-8")
 
     # nothing may still point at a string that is gone
     gone = set()
