@@ -3136,6 +3136,19 @@ def no_devices_no_invite(plain) -> None:
                   """onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""")
     plain.write(f, s)
 
+    # the activity log's branches for events that can no longer happen
+    f = app / "src/main/java/com/sufyanxpower/engine/ui/cloud/CloudAccountScreen.kt"
+    s = f.read_text(encoding="utf-8")
+    s = "".join(ln for ln in s.splitlines(True)
+                if "nm_cloud_ev_contribute_" not in ln and "nm_cloud_ev_invite_accepted" not in ln)
+    f.write_text(s, encoding="utf-8")
+
+    # the daily-cap line, without the word the usage panel used
+    f = app / "src/main/java/com/sufyanxpower/app/ui/chat/ChatViewModel.kt"
+    s = f.read_text(encoding="utf-8")
+    s = s.replace('"وصلتي للحد اليومي ديال الاستعمال؛ جرّب من بعد."', '"وصلتي للحد اليومي؛ جرّب من بعد."')
+    f.write_text(s, encoding="utf-8")
+
     # the settings row that quoted the balance in yuan
     f = app / "src/main/java/com/sufyanxpower/app/ui/settings/SettingsScreen.kt"
     s = f.read_text(encoding="utf-8")
@@ -3195,7 +3208,7 @@ def no_devices_no_invite(plain) -> None:
     f = app / "src/main/java/com/sufyanxpower/app/ui/chat/ChatViewModel.kt"
     s = f.read_text(encoding="utf-8")
     s = s.replace("if (info.dailyCap) return context.getString(R.string.nm_ways_title_day)",
-                  "if (info.dailyCap) return \"وصلتي للحد اليومي ديال الاستعمال؛ جرّب من بعد.\"")
+                  "if (info.dailyCap) return \"وصلتي للحد اليومي؛ جرّب من بعد.\"")
     plain.write(f, s)
 
     # the hub never joins, and its foreground service is gone with its screen
@@ -3231,7 +3244,7 @@ def no_devices_no_invite(plain) -> None:
 
     # ---- and the words themselves ----------------------------------------------------
     GONE = ("nm_devices_", "nm_device_chat", "nm_cloud_invite_", "nm_cloud_usage_", "nm_data_",
-            "nm_ways_", "nm_hub_service")
+            "nm_ways_", "nm_hub_service", "nm_cloud_ev_contribute_", "nm_cloud_ev_invite_accepted")
     KEEP = {"nm_devices_forget"}
     YUAN = {
         "nm_media_image_footer": (" (كيرسم وكيدير الوضعيات؛ ¥0.18 للتصويرة)", " (كيرسم وكيدير الوضعيات)"),
@@ -3264,6 +3277,10 @@ def no_devices_no_invite(plain) -> None:
         "nm_psync_title": (None, "زامن مزوّدي API ف الحساب"),
         "nm_psync_delete_confirm": (None, "مزوّدو API المتزامنين والمفاتيح المشفرة كايتحيدو من الحساب. المزوّدين المضبوطين ف هاد التيليفون كيبقاو كيما هوما."),
         "nm_remote_ambiguous": (None, "كاين أكثر من جهاز كيطابق. ختار جهاز."),
+        "nm_welcome_notice": (None, "الحساب كيجي مع التطبيق. باش يجاوبك النموذج خاصك رصيد ف الحساب، ولا المفتاح ديالك. ما كايتزار والو؛ اللي كيتخزّن موضّح ف سياسة الخصوصية."),
+        "nm_cloud_not_signed_in_sub": (None, "دخل برقم تيليفون ولا بريد باش تدخل لحسابك. المزوّدين ديالك كيبقاو كيفما هوما."),
+        "nm_cloud_err_allowance_paused": (None, "الرصيد موقّف مؤقتا ف هاد السيرفر، ماشي سالى. زيد المفتاح ديالك ولا دخل بخطة كتخلّصها، ف الإعدادات ← الحساب. الدخول ديالك واللي باقي كيبقاو كيفما هوما."),
+        "nm_cloud_delete_account_confirm": (None, "الحساب، الدخولات والتاريخ كيتمسحو من السيرفر، والهضرات والذاكرة والخلاصة والأهداف والوجه ديال هاد الحساب كيتحيدو من هاد التيليفون. هادشي ما كيرجعش."),
     }
     for f in (app / "src/main/res").rglob("nm_strings.xml"):
         s = f.read_text(encoding="utf-8")
@@ -3294,6 +3311,12 @@ def no_devices_no_invite(plain) -> None:
         s = s.replace("¥", "")
         s = _re.sub(r"[ \t]{2,}", " ", s)
         plain.write(f, s)
+
+    for f in (app / "src/main/res").glob("values*/strings.xml"):
+        s = f.read_text(encoding="utf-8")
+        out = s.replace("قبل الاستعمال.", "قبل ما تبدأ.")
+        if out != s:
+            f.write_text(out, encoding="utf-8")
 
     # nothing may still point at a string that is gone
     gone = set()
