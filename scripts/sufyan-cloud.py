@@ -3136,6 +3136,24 @@ def no_devices_no_invite(plain) -> None:
                   """onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""")
     plain.write(f, s)
 
+    # the pill holds the library alone
+    f = app / "src/main/java/com/sufyanxpower/engine/ui/home/MuseBottomBar.kt"
+    s = f.read_text(encoding="utf-8")
+    s = s.replace("HomeTab.entries.forEach { tab ->", "listOf(HomeTab.LIBRARY).forEach { tab ->", 1)
+    f.write_text(s, encoding="utf-8")
+
+    # the drawer's side-chats label
+    f = app / "src/main/java/com/sufyanxpower/engine/ui/home/SideChatDrawer.kt"
+    s = f.read_text(encoding="utf-8")
+    s = _re.sub(r"\n\s*Row\(\s*\n\s*verticalAlignment = Alignment\.CenterVertically,\s*\n\s*modifier = Modifier\.padding\(start = 26\.dp, end = 12\.dp, top = 14\.dp, bottom = 4\.dp\),\s*\n\s*\) \{\s*\n\s*Text\(\s*\n\s*text = stringResource\(R\.string\.nm_drawer_side_chats\)[\s\S]*?\n\s*\}\n", "\n", s, count=1)
+    f.write_text(s, encoding="utf-8")
+
+    # the short account id under the server row — the one code-like line in the account card
+    f = app / "src/main/java/com/sufyanxpower/engine/ui/cloud/CloudAccountScreen.kt"
+    s = f.read_text(encoding="utf-8")
+    s = _re.sub(r"\n\s*if \(a\?\.accountId\?\.isNotEmpty\(\) == true\) \{\s*\n\s*Text\(\s*\n\s*text = stringResource\(R\.string\.nm_cloud_account_id[\s\S]*?\n\s*\}\n", "\n", s, count=1)
+    f.write_text(s, encoding="utf-8")
+
     # the chat screen's pill: «الجديد» and «أفكار» leave, «مكتبة» stays
     f = app / "src/main/java/com/sufyanxpower/engine/ui/home/HomeTab.kt"
     s = f.read_text(encoding="utf-8")
@@ -3324,7 +3342,7 @@ def no_devices_no_invite(plain) -> None:
     # ---- and the words themselves ----------------------------------------------------
     GONE = ("nm_devices_", "nm_device_chat", "nm_cloud_invite_", "nm_cloud_usage_", "nm_data_",
             "nm_ways_", "nm_hub_service", "nm_cloud_ev_contribute_", "nm_cloud_ev_invite_accepted",
-            "nm_connectors_")
+            "nm_connectors_", "nm_drawer_side_chats", "nm_drawer_all_chats")
     KEEP = {"nm_devices_forget"}
     YUAN = {
         "nm_media_image_footer": (" (كيرسم وكيدير الوضعيات؛ ¥0.18 للتصويرة)", " (كيرسم وكيدير الوضعيات)"),
