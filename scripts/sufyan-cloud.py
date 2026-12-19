@@ -3180,6 +3180,7 @@ def no_devices_no_invite(plain) -> None:
     f.write_text(s, encoding="utf-8")
 
     for rel in ("src/main/java/com/sufyanxpower/engine/ui/feed/FeedTab.kt",
+                "src/main/java/com/sufyanxpower/engine/ui/feed/GoalDeadlineCard.kt",
                 "src/main/java/com/sufyanxpower/engine/ui/ideas/IdeasTab.kt"):
         (app / rel).unlink(missing_ok=True)
 
