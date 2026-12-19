@@ -3136,6 +3136,37 @@ def no_devices_no_invite(plain) -> None:
                   """onClick = onAppearanceClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()""")
     plain.write(f, s)
 
+    # the connectors row and its screen
+    f = app / "src/main/java/com/sufyanxpower/app/ui/settings/SettingsScreen.kt"
+    s = f.read_text(encoding="utf-8")
+    s = "".join(ln for ln in s.splitlines(True)
+                if "R.string.nm_connectors_title" not in ln
+                and "// Sufyan: one entry for every service the agent can be let into" not in ln
+                and "// catalogue, with the person's own MCP servers behind it" not in ln)
+    # the browser row at the foot of the page, and the sheet it opened
+    i = s.index("// SUFYAN: no voice feature. The browser row stays.")
+    j = s.index("            }", s.index("onClick = { showBrowserSettings = true },", i))
+    s = s[:i] + s[j:]
+    k = s.index("// SUFYAN: the browser sheet this page opens.")
+    e = s.index("    }", s.index("onDismiss = { showBrowserSettings = false },", k)) + len("    }\n")
+    s = s[:k] + s[e:]
+    s = s.replace("    // SUFYAN: the voice picker and the browser's own settings, both one tap from here.\n", "")
+    s = s.replace("    var showBrowserSettings by remember { mutableStateOf(false) }\n", "")
+    s = s.replace("    val browserSettingsPool = remember { com.sufyanxpower.app.browser.BrowserTabPool(context) }\n", "")
+    s = s.replace("                // Sufyan: the installed build and the latest release, with Update when one is out.\n", "")
+    s = s.replace("""                // Sufyan: dismissed notices remain available in Settings.\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()\n""", "")
+    s = s.replace("""                com.sufyanxpower.engine.ui.muse.MuseRow(title = stringResource(R.string.settings_about_minis), icon = Icons.Outlined.Info, onClick = onAboutClick)\n                com.sufyanxpower.engine.ui.muse.MuseRowDivider()\n""",
+                  """                com.sufyanxpower.engine.ui.muse.MuseRow(title = stringResource(R.string.settings_about_minis), icon = Icons.Outlined.Info, onClick = onAboutClick)\n""")
+    f.write_text(s, encoding="utf-8")
+
+    f = app / "src/main/java/com/sufyanxpower/app/ui/navigation/AppNavigation.kt"
+    s = f.read_text(encoding="utf-8")
+    s = _cut(s, "composable(com.sufyanxpower.engine.ui.connectors.ROUTE_CONNECTORS) {")
+    s = _drop_lines(s, "onConnectorsClick = {")
+    f.write_text(s, encoding="utf-8")
+
+    (app / "src/main/java/com/sufyanxpower/engine/ui/connectors/ConnectorsScreen.kt").unlink(missing_ok=True)
+
     # the activity log's branches for events that can no longer happen
     f = app / "src/main/java/com/sufyanxpower/engine/ui/cloud/CloudAccountScreen.kt"
     s = f.read_text(encoding="utf-8")
@@ -3244,7 +3275,8 @@ def no_devices_no_invite(plain) -> None:
 
     # ---- and the words themselves ----------------------------------------------------
     GONE = ("nm_devices_", "nm_device_chat", "nm_cloud_invite_", "nm_cloud_usage_", "nm_data_",
-            "nm_ways_", "nm_hub_service", "nm_cloud_ev_contribute_", "nm_cloud_ev_invite_accepted")
+            "nm_ways_", "nm_hub_service", "nm_cloud_ev_contribute_", "nm_cloud_ev_invite_accepted",
+            "nm_connectors_")
     KEEP = {"nm_devices_forget"}
     YUAN = {
         "nm_media_image_footer": (" (كيرسم وكيدير الوضعيات؛ ¥0.18 للتصويرة)", " (كيرسم وكيدير الوضعيات)"),
