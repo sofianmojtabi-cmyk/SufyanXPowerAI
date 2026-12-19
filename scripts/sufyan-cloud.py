@@ -3149,8 +3149,19 @@ def no_devices_no_invite(plain) -> None:
                 if "import com.sufyanxpower.engine.ui.feed.FeedTab" not in ln
                 and "import com.sufyanxpower.engine.ui.ideas.IdeasTab" not in ln)
     s = s.replace("if (tab == HomeTab.CHAT) HomeTab.FEED else tab", "if (tab == HomeTab.CHAT) HomeTab.LIBRARY else tab")
-    s = _cut(s, "HomeTab.FEED -> FeedTab(")
-    s = _cut(s, "HomeTab.IDEAS -> IdeasTab(")
+    def _drop_call(text, marker):
+        lines = text.splitlines(True)
+        start = next(i for i, ln in enumerate(lines) if marker in ln)
+        indent = len(lines[start]) - len(lines[start].lstrip())
+        end = start
+        for i in range(start + 1, len(lines)):
+            if lines[i].strip() == ")" and (len(lines[i]) - len(lines[i].lstrip())) == indent:
+                end = i
+                break
+        return "".join(lines[:start] + lines[end + 1:])
+
+    s = _drop_call(s, "HomeTab.FEED -> FeedTab(")
+    s = _drop_call(s, "HomeTab.IDEAS -> IdeasTab(")
     # the feed's own settings button in the header, and the else it left behind
     s = _cut(s, "if (tab == HomeTab.FEED) {")
     s = _re.sub(r"(?m)^\s*else Row\(horizontalArrangement", "            Row(horizontalArrangement", s, count=1)
