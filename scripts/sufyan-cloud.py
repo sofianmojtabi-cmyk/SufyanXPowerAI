@@ -169,7 +169,7 @@ def identity(plain) -> None:
     for old, new in (
         ('        applicationId = "io.github.nanomuse.app"',
          '        applicationId = "com.sufyanxpower.agent.cloud"'),
-        ('        versionCode = 58', '        versionCode = 68'),
+        ('        versionCode = 58', '        versionCode = 69'),
         ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
     ):
         if old in t:
@@ -3657,6 +3657,14 @@ object RelayOnly {
         if bal == 0:
             s = s[:start] + s[end + len(end_marker):]
             nw.write_text(s, encoding="utf-8")
+
+    # the network row: what was in it was the proxy for a provider of one's own, and that is gone
+    stn = app / "src/main/java/com/sufyanxpower/app/ui/settings/SettingsScreen.kt"
+    s = stn.read_text(encoding="utf-8")
+    s = s.replace("""                com.sufyanxpower.engine.ui.muse.MuseRow(title = stringResource(R.string.nm_network_title), icon = Icons.Outlined.Language, onClick = onNetworkClick)
+""", "", 1)
+    stn.write_text(s, encoding="utf-8")
+
 
 
 
