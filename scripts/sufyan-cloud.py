@@ -169,7 +169,7 @@ def identity(plain) -> None:
     for old, new in (
         ('        applicationId = "io.github.nanomuse.app"',
          '        applicationId = "com.sufyanxpower.agent.cloud"'),
-        ('        versionCode = 58', '        versionCode = 69'),
+        ('        versionCode = 58', '        versionCode = 70'),
         ('        versionName = "1.0.11"', '        versionName = "1.0.0-sufyan"'),
     ):
         if old in t:
@@ -3665,6 +3665,55 @@ object RelayOnly {
 """, "", 1)
     stn.write_text(s, encoding="utf-8")
 
+    # a shared JSON is a file, never a provider to import: the app has no keys to add
+    shr = app / "src/main/java/com/sufyanxpower/app/share/ShareReceiverActivity.kt"
+    s = shr.read_text(encoding="utf-8")
+    s = s.replace("""        val looksLikeProvider = obj.optString("providerType").isNotEmpty() &&
+            obj.optString("credentialType").isNotEmpty() &&
+            obj.optJSONArray("models") != null
+        return if (looksLikeProvider) text else null""",
+                  """        // Sufyan: the app has no providers and no keys — a shared JSON is a file, and the
+        // attachment flow takes it. Nothing here offers to import a provider any more.
+        return null""", 1)
+    shr.write_text(s, encoding="utf-8")
+
+    # ---- no way left to a provider screen ------------------------------------------------
+    nav = app / "src/main/java/com/sufyanxpower/app/ui/navigation/AppNavigation.kt"
+    s = nav.read_text(encoding="utf-8")
+    # the hands and the media pages asked for a provider when a model was missing: they ask
+    # the account's own model list now
+    s = s.replace("onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) }",
+                  "onOpenProviders = { navController.safeNavigate(com.sufyanxpower.engine.ui.models.ROUTE_MODELS) }")
+    # the empty conversation list's first step is the sign-in, not a provider
+    s = s.replace("onAddProviderClick = { navController.safeNavigate(Routes.ADD_PROVIDER) }",
+                  "onAddProviderClick = { navController.safeNavigate(com.sufyanxpower.engine.ui.cloud.ROUTE_CLOUD_SIGN_IN) }")
+    s = s.replace("onProvidersClick = { navController.safeNavigate(Routes.PROVIDER_LIST) },",
+                  "onProvidersClick = { navController.safeNavigate(com.sufyanxpower.engine.ui.models.ROUTE_MODELS) },")
+    nav.write_text(s, encoding="utf-8")
+
+    # the models page: no «add a provider» row, since there is nothing to add
+    md = app / "src/main/java/com/sufyanxpower/engine/ui/models/ModelsScreen.kt"
+    s = md.read_text(encoding="utf-8")
+    s = s.replace("""                if (!hasOptions) {
+                    SettingsRow(
+                        title = stringResource(R.string.nm_media_add_provider),
+                        titleColor = MuseTones.action,
+                        onClick = onAddProvider,
+                        showChevron = false,
+                        showDivider = false,
+                    )
+                }
+""", "", 1)
+    s = s.replace("""            SettingsRow(
+                title = stringResource(R.string.nm_media_add_provider),
+                onClick = onAddProvider,
+                showChevron = true,
+            )
+""", "", 1)
+    md.write_text(s, encoding="utf-8")
+
+
+
 
 
 
@@ -4381,13 +4430,14 @@ FINAL_WORDS = {
     "backup_count_providers_rules": "%2$d قاعدة تفكير · %3$s",
     "backup_creds_restored": "الإعدادات ترجعت.",
     "backup_creds_kept": "الإعدادات اللي فهاد الجهاز بقاو كيفما هوما.",
-    "backup_creds_none": "هاد النسخة تصاوبت بلا مفاتيح.",
+    "backup_creds_none": "هاد النسخة تصاوبت.",
     "model_entry_provider": "السيرفر",
     "modeldetail_provider_default": "افتراضي السيرفر",
     "modeldetail_identity_footer_builtin": "نموذج مدمج. الاسم المعروض كيبدّل الافتراضي ديال السيرفر.",
     "modeldetail_capabilities_footer": "نافذة السياق وأقصى رموز للإخراج (بالرموز). خليهم خاويين باش تستعمل الافتراضي ديال السيرفر.",
     "modeldetail_max_tokens_exceeds_warning": "كيفوت الحد اللي كيعلنو السيرفر (%1$d). القيمة كتتسجل ولكن يمكن تسبب أخطاء.",
     "model_entry_restores_the_provider_reported_display_name_and_token_limits": "كيرجّع الاسم وحدود الرموز اللي كيعلنهم السيرفر، وكيورّي النموذج من جديد.",
+    "nm_useit_body_signed_out": "ختار شنو تدير.",
 }
 
 
