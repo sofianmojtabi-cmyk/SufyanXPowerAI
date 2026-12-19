@@ -3242,18 +3242,24 @@ def no_devices_no_invite(plain) -> None:
     for f in (app / "src/main/res").rglob("nm_strings.xml"):
         s = f.read_text(encoding="utf-8")
         out = []
+        skip = False
         for line in s.splitlines(True):
+            if skip:
+                if "</plurals>" in line:
+                    skip = False
+                continue
             m = _re.search(r'<(?:string|plurals) name="([A-Za-z0-9_]+)"', line)
             if m:
                 nm = m.group(1)
-                if nm in YUAN:
+                if nm in YUAN and "</plurals>" in line or (nm in YUAN and "<string" in line):
                     if YUAN[nm][0] is not None:
                         line = line.replace(YUAN[nm][0], YUAN[nm][1])
                     else:
                         ind = line[: len(line) - len(line.lstrip())]
-                        tag = "plurals" if "<plurals" in line else "string"
-                        line = f'{ind}<{tag} name="{nm}">{YUAN[nm][1]}</{tag}>\n'
+                        line = f'{ind}<string name="{nm}">{YUAN[nm][1]}</string>\n'
                 elif nm not in KEEP and any(nm.startswith(g) for g in GONE):
+                    if "<plurals" in line and "</plurals>" not in line:
+                        skip = True
                     continue
             out.append(line)
         s = "".join(out)
